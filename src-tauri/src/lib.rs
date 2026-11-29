@@ -434,6 +434,10 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
         let mut comment: (i32, Vec<(f64, String)>, usize, f64) = (-1, vec![], 0, 0.0);
         let mut pct_hist: std::collections::VecDeque<Vec<f32>> = Default::default();
         let (mut subsession, mut session_num, mut official) = (String::new(), 0, false);
+        // numero della sessione di gara del weekend (dallo YAML) e se la sessione in corso è quella: più sicuro del
+        // nome della sessione, che durante la gara poteva cambiare (Spa 27/11: momenti cercati solo per 14 letture)
+        let mut race_num: Option<i32> = None;
+        let mut last_session_name = String::new();
         let mut sent: std::collections::HashSet<String> = Default::default();
         let mut pending: Option<(String, String, i32)> = None; // gara finita ma classifica non ancora ufficiale
         // P4: ingegnere a voce (la voce di Windows vive in questo thread)
@@ -470,9 +474,17 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         car = irsdk::yaml_value(&yaml, "CarScreenName", Some(&format!("CarIdx: {idx}\n"))).unwrap_or_default();
                         let num = s.get("SessionNum").map(|v| v.as_i32()).unwrap_or(0);
                         session = irsdk::yaml_value(&yaml, "SessionType", Some(&format!("SessionNum: {num}\n"))).unwrap_or_default();
+                        // diagnosi: se il nome della sessione cambia senza cambiare sessione, si scrive nel registro
+                        if session != last_session_name {
+                            if !last_session_name.is_empty() {
+                                site_log(load_config(&app).token, format!("sessione: «{last_session_name}» → «{session}» (SessionNum {num})"));
+                            }
+                            last_session_name = session.clone();
+                        }
                         subsession = irsdk::yaml_value(&yaml, "SubSessionID", None).unwrap_or_default();
                         // la gara del weekend (anche se si sta guardando un'altra sessione, es. nel replay)
                         let race = irsdk::race_session(&yaml);
+                        race_num = race.map(|r| r.0);
                         session_num = race.map(|r| r.0).unwrap_or(num);
                         official = race.map(|r| r.1).unwrap_or(false);
                         cars = (yaml.matches("CarIsPaceCar: 0").count() as i32 - yaml.matches("IsSpectator: 1").count() as i32).max(0);
@@ -492,6 +504,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     // nuova sessione (controllata a ogni lettura: iRacing può cambiare sessione qualche istante dopo aver
                     // aggiornato i dati, e prima la gara poteva non essere «avviata»): stint da zero, momenti, calendario
                     let num = s.get("SessionNum").map(|v| v.as_i32()).unwrap_or(0);
+                    let in_race = race_num == Some(num) || session == "Race";
                     let key = format!("{subsession}-{num}");
                     if key != live_key && !subsession.is_empty() {
                         live_key = key;
@@ -507,7 +520,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                             send_moments(&app, shared.clone(), detector.race.clone(), true);
                         }
                         marks = moments::RaceMoments { subsession: subsession.parse().unwrap_or(0), session_num: num, track: track.clone(), moments: Vec::new(), session_type: session.clone() };
-                        if session == "Race" {
+                        if in_race {
                             detector.start_race(subsession.parse().unwrap_or(0), num, &track);
                             site_log(token, format!("gara iniziata: seguo {} auto del team · {track}", detector.team_count()));
                         } else {
@@ -899,7 +912,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         }
                     }
                     // P6: momenti salienti (solo in gara); con la classifica ufficiale si mandano al sito (al massimo ogni 10 s)
-                    if session == "Race" {
+                    if in_race {
                         detector.update(s);
                         pit_learn.update(s);
                     }
