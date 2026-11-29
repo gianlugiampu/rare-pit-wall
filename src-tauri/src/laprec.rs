@@ -126,6 +126,8 @@ pub struct LapRec {
     best_tel: Option<(i32, f64, serde_json::Value)>,
     /// C4: telemetria dei tuoi 3 giri puliti più veloci (giro, tempo ms, dati), per confrontarli sul sito
     top_tel: Vec<(i32, f64, serde_json::Value)>,
+    /// Confronto dei setup (scelta di Gianluca del 26/11/2026): valori del setup al tuo giro pulito più veloce
+    best_setup: Option<(f64, std::collections::BTreeMap<String, String>)>,
     /// F25: tua posizione di classe al via e alla fine del primo giro (solo in gara)
     start_grid: Option<i32>,
     start_lap1: Option<i32>,
@@ -359,6 +361,11 @@ impl LapRec {
                                 if let Some(data) = data {
                                     *crate::coach::REF_MINE.lock().unwrap() = crate::coach::Lap::from_json(&data);
                                     self.best_tel = Some((n, last * 1000.0, data));
+                                    // il setup con cui hai fatto questo giro (dallo YAML di iRacing)
+                                    let setup = setup_values(&s.session_info());
+                                    if !setup.is_empty() {
+                                        self.best_setup = Some((last * 1000.0, setup));
+                                    }
                                 }
                             }
                         }
@@ -419,6 +426,7 @@ impl LapRec {
             "cars": self.cars.values().filter(|c| !c.laps.is_empty()).collect::<Vec<_>>(),
             // telemetria del tuo giro pulito più veloce (per la pagina Telemetria)
             "telemetry": self.best_tel.as_ref().map(|(n, ms, data)| serde_json::json!({ "n": n, "ms": ms, "custId": self.my_cust, "data": data })),
+            "setup": self.best_setup.as_ref().map(|(ms, v)| serde_json::json!({ "lapMs": ms, "custId": self.my_cust, "values": v })),
             "telemetries": self.top_tel.iter().map(|(n, ms, data)| serde_json::json!({ "n": n, "ms": ms, "custId": self.my_cust, "data": data })).collect::<Vec<_>>(),
         })
     }
@@ -454,3 +462,50 @@ mod tests {
         assert!(s.starts_with("20") && s.ends_with('Z'));
     }
 }
+
+/// Valori del setup dallo YAML di iRacing (sezione CarSetup), come «Tires > LeftFront > StartingPressure» → «152.0 kPa».
+/// Si tolgono i valori che cambiano guidando (temperature, consumo, pressioni a caldo) e il contatore UpdateCount.
+pub fn setup_values(yaml: &str) -> std::collections::BTreeMap<String, String> {
+    let mut out = std::collections::BTreeMap::new();
+    let Some(start) = yaml.find("\nCarSetup:") else { return out };
+    let mut path: Vec<(usize, String)> = vec![];
+    for line in yaml[start + 1..].lines().skip(1) {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let indent = line.len() - line.trim_start().len();
+        if indent == 0 {
+            break; // sezione successiva dello YAML
+        }
+        let Some((k, v)) = line.trim().split_once(':') else { continue };
+        let (k, v) = (k.trim().to_string(), v.trim().to_string());
+        while path.last().is_some_and(|(i, _)| *i >= indent) {
+            path.pop();
+        }
+        if v.is_empty() {
+            path.push((indent, k));
+            continue;
+        }
+        const DYNAMIC: [&str; 6] = ["UpdateCount", "LastHotPressure", "LastTempsOMI", "LastTempsIMO", "TreadRemaining", "LastTemps"];
+        if DYNAMIC.iter().any(|d| k.starts_with(d)) {
+            continue;
+        }
+        let full = path.iter().map(|(_, p)| p.as_str()).chain(std::iter::once(k.as_str())).collect::<Vec<_>>().join(" > ");
+        out.insert(full, v);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests_setup {
+    #[test]
+    fn legge_il_setup() {
+        let y = "WeekendInfo:\n TrackName: spa\nCarSetup:\n UpdateCount: 4\n Tires:\n  LeftFront:\n   StartingPressure: 152.0 kPa\n   LastHotPressure: 160.1 kPa\n Chassis:\n  Rear:\n   WingSetting: 5\n  BrakeBias: 54.5%\nDriverInfo:\n DriverCarIdx: 1\n";
+        let v = super::setup_values(y);
+        assert_eq!(v.get("Tires > LeftFront > StartingPressure").map(|s| s.as_str()), Some("152.0 kPa"));
+        assert_eq!(v.get("Chassis > Rear > WingSetting").map(|s| s.as_str()), Some("5"));
+        assert_eq!(v.get("Chassis > BrakeBias").map(|s| s.as_str()), Some("54.5%"));
+        assert_eq!(v.len(), 3);
+    }
+}
+
