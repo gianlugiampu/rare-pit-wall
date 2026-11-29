@@ -474,6 +474,7 @@ pub fn set_delta(app: &AppHandle, which: &str) {
     };
     save(app, &s);
     sync(app);
+    crate::push_settings(app);
     // lo dice anche la voce, così si sa cosa si sta guardando senza staccare gli occhi dalla pista
     *crate::ASK.lock().unwrap() = None;
     crate::say_text(delta_name(which));
@@ -1179,6 +1180,47 @@ pub fn overlay_state(app: AppHandle) -> OverlayState {
 }
 
 /// Impostazioni cambiate dalla finestra delle impostazioni (async: aprire finestre da un comando sincrono blocca Windows)
+/// Impostazioni dal sito (bozza approvata il 29/11/2026): overlay accesi e loro scelte (non posizioni né grandezza)
+pub fn shared_items() -> serde_json::Value {
+    let st = STATE.lock().unwrap();
+    let items: BTreeMap<&str, serde_json::Value> = items()
+        .into_iter()
+        .map(|id| {
+            let it = st.settings.item(id);
+            (id, serde_json::json!({ "on": it.on, "opts": it.opts }))
+        })
+        .collect();
+    serde_json::json!({ "enabled": st.settings.enabled, "items": items })
+}
+
+/// Applica gli overlay arrivati dal sito: acceso/spento e scelte; posizione, grandezza e sfondo restano quelli del PC
+pub fn apply_shared_items(app: &AppHandle, v: &serde_json::Value) {
+    let s = {
+        let mut st = STATE.lock().unwrap();
+        if let Some(e) = v.get("enabled").and_then(|x| x.as_bool()) {
+            st.settings.enabled = e;
+        }
+        if let Some(map) = v.get("items").and_then(|x| x.as_object()) {
+            for (id, x) in map {
+                if !items().contains(&id.as_str()) {
+                    continue;
+                }
+                let mut it = st.settings.item(id);
+                if let Some(on) = x.get("on").and_then(|o| o.as_bool()) {
+                    it.on = on;
+                }
+                if let Some(o) = x.get("opts").filter(|o| o.is_object()) {
+                    it.opts = o.clone();
+                }
+                st.settings.items.insert(id.clone(), it);
+            }
+        }
+        st.settings.clone()
+    };
+    save(app, &s);
+    sync(app);
+}
+
 #[tauri::command]
 pub async fn overlay_save(app: AppHandle, enabled: bool, show: String, items: BTreeMap<String, Item>, stream: Option<bool>, light: Option<bool>, per_car: Option<bool>, director: Option<bool>, night: Option<String>, per_session: Option<bool>) {
     let s = {
@@ -1217,6 +1259,7 @@ pub async fn overlay_save(app: AppHandle, enabled: bool, show: String, items: BT
         st.settings.clone()
     };
     save(&app, &s);
+    crate::push_settings(&app);
     sync(&app);
 }
 

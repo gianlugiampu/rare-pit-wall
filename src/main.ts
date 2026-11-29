@@ -150,6 +150,9 @@ const reportError = (m: string) => {
 window.addEventListener("error", (e) => reportError(`${e.message} (${e.filename?.split("/").pop()}:${e.lineno})`));
 window.addEventListener("unhandledrejection", (e) => reportError(String(e.reason)));
 
+// impostazioni cambiate dal sito: la finestra si ricarica per mostrarle
+listen("settings-from-site", () => location.reload()).catch(() => {});
+
 window.addEventListener("DOMContentLoaded", async () => {
   document.querySelectorAll<HTMLElement>(".tab[data-tab]").forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab!)));
   document.querySelectorAll<HTMLButtonElement>(".subtabs button").forEach((b) =>

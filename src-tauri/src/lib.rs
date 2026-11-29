@@ -65,6 +65,9 @@ struct Config {
     /// F10: avvio con Windows spento dal pilota (di base acceso)
     #[serde(default)]
     autostart_off: bool,
+    /// Impostazioni dal sito: data dell'ultima modifica fatta sul sito già applicata qui
+    #[serde(default)]
+    site_settings_at: String,
 }
 
 /// Toglie l'abbinamento ma tiene le impostazioni (voce, volume…)
@@ -1245,17 +1248,93 @@ fn audio_outputs() -> Vec<String> {
 
 #[tauri::command]
 fn set_engineer(app: AppHandle, shared: tauri::State<Arc<Shared>>, settings: engineer::Settings) {
+    apply_engineer(&app, shared.inner(), settings);
+    push_settings(&app);
+}
+
+// ——— Impostazioni dal sito (bozza approvata il 29/11/2026) ———
+// Il programma manda al sito overlay accesi e impostazioni di Serena quando cambiano; ogni minuto guarda se sul sito
+// sono state cambiate (o copiate da un compagno) e le applica. Restano solo sul PC: posizioni e grandezza degli overlay,
+// voce, uscita audio, microfono e tasti.
+
+/// Le impostazioni da condividere con il sito
+fn shared_settings(app: &AppHandle) -> serde_json::Value {
+    let mut e = serde_json::to_value(load_config(app).engineer).unwrap_or_default();
+    if let Some(o) = e.as_object_mut() {
+        o.remove("voice");
+        o.remove("outDevice");
+    }
+    serde_json::json!({ "engineer": e, "overlay": overlay::shared_items() })
+}
+
+/// Manda al sito le impostazioni del PC (dopo una modifica fatta qui)
+pub(crate) fn push_settings(app: &AppHandle) {
+    let Some(token) = load_config(app).token else { return };
+    let body = serde_json::json!({ "settings": shared_settings(app) });
+    tauri::async_runtime::spawn(async move {
+        let _ = http().post(format!("{SITE}/api/pitwall/settings")).bearer_auth(token).timeout(Duration::from_secs(30)).json(&body).send().await;
+    });
+}
+
+/// Controllo ogni minuto: se sul sito c'è una modifica più nuova, si applica qui
+fn settings_watch(app: AppHandle) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_secs(60));
+        let c = load_config(&app);
+        let Some(token) = c.token.clone() else { continue };
+        let got = tauri::async_runtime::block_on(async {
+            let r = http().get(format!("{SITE}/api/pitwall/settings")).bearer_auth(token).timeout(Duration::from_secs(30)).send().await.ok()?;
+            r.json::<serde_json::Value>().await.ok()
+        });
+        let Some(v) = got else { continue };
+        // niente sul sito: si mandano quelle del PC
+        if v.get("settings").map_or(true, |s| s.is_null()) {
+            push_settings(&app);
+            continue;
+        }
+        let at = v["updatedAt"].as_str().unwrap_or_default().to_string();
+        if v["updatedFrom"].as_str() != Some("site") || at.is_empty() || at == c.site_settings_at {
+            continue;
+        }
+        let s = &v["settings"];
+        if let Some(e) = s.get("engineer").filter(|e| e.is_object()) {
+            let mut merged = serde_json::to_value(&c.engineer).unwrap_or_default();
+            if let (Some(m), Some(n)) = (merged.as_object_mut(), e.as_object()) {
+                for (k, x) in n {
+                    if k != "voice" && k != "outDevice" {
+                        m.insert(k.clone(), x.clone());
+                    }
+                }
+            }
+            if let Ok(settings) = serde_json::from_value::<engineer::Settings>(merged) {
+                let shared = app.state::<Arc<Shared>>();
+                apply_engineer(&app, shared.inner(), settings);
+            }
+        }
+        if let Some(o) = s.get("overlay").filter(|o| o.is_object()) {
+            overlay::apply_shared_items(&app, o);
+        }
+        let mut c2 = load_config(&app);
+        c2.site_settings_at = at;
+        save_config(&app, &c2);
+        // la finestra si ricarica per mostrare le impostazioni nuove
+        let _ = app.emit("settings-from-site", ());
+        site_log(c2.token.clone(), "impostazioni cambiate dal sito: applicate".into());
+    });
+}
+
+fn apply_engineer(app: &AppHandle, shared: &Arc<Shared>, settings: engineer::Settings) {
     *shared.engineer.lock().unwrap() = settings.clone();
     *coach::PREF.lock().unwrap() = settings.coach_ref.clone();
     coach::DISCOVER.store(settings.discover, std::sync::atomic::Ordering::Relaxed);
     *voice::OUT_DEVICE.lock().unwrap() = settings.out_device.clone();
     *coach::BEEP.lock().unwrap() = (settings.beep, [settings.beep_practice, settings.beep_quali, settings.beep_race], settings.volume as f32 / 100.0);
-    let mut c = load_config(&app);
+    let mut c = load_config(app);
     let wants_serena = settings.enabled && matches!(settings.voice.as_deref(), None | Some(voice::SERENA));
     c.engineer = settings;
-    save_config(&app, &c);
+    save_config(app, &c);
     if wants_serena {
-        install_serena(&app, shared.inner());
+        install_serena(app, shared);
     }
 }
 
@@ -1544,6 +1623,8 @@ pub fn run() {
             let _ = APP.set(app.handle().clone());
             // stabilità: errori in un file e nel registro del sito
             install_crash_log(app.handle());
+            // impostazioni dal sito: controllo ogni minuto
+            settings_watch(app.handle().clone());
             // P9: comandi a voce (Vosk, scaricato la prima volta nella cartella della voce)
             ascolto::init(voice_dir(app.handle()), load_config(app.handle()).mic);
             // P4: impostazioni dell'ingegnere salvate sul PC
