@@ -279,6 +279,28 @@ fn set_commentary(on: bool) {
     coach::COMMENT.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// Segnalazione di un problema dal pilota (scheda Collegamento): va al sito, pagina Admin, e avvisa l'admin
+#[tauri::command]
+async fn send_bug(app: AppHandle, shared: tauri::State<'_, Arc<Shared>>, message: String, tech: bool) -> Result<(), String> {
+    let token = load_config(&app).token.ok_or("PC non collegato al sito")?;
+    let context = if tech {
+        let st = shared.status.lock().unwrap().clone();
+        let errors = app.path().app_local_data_dir().ok().and_then(|d| std::fs::read_to_string(d.join("errori.log")).ok()).unwrap_or_default();
+        serde_json::json!({ "version": VERSION, "iracing": st.iracing, "track": st.track, "car": st.car, "session": st.session, "lap": st.lap, "errors": errors.lines().rev().take(5).collect::<Vec<_>>() })
+    } else {
+        serde_json::json!({ "version": VERSION })
+    };
+    let r = http()
+        .post(format!("{SITE}/api/pitwall/bug"))
+        .bearer_auth(token)
+        .timeout(Duration::from_secs(30))
+        .json(&serde_json::json!({ "message": message.chars().take(3000).collect::<String>(), "context": context }))
+        .send()
+        .await
+        .map_err(|_| "Sito non raggiungibile: riprova tra poco".to_string())?;
+    if r.status().is_success() { Ok(()) } else { Err(format!("Non inviata (errore {})", r.status().as_u16())) }
+}
+
 /// Stabilità · errore della finestra (JavaScript): va nel registro del sito
 #[tauri::command]
 fn report_error(app: AppHandle, message: String) {
@@ -1571,7 +1593,7 @@ pub fn run() {
         .manage(shared.clone())
         .invoke_handler(tauri::generate_handler![get_state, pair, unpair, check_pairing, get_engineer, set_engineer, test_voice, install_voice, set_live_manual, set_live_auto, get_moments, jump_to_moment, export_clips, clip_status, cancel_clips, open_videos, clip_files, send_clip, make_highlight,
             overlay::overlay_state, overlay::overlay_save, overlay::overlay_edit, overlay::overlay_set_scale, audio_outputs, overlay::overlay_reset, overlay::overlay_open_settings, overlay::overlay_hello, overlay::overlay_drivers, overlay::overlay_map, overlay::overlay_map_dir, overlay::overlay_coach_ref,
-            listen_state, listen_install, listen_set_mic, get_autostart, set_autostart, settings_backup, settings_restore, goal_state, goal_set, train_set, set_commentary, report_error,
+            listen_state, listen_install, listen_set_mic, get_autostart, set_autostart, settings_backup, settings_restore, goal_state, goal_set, train_set, set_commentary, report_error, send_bug,
             controls::controls_state, controls::controls_assign_button, controls::controls_set_key, controls::controls_clear_button, controls::controls_test])
         .setup(move |app| {
             // Parte con Windows (si può togliere da Impostazioni → App → Avvio)

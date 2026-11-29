@@ -132,6 +132,7 @@ body:has(#main:not([hidden])) { display: flex; flex-direction: column; overflow:
 .ov-general .row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; }
 .ov-general .row input { accent-color: var(--main); width: 16px; height: 16px; margin: 0; }
 /* Allenamento: obiettivo, frenata, classifica del team */
+.bug-text { width: 100%; margin: 6px 0; background: var(--dark); color: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 8px; font: inherit; resize: vertical; }
 .num-in { width: 90px; flex: none !important; background: var(--dark); color: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font: inherit; }
 .bd-list { margin: 6px 0 0; padding-left: 22px; font-size: 13px; }
 .bd-list li { padding: 3px 0; border-top: 1px solid var(--line); }

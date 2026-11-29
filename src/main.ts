@@ -395,6 +395,22 @@ window.addEventListener("DOMContentLoaded", async () => {
   const auto = $<HTMLInputElement>("autostart");
   auto.checked = await invoke<boolean>("get_autostart");
   auto.addEventListener("change", () => invoke("set_autostart", { on: auto.checked }));
+  // segnalazione di un problema: arriva a Gianluca (sito, pagina Admin)
+  $("bug-send").addEventListener("click", async () => {
+    const text = $<HTMLTextAreaElement>("bug-text").value.trim();
+    if (text.length < 5) {
+      $("bug-msg").textContent = "Scrivi cosa è successo.";
+      return;
+    }
+    $("bug-msg").textContent = "Invio…";
+    try {
+      await invoke("send_bug", { message: text, tech: $<HTMLInputElement>("bug-tech").checked });
+      $<HTMLTextAreaElement>("bug-text").value = "";
+      $("bug-msg").textContent = "✓ Segnalazione inviata, grazie!";
+    } catch (e) {
+      $("bug-msg").textContent = String(e);
+    }
+  });
   // F44 · copia di sicurezza
   $("bk-save").addEventListener("click", async () => {
     try {
