@@ -124,12 +124,46 @@ function buildDelta(it: Item): View {
       const r0 = String(o("reference"));
       // riserva: senza tempo del compagno o senza il tuo migliore di sempre sul sito, il tuo migliore della sessione
       const r = (r0 === "mate" && f.deltaMate == null) || (r0 === "alltime" && f.deltaAlltime == null) ? "best" : r0;
-      // «tuo migliore»: il tuo giro pulito più veloce (senza uscite né box), come record e sito; prima del primo
-      // giro pulito quello di iRacing, che comprende anche i giri con uscite
-      const clean = r === "best" && f.deltaClean != null;
-      const d = r === "session" ? f.deltaSession : r === "last" ? f.deltaLast : r === "mate" ? f.deltaMate ?? null : r === "alltime" ? f.deltaAlltime ?? null : clean ? f.deltaClean! : f.deltaBest;
+      // Delta, tempo di riferimento e stimato vengono sempre dallo stesso giro (problema segnalato da Gianluca
+      // l'1/12/2026: il delta di iRacing usava un giro, lo stimato un altro, e i giri con uscite contavano)
+      const sl = s ?? lastSlow;
+      const hasClean = f.deltaClean != null && f.cleanLap != null;
+      let d: number | null = null;
+      let refT: number | null = null;
+      let note = "";
+      if (r === "best") {
+        // il tuo giro pulito più veloce della sessione (senza uscite né box), come record e sito
+        if (hasClean) {
+          d = f.deltaClean!;
+          refT = f.cleanLap!;
+        } else {
+          d = f.deltaSession;
+          refT = sl?.bestLap ?? null;
+          note = " · ancora nessun giro pulito (dato di iRacing)";
+        }
+      } else if (r === "session") {
+        // il giro più veloce di tutte le auto: il tuo giro pulito più il distacco dal più veloce, distribuito lungo il giro
+        const sb = sl?.sessionBest ?? null;
+        if (hasClean && sb) {
+          d = f.deltaClean! + (f.cleanLap! - sb) * Math.min(1, Math.max(0, f.lapPct));
+          refT = sb;
+        } else {
+          d = f.deltaSession;
+          refT = sl?.bestLap ?? null;
+          note = " · ancora nessun tuo giro pulito: tuo migliore (iRacing)";
+        }
+      } else if (r === "last") {
+        d = f.deltaLast;
+        refT = sl?.lastLap ?? null;
+      } else if (r === "mate") {
+        d = f.deltaMate ?? null;
+        refT = f.mateLap ?? null;
+      } else {
+        d = f.deltaAlltime ?? null;
+        refT = f.alltimeLap ?? null;
+      }
       ref.firstChild!.textContent = r === "mate" && f.mateName ? `${f.mateName} ` : r !== r0 ? "Migliore " : `${refName} `;
-      const tt = `DELTA · ${r === "best" && !clean ? "Tuo migliore (iRacing) · ancora nessun giro pulito" : TITLE[r] ?? TITLE.best}${r === "mate" && f.mateName ? ` (${f.mateName})` : ""}${r !== r0 ? ` · ${r0 === "mate" ? "nessun tempo del compagno" : "nessun tuo tempo sul sito"}` : ""}`;
+      const tt = `DELTA · ${TITLE[r] ?? TITLE.best}${note}${r === "mate" && f.mateName ? ` (${f.mateName})` : ""}${r !== r0 ? ` · ${r0 === "mate" ? "nessun tempo del compagno" : "nessun tuo tempo sul sito"}` : ""}`;
       if (title.textContent !== tt) title.textContent = tt;
       big.textContent = d == null ? dash : fmtDelta(d);
       big.className = `big d ${tone(d)}`;
@@ -139,7 +173,7 @@ function buildDelta(it: Item): View {
       fill.style.left = d != null && d < 0 ? `${50 - w}%` : "50%";
       fill.style.background = d != null && d < 0 ? "var(--lap-pb)" : "var(--lap-invalid)";
       if (s) {
-        const refTime = r === "session" ? s.sessionBest : r === "last" ? s.lastLap : r === "mate" ? f.mateLap ?? null : r === "alltime" ? f.alltimeLap ?? null : clean ? f.cleanLap ?? null : s.bestLap;
+        const refTime = refT;
         (ref.lastElementChild as HTMLElement).textContent = lapTime(refTime);
         (est.lastElementChild as HTMLElement).textContent = refTime && d != null ? lapTime(refTime + d) : dash;
         (last.lastElementChild as HTMLElement).textContent = lapTime(s.lastLap);

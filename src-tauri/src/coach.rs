@@ -40,6 +40,12 @@ pub static PREF: Mutex<String> = Mutex::new(String::new());
 /// Pista e auto della sessione in corso (chiave come in MATE), per non usare il giro del compagno di un'altra pista
 pub static CUR: Mutex<String> = Mutex::new(String::new());
 
+/// Al traguardo il tempo del giro e la posizione in pista si azzerano in momenti un po' diversi: in quell'istante
+/// il delta sarebbe assurdo (es. -100 s), quindi non si mostra
+fn at_line_glitch(pct: f32, lap_cur: f32, ref_lap: f64) -> bool {
+    (pct > 0.9 && (lap_cur as f64) < ref_lap * 0.5) || (pct < 0.1 && (lap_cur as f64) > ref_lap * 0.5)
+}
+
 /// Sessione in corso (chiave di laprec): il delta «tuo migliore» usa solo i giri puliti di questa sessione
 pub static CUR_SESSION: Mutex<String> = Mutex::new(String::new());
 
@@ -55,7 +61,7 @@ pub fn clean_best_delta(pct: f32, lap_cur: f32) -> Option<(f32, f32)> {
         return None;
     }
     let (time, lap) = ml.1.values().min_by(|a, b| a.0.total_cmp(&b.0))?;
-    if lap.n < 2 || lap.t.len() < lap.n {
+    if lap.n < 2 || lap.t.len() < lap.n || at_line_glitch(pct, lap_cur, *time) {
         return None;
     }
     let x = pct as f64 * (lap.n - 1) as f64;
@@ -74,6 +80,9 @@ pub fn alltime_delta(pct: f32, lap_cur: f32) -> Option<(f32, f32)> {
     if *key != *CUR.lock().unwrap() || lap_cur <= 0.0 || !(0.0..=1.0).contains(&pct) {
         return None;
     }
+    if at_line_glitch(pct, lap_cur, *lap.t.last()?) {
+        return None;
+    }
     let x = pct as f64 * (lap.n - 1) as f64;
     let i = (x.floor() as usize).min(lap.n - 2);
     let t = lap.t[i] + (lap.t[i + 1] - lap.t[i]) * (x - i as f64);
@@ -85,6 +94,9 @@ pub fn mate_delta(pct: f32, lap_cur: f32) -> Option<(f32, f32, String)> {
     let m = MATE.lock().unwrap();
     let (key, name, lap) = m.as_ref()?;
     if *key != *CUR.lock().unwrap() || lap_cur <= 0.0 || !(0.0..=1.0).contains(&pct) {
+        return None;
+    }
+    if at_line_glitch(pct, lap_cur, *lap.t.last()?) {
         return None;
     }
     let x = pct as f64 * (lap.n - 1) as f64;
@@ -850,5 +862,17 @@ mod delta_pulito {
         // un'altra sessione: niente giri puliti → None (si usa quello di iRacing)
         *CUR_SESSION.lock().unwrap() = "sub-2".into();
         assert!(clean_best_delta(0.5, 53.4).is_none());
+    }
+}
+
+#[cfg(test)]
+mod traguardo {
+    use super::*;
+    #[test]
+    fn niente_delta_assurdo_al_traguardo() {
+        assert!(at_line_glitch(0.99, 0.2, 106.0));
+        assert!(at_line_glitch(0.01, 105.9, 106.0));
+        assert!(!at_line_glitch(0.5, 53.0, 106.0));
+        assert!(!at_line_glitch(0.02, 1.5, 106.0));
     }
 }
