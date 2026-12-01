@@ -456,7 +456,7 @@ pub fn delta_name(which: &str) -> &'static str {
         "last" => "Delta sul tuo ultimo giro",
         "mate" => "Delta sul compagno più veloce",
         "alltime" => "Delta sul tuo migliore di sempre",
-        _ => "Delta sul tuo migliore della sessione",
+        _ => "Delta sul tuo migliore pulito della sessione",
     }
 }
 
@@ -532,6 +532,9 @@ struct Fast {
     mate_lap: Option<f32>,
     /// delta sul tuo giro migliore di sempre (dal sito)
     delta_alltime: Option<f32>,
+    /// delta sul tuo giro pulito più veloce della sessione e il suo tempo (riferimento «tuo migliore»)
+    delta_clean: Option<f32>,
+    clean_lap: Option<f32>,
     alltime_lap: Option<f32>,
     mate_name: Option<String>,
     /// CarLeftRight: 2 auto a sinistra, 3 a destra, 4 ai due lati, 5 due a sinistra, 6 due a destra
@@ -816,6 +819,10 @@ fn start_reader(app: AppHandle) {
                     if let Some((d, lap)) = crate::coach::alltime_delta(fast.lap_pct, fast.lap_cur) {
                         fast.delta_alltime = Some(d);
                         fast.alltime_lap = Some(lap);
+                    }
+                    if let Some((d, lap)) = crate::coach::clean_best_delta(fast.lap_pct, fast.lap_cur) {
+                        fast.delta_clean = Some(d);
+                        fast.clean_lap = Some(lap);
                     }
                     fast.car_lr = s.get("CarLeftRight").map(|v| v.as_i32()).unwrap_or(0);
                     fast.cam = s.get("CamCarIdx").map(|v| v.as_i32()).unwrap_or(-1);

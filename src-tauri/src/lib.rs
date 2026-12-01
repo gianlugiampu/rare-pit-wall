@@ -641,7 +641,10 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         sl_first: f(s, "PlayerCarSLFirstRPM"),
                         sl_shift: f(s, "PlayerCarSLShiftRPM"),
                         sl_blink: f(s, "PlayerCarSLBlinkRPM"),
-                        delta: if delta_ok { Some(f(s, "LapDeltaToBestLap")) } else { None },
+                        // il tuo giro pulito più veloce (come il Delta); prima del primo giro pulito quello di iRacing
+                        delta: crate::coach::clean_best_delta(f(s, "LapDistPct"), f(s, "LapCurrentLapTime"))
+                            .map(|(d, _)| d)
+                            .or(if delta_ok { Some(f(s, "LapDeltaToBestLap")) } else { None }),
                         last_lap: positive(f(s, "LapLastLapTime")),
                         best_lap: positive(f(s, "LapBestLapTime")),
                         fuel_l: st.fuel_l,

@@ -40,6 +40,30 @@ pub static PREF: Mutex<String> = Mutex::new(String::new());
 /// Pista e auto della sessione in corso (chiave come in MATE), per non usare il giro del compagno di un'altra pista
 pub static CUR: Mutex<String> = Mutex::new(String::new());
 
+/// Sessione in corso (chiave di laprec): il delta «tuo migliore» usa solo i giri puliti di questa sessione
+pub static CUR_SESSION: Mutex<String> = Mutex::new(String::new());
+
+/// Delta sul tuo giro pulito più veloce della sessione, senza uscite né box (problema segnalato da Gianluca
+/// l'1/12/2026: il migliore di iRacing comprende anche i giri con uscite, che per record e sito non valgono).
+/// Restituisce (delta in secondi, tempo del giro di riferimento)
+pub fn clean_best_delta(pct: f32, lap_cur: f32) -> Option<(f32, f32)> {
+    if lap_cur <= 0.0 || !(0.0..=1.0).contains(&pct) {
+        return None;
+    }
+    let ml = MY_LAPS.lock().unwrap();
+    if ml.0.is_empty() || ml.0 != *CUR_SESSION.lock().unwrap() {
+        return None;
+    }
+    let (time, lap) = ml.1.values().min_by(|a, b| a.0.total_cmp(&b.0))?;
+    if lap.n < 2 || lap.t.len() < lap.n {
+        return None;
+    }
+    let x = pct as f64 * (lap.n - 1) as f64;
+    let i = (x.floor() as usize).min(lap.n - 2);
+    let t = lap.t[i] + (lap.t[i + 1] - lap.t[i]) * (x - i as f64);
+    Some(((lap_cur as f64 - t) as f32, *time as f32))
+}
+
 /// Il tuo giro migliore di sempre con questa pista e auto (dal sito): (chiave pista-auto, giro)
 pub static MY_BEST: Mutex<Option<(String, Lap)>> = Mutex::new(None);
 
@@ -795,5 +819,36 @@ mod tests_plan {
         let mut esse = super::tests::lap_for_tests(200, 0.0);
         esse.steer = (0..esse.n).map(|i| if (200..215).contains(&i) { 0.5 } else if (215..235).contains(&i) { -0.5 } else { 0.0 }).collect();
         assert_eq!(turn_words(&esse, 190, 240), "esse sinistra destra");
+    }
+}
+
+#[cfg(test)]
+mod delta_pulito {
+    use super::*;
+
+    fn lap(total: f64) -> Lap {
+        // giro uniforme di 100 punti: tempo proporzionale alla distanza
+        let n = 100;
+        let t: Vec<f64> = (0..n).map(|i| total * i as f64 / (n - 1) as f64).collect();
+        let z = vec![0.0; n];
+        Lap { n, len_m: 4900.0, t, spd: z.clone(), thr: z.clone(), brk: z.clone(), gear: z, steer: vec![] }
+    }
+
+    #[test]
+    fn usa_il_giro_pulito_piu_veloce_della_sessione() {
+        *CUR_SESSION.lock().unwrap() = "sub-1".into();
+        {
+            let mut ml = MY_LAPS.lock().unwrap();
+            *ml = ("sub-1".into(), Default::default());
+            ml.1.insert(6, (107.35, lap(107.35)));
+            ml.1.insert(17, (106.318, lap(106.318)));
+        }
+        // a metà giro con 53,4 s: il riferimento pulito (106,318) era a 53,159 → +0,241
+        let (d, best) = clean_best_delta(0.5, 53.4).unwrap();
+        assert!((best - 106.318).abs() < 1e-3);
+        assert!((d - 0.241).abs() < 0.01, "{d}");
+        // un'altra sessione: niente giri puliti → None (si usa quello di iRacing)
+        *CUR_SESSION.lock().unwrap() = "sub-2".into();
+        assert!(clean_best_delta(0.5, 53.4).is_none());
     }
 }

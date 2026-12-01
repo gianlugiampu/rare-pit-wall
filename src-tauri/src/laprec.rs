@@ -162,6 +162,7 @@ impl LapRec {
         } else {
             format!("off-{my_cust}-{}", started_at.replace(['-', ':', 'T', 'Z'], "").chars().take(12).collect::<String>())
         };
+        *crate::coach::CUR_SESSION.lock().unwrap() = key.clone();
         let mut r = LapRec {
             my_cust,
             key,

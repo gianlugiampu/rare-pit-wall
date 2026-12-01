@@ -13,6 +13,7 @@ type Fast = {
   gear: number; speedKmh: number; rpm: number; lapPct: number; lapCur: number;
   deltaBest: number | null; deltaSession: number | null; deltaLast: number | null; carLr: number; yaw: number;
   deltaMate?: number | null; mateLap?: number | null; mateName?: string | null; deltaAlltime?: number | null; alltimeLap?: number | null;
+  deltaClean?: number | null; cleanLap?: number | null;
   coach?: CoachView | null;
   night?: boolean;
 };
@@ -73,7 +74,7 @@ function buildDelta(it: Item): View {
   const big = span(dash, "big d");
   const refName = { best: "Migliore", session: "Sessione", last: "Ultimo", mate: "Compagno", alltime: "Di sempre" }[String(o("reference"))] ?? "Migliore";
   // scritta in alto: quale delta stai guardando
-  const TITLE: Record<string, string> = { best: "Tuo migliore della sessione", session: "Migliore della sessione (tutti)", last: "Tuo ultimo giro", mate: "Compagno più veloce", alltime: "Tuo migliore di sempre" };
+  const TITLE: Record<string, string> = { best: "Tuo migliore pulito della sessione", session: "Migliore della sessione (tutti)", last: "Tuo ultimo giro", mate: "Compagno più veloce", alltime: "Tuo migliore di sempre" };
   const title = document.createElement("div");
   title.className = "dl-title";
   if (o("title")) el.append(title);
@@ -123,9 +124,12 @@ function buildDelta(it: Item): View {
       const r0 = String(o("reference"));
       // riserva: senza tempo del compagno o senza il tuo migliore di sempre sul sito, il tuo migliore della sessione
       const r = (r0 === "mate" && f.deltaMate == null) || (r0 === "alltime" && f.deltaAlltime == null) ? "best" : r0;
-      const d = r === "session" ? f.deltaSession : r === "last" ? f.deltaLast : r === "mate" ? f.deltaMate ?? null : r === "alltime" ? f.deltaAlltime ?? null : f.deltaBest;
+      // «tuo migliore»: il tuo giro pulito più veloce (senza uscite né box), come record e sito; prima del primo
+      // giro pulito quello di iRacing, che comprende anche i giri con uscite
+      const clean = r === "best" && f.deltaClean != null;
+      const d = r === "session" ? f.deltaSession : r === "last" ? f.deltaLast : r === "mate" ? f.deltaMate ?? null : r === "alltime" ? f.deltaAlltime ?? null : clean ? f.deltaClean! : f.deltaBest;
       ref.firstChild!.textContent = r === "mate" && f.mateName ? `${f.mateName} ` : r !== r0 ? "Migliore " : `${refName} `;
-      const tt = `DELTA · ${TITLE[r] ?? TITLE.best}${r === "mate" && f.mateName ? ` (${f.mateName})` : ""}${r !== r0 ? ` · ${r0 === "mate" ? "nessun tempo del compagno" : "nessun tuo tempo sul sito"}` : ""}`;
+      const tt = `DELTA · ${r === "best" && !clean ? "Tuo migliore (iRacing) · ancora nessun giro pulito" : TITLE[r] ?? TITLE.best}${r === "mate" && f.mateName ? ` (${f.mateName})` : ""}${r !== r0 ? ` · ${r0 === "mate" ? "nessun tempo del compagno" : "nessun tuo tempo sul sito"}` : ""}`;
       if (title.textContent !== tt) title.textContent = tt;
       big.textContent = d == null ? dash : fmtDelta(d);
       big.className = `big d ${tone(d)}`;
@@ -135,7 +139,7 @@ function buildDelta(it: Item): View {
       fill.style.left = d != null && d < 0 ? `${50 - w}%` : "50%";
       fill.style.background = d != null && d < 0 ? "var(--lap-pb)" : "var(--lap-invalid)";
       if (s) {
-        const refTime = r === "session" ? s.sessionBest : r === "last" ? s.lastLap : r === "mate" ? f.mateLap ?? null : r === "alltime" ? f.alltimeLap ?? null : s.bestLap;
+        const refTime = r === "session" ? s.sessionBest : r === "last" ? s.lastLap : r === "mate" ? f.mateLap ?? null : r === "alltime" ? f.alltimeLap ?? null : clean ? f.cleanLap ?? null : s.bestLap;
         (ref.lastElementChild as HTMLElement).textContent = lapTime(refTime);
         (est.lastElementChild as HTMLElement).textContent = refTime && d != null ? lapTime(refTime + d) : dash;
         (last.lastElementChild as HTMLElement).textContent = lapTime(s.lastLap);

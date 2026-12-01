@@ -108,7 +108,7 @@ export const DEFS: Record<string, Def> = {
         key: "reference",
         label: "Confronta con",
         options: [
-          ["best", "Il tuo migliore della sessione"],
+          ["best", "Il tuo migliore pulito della sessione (senza uscite)"],
           ["session", "Il migliore della sessione (tutti)"],
           ["last", "Il tuo ultimo giro"],
           ["mate", "Il compagno più veloce (dal sito)"],
