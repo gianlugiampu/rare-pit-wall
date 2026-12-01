@@ -1,0 +1,40 @@
+# Prepara la «memoria» della compilazione sul ramo principale (richiesta di Gianluca dell'1/12/2026).
+# Le pubblicazioni partono dalle etichette v0.x.y, che non possono riusare la memoria di un'altra etichetta ma
+# possono usare quella del ramo principale: così ricompilano solo il programma, non tutte le librerie.
+# Non pubblica niente: costruisce soltanto. Gratis (repository pubblico).
+name: Memoria della compilazione
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src-tauri/Cargo.lock"
+      - "src-tauri/Cargo.toml"
+      - ".github/workflows/memoria.yml"
+  # GitHub cancella la memoria non usata da 7 giorni: una volta a settimana la rinfresca
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          shared-key: rare-pit-wall-release
+
+      - run: npm ci
+
+      # stessa compilazione della pubblicazione, senza installatore
+      - run: npx tauri build --no-bundle

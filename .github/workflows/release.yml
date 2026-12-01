@@ -24,9 +24,12 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      # usa la memoria preparata sul ramo principale (memoria.yml); qui non la salva, tanto un'etichetta non può riusarla
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          shared-key: rare-pit-wall-release
+          save-if: false
 
       - run: npm ci
 
