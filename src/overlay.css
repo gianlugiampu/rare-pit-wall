@@ -340,3 +340,22 @@ body.night .panel { background: rgb(4 2 6 / var(--bg-a)); }
 .panel.bare { background: transparent !important; box-shadow: none !important; }
 .panel.bare .big, .panel.bare .muted, .panel.bare b { text-shadow: 0 0 4px #000, 0 0 2px #000; }
 .panel.bare .bar { background: rgb(0 0 0 / .45); }
+
+/* Meteo e pista in striscia o in colonna (2/12/2026, dalla foto di Gianluca) */
+.meteo2.oriz { display: flex; align-items: stretch; width: max-content; padding: 4px 6px; }
+.meteo2.oriz .mc { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 12px; border-left: 1px solid rgb(255 255 255 / .1); }
+.meteo2.oriz .mc:first-child { border-left: 0; }
+.meteo2.vert { display: flex; flex-direction: column; width: 210px; padding: 4px 8px; }
+.meteo2.vert .mc { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; border-top: 1px solid rgb(255 255 255 / .06); }
+.meteo2.vert .mc:first-child { border-top: 0; }
+.meteo2 .ml { font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-400); }
+.meteo2 .mv { display: flex; align-items: baseline; gap: 3px; white-space: nowrap; }
+.meteo2 .mv b { font-size: 15px; color: #fff; font-variant-numeric: tabular-nums; text-transform: uppercase; }
+.meteo2.vert .mv b { font-size: 13px; }
+.meteo2 .mv small { font-size: 9px; color: var(--ink-400); }
+.meteo2 .mv b.rain { color: #5ec8ff; }
+.meteo2 .mv svg { width: 18px; height: 18px; align-self: center; }
+.meteo2 i.up { color: var(--lap-invalid); font-size: 9px; font-style: normal; }
+.meteo2 i.dn { color: #5ec8ff; font-size: 9px; font-style: normal; }
+.meteo2 .cmp { position: relative; display: inline-grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid rgb(255 255 255 / .6); border-radius: 50%; align-self: center; font-style: normal; }
+.meteo2 .cmp i { font-style: normal; font-size: 12px; line-height: 1; color: #fff; display: inline-block; }

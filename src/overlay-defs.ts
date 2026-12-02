@@ -157,14 +157,18 @@ export const DEFS: Record<string, Def> = {
   },
   meteo: {
     name: "Meteo e pista",
-    desc: "Temperature di pista e aria (con la freccia se salgono o scendono), cielo, pioggia, quanto è bagnata la pista e il vento rispetto alla tua auto.",
+    desc: "Vento (con la bussola rispetto alla tua auto), temperature di pista e aria, umidità, cielo e pioggia, pista asciutta o bagnata e quanto è gommata. In una striscia orizzontale o in colonna.",
     fields: [
-      { key: "trend", label: "Freccia della temperatura (ultimi 10 minuti)", def: true },
+      { key: "wind", label: "Vento rispetto alla tua auto", def: true },
+      { key: "track", label: "Temperatura della pista", def: true },
+      { key: "air", label: "Temperatura dell'aria", def: true },
+      { key: "humidity", label: "Umidità", def: true },
       { key: "sky", label: "Cielo e pioggia", def: true },
       { key: "wet", label: "Pista asciutta o bagnata", def: true },
-      { key: "wind", label: "Vento rispetto alla tua auto", def: true },
-      { key: "humidity", label: "Umidità", def: false },
+      { key: "usage", label: "Uso della pista (gommatura)", def: true },
+      { key: "trend", label: "Freccia della temperatura (ultimi 10 minuti)", def: true },
     ],
+    choices: [{ key: "layout", label: "Disposizione", options: [["oriz", "Orizzontale (striscia)"], ["vert", "Verticale (colonna)"]], def: "oriz" }],
   },
   tempi: {
     name: "Tempi",

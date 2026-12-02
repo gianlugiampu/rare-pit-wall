@@ -23,6 +23,7 @@ type Slow = {
   fuel: number; fuelMax: number | null; fuelAvg: number | null; fuelLast: number | null;
   incidents: number; incLimit: number | null; brakeBias?: number | null; trackTemp: number | null; airTemp: number | null; flags: number;
   wetness?: number; declaredWet?: boolean; precip?: number | null; skies?: number; windVel?: number | null; windDir?: number | null; humidity?: number | null; sectors: number[]; trackLenM?: number | null;
+  trackUsage?: string;
   sessionState: number; lapsTotal: number | null; me: number; driversRev: number; mapRev: number; mapProgress: number | null;
 };
 type Frame = { fast: Fast; slow?: Slow; cars?: Car[] };
@@ -597,13 +598,21 @@ function coachOf(f: Fast): CoachView | null {
 // ——— Meteo e pista (idea scelta il 26/11/2026) ———
 const SKIES = ["Sereno", "Poco nuvoloso", "Nuvoloso", "Coperto"];
 const WET = ["", "Asciutta", "Quasi asciutta", "Appena umida", "Umida", "Bagnata", "Molto bagnata", "Allagata"];
+const SKY_ICON = [
+  `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#ffc93c"/></svg>`,
+  `<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="4" fill="#ffc93c"/><path d="M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.5A3.3 3.3 0 0 0 7 19z" fill="#fff"/></svg>`,
+  `<svg viewBox="0 0 24 24"><path d="M6 19h12a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.7A3.6 3.6 0 0 0 6 19z" fill="#fff"/></svg>`,
+  `<svg viewBox="0 0 24 24"><path d="M6 18h12a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.7A3.6 3.6 0 0 0 6 18z" fill="#aaa"/></svg>`,
+];
+const USAGE: Record<string, string> = {
+  clean: "Pulita", "low usage": "Poco gommata", "moderately low usage": "Poco gommata", "moderate usage": "Gommata",
+  "moderately high usage": "Molto gommata", "high usage": "Molto gommata", "carry over": "Come prima", "marbles cleanup": "Pulita dai detriti",
+};
 function buildMeteo(it: Item): View {
   const o = (k: string) => opt(it, "meteo", k);
+  const vert = o("layout") === "vert";
   const el = document.createElement("div");
-  el.className = "panel meteo tab";
-  el.innerHTML = `<div class="mt-hd"><span class="d">METEO E PISTA</span><span class="dw"></span></div><div class="mt-grid"></div>`;
-  const grid = el.querySelector(".mt-grid") as HTMLElement;
-  const dw = el.querySelector(".dw") as HTMLElement;
+  el.className = `panel meteo2 ${vert ? "vert" : "oriz"}`;
   // temperatura della pista negli ultimi 10 minuti, per la freccia
   const hist: [number, number][] = [];
   const arrow = (now: number | null) => {
@@ -614,32 +623,38 @@ function buildMeteo(it: Item): View {
     const d = now - hist[0][1];
     return Math.abs(d) < 0.8 ? "" : d > 0 ? ` <i class="up">▲</i>` : ` <i class="dn">▼</i>`;
   };
+  const one = (x: number) => x.toFixed(1).replace(".", ",");
   return {
     el,
     update(f, s) {
-      if (!s) return;
-      const cell = (k: string, v: string, cls = "") => `<div><span class="muted">${k}</span><b class="${cls}">${v}</b></div>`;
-      const cells: string[] = [
-        cell("Pista", s.trackTemp != null ? `${Math.round(s.trackTemp)}°${arrow(s.trackTemp)}` : dash),
-        cell("Aria", s.airTemp != null ? `${Math.round(s.airTemp)}°` : dash),
-      ];
+      const sl = s ?? lastSlow;
+      if (!sl) return;
+      const cell = (k: string, v: string, unit = "", cls = "", icon = "") =>
+        `<div class="mc"><span class="ml">${k}</span><span class="mv">${icon}<b class="${cls}">${v}</b>${unit ? `<small>${unit}</small>` : ""}</span></div>`;
+      const cells: string[] = [];
+      if (o("wind") && sl.windVel != null) {
+        // bussola: da dove soffia rispetto al muso della tua auto (in alto = vento contro)
+        const rel = ((sl.windDir ?? 0) - (f.yaw ?? 0)) * (180 / Math.PI);
+        const comp = `<i class="cmp"><i style="transform:rotate(${Math.round(rel + 180)}deg)">↑</i></i>`;
+        cells.push(cell("Vento", `${Math.round(sl.windVel * 3.6)}`, "km/h", "", comp));
+      }
+      if (o("track")) cells.push(cell("Pista", sl.trackTemp != null ? `${one(sl.trackTemp)}${arrow(sl.trackTemp)}` : dash, "°C"));
+      if (o("air")) cells.push(cell("Aria", sl.airTemp != null ? one(sl.airTemp) : dash, "°C"));
+      if (o("humidity")) cells.push(cell("Umidità", sl.humidity != null ? `${Math.round(sl.humidity * 100)}` : dash, "%"));
       if (o("sky")) {
-        cells.push(cell("Cielo", SKIES[s.skies ?? -1] ?? dash));
-        const p = s.precip ?? 0;
-        cells.push(cell("Pioggia", p > 0.005 ? `${Math.round(p * 100)}%` : "No", p > 0.005 ? "rain" : ""));
+        const p = sl.precip ?? 0;
+        const sky = SKIES[sl.skies ?? -1] ?? dash;
+        cells.push(cell("Meteo", p > 0.005 ? `Pioggia ${Math.round(p * 100)}%` : sky, "", p > 0.005 ? "rain" : "", SKY_ICON[sl.skies ?? -1] ?? ""));
       }
-      if (o("wet")) cells.push(cell("Pista", WET[s.wetness ?? 0] || dash, (s.wetness ?? 0) >= 4 ? "rain" : ""));
-      if (o("wind") && s.windVel != null) {
-        // freccia: da dove soffia rispetto al muso della tua auto (in alto = vento contro)
-        const rel = ((s.windDir ?? 0) - (f.yaw ?? 0)) * (180 / Math.PI);
-        cells.push(cell("Vento", `${Math.round(s.windVel * 3.6)} km/h <i class="wind" style="transform:rotate(${Math.round(rel + 180)}deg)">↑</i>`));
+      if (o("wet")) {
+        const w = sl.wetness ?? 0;
+        cells.push(cell("Stato pista", sl.declaredWet ? "Bagnato dichiarato" : WET[w] || dash, "", w >= 4 || sl.declaredWet ? "rain" : ""));
       }
-      if (o("humidity") && s.humidity != null) cells.push(cell("Umidità", `${Math.round(s.humidity * 100)}%`));
-      dw.textContent = s.declaredWet ? "BAGNATO DICHIARATO" : "";
+      if (o("usage")) cells.push(cell("Uso pista", USAGE[(sl.trackUsage ?? "").toLowerCase()] ?? (sl.trackUsage || dash)));
       const html = cells.join("");
-      if (html !== grid.dataset.html) {
-        grid.dataset.html = html;
-        grid.innerHTML = html;
+      if (html !== el.dataset.html) {
+        el.dataset.html = html;
+        el.innerHTML = html;
       }
     },
   };
@@ -1138,7 +1153,7 @@ function demo(t: number): Frame {
     },
     slow: {
       session: "Race", lap: 14, lapsRemain: 6, timeRemain: 640, lastLap: 105.6, bestLap: 105.39, sessionBest: 105.21,
-      fuel: 22.4, fuelMax: 45, fuelAvg: 2.61, fuelLast: 2.58, incidents: 4, incLimit: 17, trackTemp: 31.2, airTemp: 22.4, brakeBias: 54.5, flags: 0x20, wetness: 2, declaredWet: false, precip: 0.1, skies: 2, windVel: 4.2, windDir: 1.2, humidity: 0.62,
+      fuel: 22.4, fuelMax: 45, fuelAvg: 2.61, fuelLast: 2.58, incidents: 4, incLimit: 17, trackTemp: 31.2, airTemp: 22.4, brakeBias: 54.5, flags: 0x20, wetness: 2, declaredWet: false, precip: 0.1, skies: 2, windVel: 4.2, windDir: 1.2, humidity: 0.62, trackUsage: "moderate usage",
       sectors: [0, 0.33, 0.66], sessionState: 4, lapsTotal: 20, me: 5, driversRev: -1, mapRev: -1, mapProgress: null,
     },
     cars: demoCars(t),

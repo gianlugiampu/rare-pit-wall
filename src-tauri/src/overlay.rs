@@ -51,7 +51,8 @@ pub const KINDS: &[Kind] = &[
     // P13: Stratega (bozza v1 approvata il 25/11/2026), spento di base: si accende dalla scheda Overlay
     Kind { on: false, ..kind("stratega", "Stratega", (330.0, 150.0), (0.84, 0.42)) },
     // Meteo e pista (idea scelta il 26/11/2026), spento di base
-    Kind { on: false, ..kind("meteo", "Meteo e pista", (240.0, 120.0), (0.9, 0.22)) },
+    // Meteo in una striscia orizzontale (o in colonna) come la foto di Gianluca del 2/12/2026
+    Kind { on: false, ..kind("meteo", "Meteo e pista", (660.0, 50.0), (0.5, 0.94)) },
     // Giro lanciato e Incidenti (idee scelte da Gianluca il 2/12/2026), spenti di base
     Kind { on: false, ..kind("lanciato", "Giro lanciato", (260.0, 92.0), (0.5, 0.26)) },
     Kind { on: false, ..kind("incidenti", "Incidenti", (170.0, 70.0), (0.12, 0.2)) },
@@ -582,6 +583,8 @@ struct Slow {
     wind_vel: Option<f32>,
     wind_dir: Option<f32>,
     humidity: Option<f32>,
+    /// uso della pista (gommatura) della sessione, come lo scrive iRacing («moderate usage»…)
+    track_usage: String,
     flags: u32,
     sectors: Vec<f32>,
     /// P8.3: stato della sessione (4 = gara in corso), giri totali, la tua auto, versione dell'elenco piloti
@@ -860,6 +863,7 @@ fn start_reader(app: AppHandle) {
                         let yaml = s.session_info();
                         let num = s.get("SessionNum").map(|v| v.as_i32()).unwrap_or(0);
                         slow.session = irsdk::yaml_value(&yaml, "SessionType", Some(&format!("SessionNum: {num}\n"))).unwrap_or_default();
+                        slow.track_usage = irsdk::yaml_value(&yaml, "SessionTrackRubberState", Some(&format!("SessionNum: {num}\n"))).unwrap_or_default();
                         let new_session = *STATE_SESSION.lock().unwrap() != slow.session;
                         *STATE_SESSION.lock().unwrap() = slow.session.clone();
                         if new_session {
