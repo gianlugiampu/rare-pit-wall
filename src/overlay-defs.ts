@@ -91,11 +91,11 @@ export const DEFS: Record<string, Def> = {
   },
   delta: {
     name: "Delta",
-    desc: "Quanto sei avanti o indietro rispetto al giro di riferimento, con la barra verde/rossa e il tempo stimato. I tempi e i settori sono nell'overlay «Tempi».",
+    desc: "Il tempo stimato del giro, quanto sei avanti o indietro sul riferimento che scegli e la barra verde/rossa, senza sfondo. I tempi e i settori sono nell'overlay «Tempi».",
     fields: [
       { key: "bar", label: "Barra del delta", def: true },
       { key: "bg", label: "Sfondo", def: false },
-      { key: "estimate", label: "Tempo stimato del giro", def: false },
+      { key: "estimate", label: "Tempo stimato del giro", def: true },
       { key: "title", label: "Scritta in alto: quale delta stai guardando", def: false },
       { key: "ref", label: "Tempo di riferimento", def: false },
       { key: "current", label: "Giro in corso", def: false },
@@ -174,7 +174,7 @@ export const DEFS: Record<string, Def> = {
     name: "Tempi",
     desc: "I tuoi tempi in colonna, come la blackbox di iRacing: stimato, ultimo giro, migliore pulito, giro ideale (somma dei settori migliori), migliore della sessione, tuo migliore di sempre e i settori.",
     fields: [
-      { key: "estimate", label: "Stimato (giro in corso, sul tuo migliore pulito)", def: true },
+      { key: "estimate", label: "Stimato (giro in corso, sullo stesso riferimento del Delta)", def: true },
       { key: "last", label: "Ultimo giro", def: true },
       { key: "best", label: "Tuo migliore pulito della sessione", def: true },
       { key: "optimal", label: "Giro ideale (somma dei tuoi settori migliori)", def: true },

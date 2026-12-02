@@ -931,7 +931,10 @@ function buildTempi(it: Item): View {
       clock.step(f, starts);
       const mine = f.cleanLap ?? sl?.bestLap ?? null;
       const opt3 = clock.optimal();
-      const { d: de, refT: re } = computeDelta("best", f, sl);
+      // stimato sullo stesso riferimento scelto nel Delta (richiesta di Gianluca del 2/12/2026)
+      const dref = String(opt(item(cfg, "delta"), "delta", "reference"));
+      const dr = (dref === "mate" && f.deltaMate == null) || (dref === "alltime" && f.deltaAlltime == null) ? "best" : dref;
+      const { d: de, refT: re } = computeDelta(dr, f, sl);
       const list: [string, string, number | null | undefined, string][] = [
         ["estimate", "Stimato", re != null && de != null && f.onTrack ? re + de : null, de != null && de < 0 ? "pb" : ""],
         ["last", "Ultimo", sl?.lastLap, ""],
