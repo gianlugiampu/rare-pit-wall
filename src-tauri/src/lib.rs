@@ -32,6 +32,8 @@ use tauri::{
 pub static ASK: Mutex<Option<String>> = Mutex::new(None);
 /// Nome breve della pista (per il saluto di Serena a inizio sessione)
 pub static TRACK_SHORT: Mutex<String> = Mutex::new(String::new());
+/// Inizio dei settori della pista (frazioni di giro), per il settore debole detto da Serena
+pub static SECTORS: Mutex<Vec<f32>> = Mutex::new(Vec::new());
 /// V3 · «segna questo momento» (lo prende il rilevatore dei momenti)
 pub static MARK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// Frase da dire subito (es. «Delta sul migliore della sessione» dopo il comando rapido)
@@ -497,6 +499,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         info_rev = s.session_info_update();
                         let yaml = s.session_info();
                         track = irsdk::yaml_value(&yaml, "TrackDisplayName", None).unwrap_or_default();
+                        *SECTORS.lock().unwrap() = overlay::sectors(&yaml);
                         *TRACK_SHORT.lock().unwrap() = irsdk::yaml_value(&yaml, "TrackDisplayShortName", None).filter(|x| !x.is_empty()).unwrap_or_else(|| track.clone());
                         let idx = irsdk::yaml_value(&yaml, "DriverCarIdx", None).unwrap_or_default();
                         car = irsdk::yaml_value(&yaml, "CarScreenName", Some(&format!("CarIdx: {idx}\n"))).unwrap_or_default();
@@ -802,6 +805,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         car_alongside: s.get("CarLeftRight").map(|v| v.as_i32() >= 2).unwrap_or(false),
                         car_lr: s.get("CarLeftRight").map(|v| v.as_i32()).unwrap_or(0),
                         lap_pct: s.get("LapDistPct").map(|v| v.as_f64() as f32).unwrap_or(-1.0),
+                        lap_cur: s.get("LapCurrentLapTime").map(|v| v.as_f64() as f32).unwrap_or(0.0),
                         session_state: s.get("SessionState").map(|v| v.as_i32()).unwrap_or(0),
                         throttle: f(s, "Throttle"),
                         steer: f(s, "SteeringWheelAngle"),

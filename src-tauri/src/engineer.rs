@@ -125,6 +125,8 @@ pub struct Tele {
     pub off_track: bool,
     /// posizione nel giro (0–1), per sapere in che curva si esce di pista
     pub lap_pct: f32,
+    /// tempo del giro in corso (secondi), per i tempi dei settori
+    pub lap_cur: f32,
     /// Spotter: CarLeftRight di iRacing (1 libero, 2 sinistra, 3 destra, 4 in mezzo, 5 due a sinistra, 6 due a destra)
     pub car_lr: i32,
     /// stato della sessione di iRacing (1 in macchina, 2 riscaldamento, 3 giro di formazione, 4 in gara)
@@ -244,6 +246,13 @@ pub struct Engineer {
     short: bool,
     pit_stopped: bool,
     mate_near_said: Option<Instant>,
+    /// settore debole (2/12/2026): settore in corso, suo inizio, giro in corso e giri completi
+    sec_idx: i32,
+    sec_t0: f32,
+    sec_prev_pct: f32,
+    sec_prev_cur: f32,
+    sec_lap: Vec<Option<f32>>,
+    sec_laps: Vec<Vec<f32>>,
     /// limiti della pista: uscita in corso e uscite per curva; fine gara: posizione al via e frase già detta
     off_prev: bool,
     off_counts: std::collections::BTreeMap<usize, u32>,
@@ -617,6 +626,12 @@ impl Engineer {
             short: false,
             pit_stopped: false,
             mate_near_said: None,
+            sec_idx: -1,
+            sec_t0: 0.0,
+            sec_prev_pct: 0.0,
+            sec_prev_cur: 0.0,
+            sec_lap: Vec::new(),
+            sec_laps: Vec::new(),
             off_prev: false,
             off_counts: Default::default(),
             start_pos: 0,
@@ -874,6 +889,43 @@ impl Engineer {
             }
         }
         self.off_prev = off_now;
+        // ——— Tempi dei settori (per il settore debole) ———
+        if race && t.on_track && t.lap_pct >= 0.0 {
+            let starts = crate::SECTORS.lock().unwrap().clone();
+            if starts.len() > 1 {
+                if self.sec_lap.len() != starts.len() {
+                    self.sec_lap = vec![None; starts.len()];
+                    self.sec_laps.clear();
+                    self.sec_idx = -1;
+                }
+                let wrapped = t.lap_pct < self.sec_prev_pct - 0.5;
+                let k = starts.iter().rposition(|s| t.lap_pct >= *s).unwrap_or(0) as i32;
+                if self.sec_idx >= 0 && (k != self.sec_idx || wrapped) {
+                    let end = if wrapped { self.sec_prev_cur } else { t.lap_cur };
+                    let dt = end - self.sec_t0;
+                    if dt > 1.0 && !t.on_pit_road {
+                        self.sec_lap[self.sec_idx as usize] = Some(dt);
+                    }
+                    self.sec_t0 = if wrapped { 0.0 } else { t.lap_cur };
+                }
+                if wrapped {
+                    // giro completo, senza box: si tiene per la media
+                    if self.sec_lap.iter().all(|x| x.is_some()) && !self.lap_pit {
+                        self.sec_laps.push(self.sec_lap.iter().map(|x| x.unwrap_or(0.0)).collect());
+                        if self.sec_laps.len() > 30 {
+                            self.sec_laps.remove(0);
+                        }
+                    }
+                    self.sec_lap = vec![None; starts.len()];
+                }
+                if self.sec_idx < 0 {
+                    self.sec_t0 = t.lap_cur;
+                }
+                self.sec_idx = k;
+                self.sec_prev_pct = t.lap_pct;
+                self.sec_prev_cur = t.lap_cur;
+            }
+        }
         // ——— Compagno vicino in gara (2/12/2026): per correre di squadra senza toccarsi ———
         if race && s.race && t.on_track && !t.on_pit_road {
             if let Some(g) = t.mate_gap.filter(|g| g.abs() < 1.0) {
@@ -1064,6 +1116,12 @@ impl Engineer {
                 self.push(format!("{}, giro non valido{}", say_time(t.last_lap), pos), false);
             } else {
                 self.push(format!("{}{}", say_time(t.last_lap), pos), false);
+            }
+        }
+        // settore debole (2/12/2026): in gara ogni 5 giri, il settore dove perdi di più dal tuo migliore
+        if race && s.race && n > 0 && n % 5 == 0 {
+            if let Some(text) = weak_sector(&self.sec_laps) {
+                self.push(text, false);
             }
         }
         // fine gara (2/12/2026): posizione, posizioni guadagnate o perse, giro migliore
@@ -1293,6 +1351,38 @@ fn say_time(sec: f32) -> String {
         0 => format!("{s} e {d}"),
         1 => format!("1 minuto {s} e {d}"),
         _ => format!("{m} minuti {s} e {d}"),
+    }
+}
+
+/// Settore debole: media degli ultimi 5 giri meno il tuo migliore in quel settore; si dice solo da 2 decimi in su
+pub fn weak_sector(laps: &[Vec<f32>]) -> Option<String> {
+    if laps.len() < 5 {
+        return None;
+    }
+    let n = laps[0].len();
+    let recent = &laps[laps.len() - 5..];
+    let mut worst: Option<(usize, f32)> = None;
+    for k in 0..n {
+        let best = laps.iter().map(|l| l[k]).fold(f32::MAX, f32::min);
+        let avg = recent.iter().map(|l| l[k]).sum::<f32>() / 5.0;
+        let loss = avg - best;
+        if worst.map_or(true, |w| loss > w.1) {
+            worst = Some((k, loss));
+        }
+    }
+    let (k, loss) = worst?;
+    let tenths = (loss * 10.0).round() as i32;
+    (tenths >= 2).then(|| format!("Settore {} è il tuo punto debole: {} decimi dal tuo migliore", k + 1, tenths))
+}
+
+#[cfg(test)]
+mod settore_debole {
+    #[test]
+    fn trova_il_settore() {
+        let mut laps = vec![vec![30.0, 40.0, 35.0]; 3];
+        laps.extend(vec![vec![30.1, 40.5, 35.05]; 5]);
+        assert_eq!(super::weak_sector(&laps).as_deref(), Some("Settore 2 è il tuo punto debole: 5 decimi dal tuo migliore"));
+        assert!(super::weak_sector(&laps[..4]).is_none());
     }
 }
 

@@ -759,7 +759,7 @@ struct Frame<'a> {
 }
 
 /// Inizi dei settori della pista (SplitTimeInfo → SectorStartPct)
-fn sectors(yaml: &str) -> Vec<f32> {
+pub fn sectors(yaml: &str) -> Vec<f32> {
     let Some(i) = yaml.find("SplitTimeInfo:") else { return vec![] };
     yaml[i..]
         .lines()
