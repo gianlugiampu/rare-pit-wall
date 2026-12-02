@@ -635,7 +635,7 @@ function buildMeteo(it: Item): View {
       if (o("wind") && sl.windVel != null) {
         // bussola: da dove soffia rispetto al muso della tua auto (in alto = vento contro)
         const rel = ((sl.windDir ?? 0) - (f.yaw ?? 0)) * (180 / Math.PI);
-        const comp = `<i class="cmp"><i style="transform:rotate(${Math.round(rel + 180)}deg)">↑</i></i>`;
+        const comp = `<i class="cmp"><svg viewBox="0 0 24 24" style="transform:rotate(${Math.round(rel + 180)}deg)"><path d="M12 2 20 20 12 15 4 20Z" fill="#fff"/></svg></i>`;
         cells.push(cell("Vento", `${Math.round(sl.windVel * 3.6)}`, "km/h", "", comp));
       }
       if (o("track")) cells.push(cell("Pista", sl.trackTemp != null ? `${one(sl.trackTemp)}${arrow(sl.trackTemp)}` : dash, "°C"));

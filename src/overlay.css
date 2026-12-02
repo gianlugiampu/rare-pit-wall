@@ -359,4 +359,4 @@ body.night .panel { background: rgb(4 2 6 / var(--bg-a)); }
 .meteo2 i.dn { color: #5ec8ff; font-size: 9px; font-style: normal; }
 /* freccia del vento senza cerchio, più grande (richiesta di Gianluca del 2/12/2026) */
 .meteo2 .cmp { display: inline-grid; place-items: center; width: 24px; height: 24px; align-self: center; font-style: normal; }
-.meteo2 .cmp i { font-style: normal; font-size: 22px; font-weight: 700; line-height: 1; color: #fff; display: inline-block; }
+.meteo2 .cmp svg { width: 22px !important; height: 22px !important; display: block; }
