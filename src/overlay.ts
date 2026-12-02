@@ -575,14 +575,14 @@ function buildRadarBars(it: Item): View {
 // ——— Coach in overlay (bozza v1 approvata): Curve, Frenata, Gas e freno ———
 type CoachView = {
   rev: number; who: string; total: number | null; cur: number; loss: (number | null)[]; zones?: [number, number][];
-  next: { n: number; distM: number; now: boolean; gear: number; minSpd: number; lastDiffM: number | null } | null;
+  next: { n: number; distM: number; now: boolean; gear: number; minSpd: number; lastDiffM: number | null; dir?: string; how?: string } | null;
 };
 const demoCoach = (t: number): CoachView => {
   const ph = (t / 6000) % 1;
   return {
     rev: 1, who: "", total: 0.21, cur: 5, loss: [-0.04, 0.12, -0.02, 0.18, -0.09, -0.01, null, null, null, null, null, null],
     zones: [[0.05, 0.1], [0.14, 0.2], [0.24, 0.3], [0.34, 0.4], [0.44, 0.5], [0.54, 0.6], [0.64, 0.7], [0.72, 0.76], [0.8, 0.84], [0.86, 0.9], [0.92, 0.95], [0.96, 0.99]],
-    next: { n: 7, distM: ph < 0.7 ? Math.round(200 - ph * 280) : 0, now: ph >= 0.7, gear: 3, minSpd: 92, lastDiffM: -6 },
+    next: { n: 7, distM: ph < 0.7 ? Math.round(200 - ph * 280) : 0, now: ph >= 0.7, gear: 3, minSpd: 92, lastDiffM: -6, dir: "a destra", how: "frena forte" },
   };
 };
 function coachOf(f: Fast): CoachView | null {
@@ -901,6 +901,42 @@ function buildLanciato(it: Item): View {
   };
 }
 
+// ——— Prossima curva (2/12/2026): la modalità Scoperta da guardare ———
+const GEARS = ["R", "N", "prima", "seconda", "terza", "quarta", "quinta", "sesta", "settima", "ottava"];
+function buildCurva(it: Item): View {
+  const o = (k: string) => opt(it, "curva", k);
+  const el = document.createElement("div");
+  el.className = "panel curva";
+  el.innerHTML = `<div class="cv-n d"></div><div class="cv-dir"></div><div class="cv-row"></div><div class="cv-dist"></div>`;
+  const nEl = el.querySelector(".cv-n") as HTMLElement;
+  const dirEl = el.querySelector(".cv-dir") as HTMLElement;
+  const row = el.querySelector(".cv-row") as HTMLElement;
+  const dist = el.querySelector(".cv-dist") as HTMLElement;
+  el.hidden = true;
+  return {
+    el,
+    update(f) {
+      const nx = coachOf(f)?.next ?? null;
+      el.hidden = !nx;
+      if (!nx) return;
+      nEl.textContent = `CURVA ${nx.n}`;
+      dirEl.textContent = nx.dir || "";
+      dirEl.hidden = !o("dir") || !nx.dir;
+      const bits: string[] = [];
+      if (o("gear")) bits.push(`<b>${GEARS[nx.gear + 1] ?? nx.gear}</b>`);
+      if (o("speed")) bits.push(`<b>${Math.round(nx.minSpd)}</b> km/h`);
+      if (o("how") && nx.how) bits.push(nx.how);
+      const html = bits.join(" · ");
+      if (html !== row.dataset.html) {
+        row.dataset.html = html;
+        row.innerHTML = html;
+      }
+      dist.textContent = nx.now ? "FRENA" : `tra ${Math.round(nx.distM)} m`;
+      dist.className = `cv-dist ${nx.now ? "now" : ""}`;
+    },
+  };
+}
+
 // ——— Incidenti (2/12/2026): compare da solo vicino al limite della squalifica ———
 function buildIncidenti(it: Item): View {
   const show = String(opt(it, "incidenti", "show"));
@@ -934,7 +970,7 @@ const BUILDERS: Record<string, (it: Item) => View> = {
   delta: buildDelta, sessione: buildSessione, benzina: buildBenzina, pedali: buildPedali,
   relative: carView(buildRelative), classifica: carView(buildClassifica),
   radar: buildRadar, box: buildBox, stratega: buildStratega, bandiere: buildBandiere,
-  frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti,
+  frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva,
   mappa: (it) => {
     const v = buildMappa(it);
     return {

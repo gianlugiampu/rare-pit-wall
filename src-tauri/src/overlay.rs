@@ -53,6 +53,7 @@ pub const KINDS: &[Kind] = &[
     // Giro lanciato e Incidenti (idee scelte da Gianluca il 2/12/2026), spenti di base
     Kind { on: false, ..kind("lanciato", "Giro lanciato", (260.0, 92.0), (0.5, 0.26)) },
     Kind { on: false, ..kind("incidenti", "Incidenti", (170.0, 70.0), (0.12, 0.2)) },
+    Kind { on: false, ..kind("curva", "Prossima curva", (220.0, 96.0), (0.5, 0.72)) },
     // P8.4: box del pit wall (spento di base, compare solo quando arriva un messaggio) e radar a luci
     Kind { on: false, ..kind("box", "Box del pit wall", (330.0, 34.0), (0.16, 0.34)) },
     // radar a barre: due barre ai lati della tua auto, spostabili e ridimensionabili (scelta di Gianluca del 24/11/2026)

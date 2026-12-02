@@ -558,6 +558,9 @@ pub struct NextBrake {
     pub gear: i64,
     pub min_spd: f32,
     pub last_diff_m: Option<f32>,
+    /// overlay «Prossima curva» (2/12/2026): verso («a destra», «esse sinistra destra») e cosa fare («frena forte»)
+    pub dir: String,
+    pub how: String,
 }
 
 impl Live {
@@ -622,7 +625,12 @@ impl Live {
             let braking_now = pct >= bp && pct < rel;
             if (dist > 0.0 && dist <= 400.0) || braking_now {
                 if next.as_ref().map_or(true, |x| dist < x.dist_m as f64) {
-                    next = Some(NextBrake { n: i + 1, dist_m: dist.max(0.0) as f32, now: braking_now, gear: zp.gear, min_spd: zp.min_spd as f32, last_diff_m: self.brake_diff[i] });
+                    // dalla frase della Scoperta: «Curva 5 a destra, terza, frena forte»
+                    let call = zp.calls.first().map(|c| c.1.clone()).unwrap_or_default();
+                    let parts: Vec<&str> = call.split(',').map(|x| x.trim()).collect();
+                    let dir = parts.first().map(|p| p.trim_start_matches(&format!("Curva {}", i + 1)).trim().to_string()).unwrap_or_default();
+                    let how = if parts.len() >= 3 { parts[parts.len() - 1].to_string() } else { String::new() };
+                    next = Some(NextBrake { n: i + 1, dist_m: dist.max(0.0) as f32, now: braking_now, gear: zp.gear, min_spd: zp.min_spd as f32, last_diff_m: self.brake_diff[i], dir, how });
                 }
             }
             // bip 3-2-1: a 50, 33 e 17 m, lungo al punto di frenata, doppio quando rilasciare

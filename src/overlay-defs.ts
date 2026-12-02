@@ -175,6 +175,17 @@ export const DEFS: Record<string, Def> = {
     ],
     choices: [{ key: "when", label: "Quando si vede", options: [["quali", "Solo in qualifica"], ["sempre", "In tutte le sessioni"]], def: "quali" }],
   },
+  curva: {
+    name: "Prossima curva",
+    desc: "La curva che arriva: numero, verso, marcia e velocità del riferimento del Coach, e quanto manca alla frenata. Come la modalità Scoperta, ma da guardare.",
+    defOn: false,
+    fields: [
+      { key: "dir", label: "Verso della curva (a destra, esse…)", def: true },
+      { key: "gear", label: "Marcia", def: true },
+      { key: "speed", label: "Velocità minima", def: true },
+      { key: "how", label: "Cosa fare (frena forte, alza il piede…)", def: true },
+    ],
+  },
   incidenti: {
     name: "Incidenti",
     desc: "Un contatore grande degli incidenti che compare da solo quando sei vicino al limite della squalifica. Giallo quando mancano pochi incidenti, rosso quando ne mancano 2 o meno.",

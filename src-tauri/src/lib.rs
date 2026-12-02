@@ -801,6 +801,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         // CarLeftRight: 0 spento, 1 libero, 2+ auto affiancate
                         car_alongside: s.get("CarLeftRight").map(|v| v.as_i32() >= 2).unwrap_or(false),
                         car_lr: s.get("CarLeftRight").map(|v| v.as_i32()).unwrap_or(0),
+                        lap_pct: s.get("LapDistPct").map(|v| v.as_f64() as f32).unwrap_or(-1.0),
                         session_state: s.get("SessionState").map(|v| v.as_i32()).unwrap_or(0),
                         throttle: f(s, "Throttle"),
                         steer: f(s, "SteeringWheelAngle"),

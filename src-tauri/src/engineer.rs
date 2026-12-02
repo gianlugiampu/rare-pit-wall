@@ -121,6 +121,8 @@ pub struct Tele {
     pub tyre_gap: Option<(f32, bool)>,
     /// F19: la tua auto è fuori pista adesso (quattro ruote fuori)
     pub off_track: bool,
+    /// posizione nel giro (0–1), per sapere in che curva si esce di pista
+    pub lap_pct: f32,
     /// Spotter: CarLeftRight di iRacing (1 libero, 2 sinistra, 3 destra, 4 in mezzo, 5 due a sinistra, 6 due a destra)
     pub car_lr: i32,
     /// stato della sessione di iRacing (1 in macchina, 2 riscaldamento, 3 giro di formazione, 4 in gara)
@@ -234,6 +236,11 @@ pub struct Engineer {
     /// spotter: ultimo stato detto; prima del via: 1 = «un minuto», 2 = giro di formazione
     spot_prev: i32,
     start_said: u8,
+    /// limiti della pista: uscita in corso e uscite per curva; fine gara: posizione al via e frase già detta
+    off_prev: bool,
+    off_counts: std::collections::BTreeMap<usize, u32>,
+    start_pos: i32,
+    finish_said: bool,
     /// giro in corso: incidenti all'inizio e se è passato dai box
     lap_inc_start: i32,
     lap_pit: bool,
@@ -598,6 +605,10 @@ impl Engineer {
             lap_from_pit: false,
             spot_prev: 1,
             start_said: 0,
+            off_prev: false,
+            off_counts: Default::default(),
+            start_pos: 0,
+            finish_said: false,
             lap_inc_start: -1,
             lap_pit: false,
             prev_pos: 0,
@@ -832,6 +843,28 @@ impl Engineer {
             }
         }
 
+        // ——— Limiti della pista (2/12/2026): dopo 2 uscite nella stessa curva ———
+        let off_now = t.off_track && t.on_track && !t.on_pit_road;
+        if off_now && !self.off_prev && s.race {
+            if let Some(plan) = crate::coach::current_plan() {
+                let pct = t.lap_pct as f64;
+                // la curva in cui sei, oppure l'ultima che hai passato
+                let zone = plan.zones.iter().position(|z| pct >= z.s - 0.01 && pct <= z.e + 0.02).or_else(|| plan.zones.iter().rposition(|z| z.s <= pct));
+                if let Some(i) = zone {
+                    let c = self.off_counts.entry(i + 1).or_insert(0);
+                    *c += 1;
+                    if *c == 2 || *c == 4 {
+                        let count = *c;
+                        self.push(format!("Attenzione ai limiti alla curva {}: {} uscite", i + 1, count), true);
+                    }
+                }
+            }
+        }
+        self.off_prev = off_now;
+        // ——— Fine gara: la posizione al via (quando parte la gara) ———
+        if race && t.session_state == 4 && self.start_pos == 0 && t.position > 0 {
+            self.start_pos = t.position;
+        }
         // ——— Inizio sessione in prova e qualifica: pista, temperatura e il tuo record ———
         if !race && !self.hello_said && t.on_track && !t.on_pit_road && t.speed_kmh > 30.0 {
             self.hello_said = true;
@@ -986,6 +1019,23 @@ impl Engineer {
             } else {
                 self.push(format!("{}{}", say_time(t.last_lap), pos), false);
             }
+        }
+        // fine gara (2/12/2026): posizione, posizioni guadagnate o perse, giro migliore
+        if race && t.session_state >= 5 && !self.finish_said && t.position > 0 {
+            self.finish_said = true;
+            let g = if self.start_pos > 0 { self.start_pos - t.position } else { 0 };
+            let moved = match g {
+                1 => ", una posizione guadagnata".to_string(),
+                x if x > 1 => format!(", {x} posizioni guadagnate"),
+                -1 => ", una posizione persa".to_string(),
+                x if x < -1 => format!(", {} posizioni perse", -x),
+                _ if self.start_pos > 0 => ", stessa posizione del via".to_string(),
+                _ => String::new(),
+            };
+            let best = if self.best_clean > 0.0 { self.best_clean } else { t.best_lap };
+            let best = if best > 0.0 { format!(", giro migliore {}", say_time(best)) } else { String::new() };
+            let head = if g >= 0 { "Bella gara" } else { "Gara finita" };
+            self.push(format!("{head}: P{}{moved}{best}", t.position), true);
         }
         // prova e qualifica: ogni 5 giri puliti la media e la costanza
         if !race && clean && t.last_lap > 0.0 {

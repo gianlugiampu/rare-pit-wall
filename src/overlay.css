@@ -299,3 +299,12 @@ body.night .panel { background: rgb(4 2 6 / var(--bg-a)); }
 .incidenti .in-n.warn { color: var(--lap-slow); }
 .incidenti .in-n.bad { color: var(--lap-invalid); }
 .incidenti .in-left { font-size: 11px; }
+
+/* Prossima curva (2/12/2026) */
+.curva { display: flex; flex-direction: column; align-items: center; padding: 6px 14px 8px; width: max-content; min-width: 200px; }
+.curva .cv-n { font-size: 22px; color: #fff; letter-spacing: .04em; }
+.curva .cv-dir { font-size: 13px; color: var(--purple-200, #cf94ff); font-weight: 700; }
+.curva .cv-row { font-size: 12px; margin-top: 2px; }
+.curva .cv-row b { color: #fff; }
+.curva .cv-dist { margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--lap-slow); font-variant-numeric: tabular-nums; }
+.curva .cv-dist.now { color: #fff; background: var(--lap-invalid); border-radius: 4px; padding: 1px 10px; }
