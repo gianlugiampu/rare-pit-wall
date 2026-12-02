@@ -107,7 +107,8 @@ function computeDelta(r: string, f: Fast, sl: Slow | null): { d: number | null; 
 function buildDelta(it: Item): View {
   const o = (k: string) => opt(it, "delta", k);
   const el = document.createElement("div");
-  el.className = "panel delta tab";
+  // Delta leggero (2/12/2026): di base senza sfondo, solo barra e numero
+  el.className = `panel delta tab${o("bg") ? "" : " bare"}`;
   const top = document.createElement("div");
   top.className = "top";
   const est = span(`Stimato <b>${dash}</b>`, "muted");
@@ -857,6 +858,94 @@ function carView(b: (it: Item) => CarView): (it: Item) => View {
   };
 }
 
+// ——— Tempi (2/12/2026): colonna come la blackbox di iRacing ———
+/** tempi dei settori del giro: si chiude un settore quando si passa all'inizio del successivo (o al traguardo) */
+class SectorClock {
+  n = 0;
+  idx = -1;
+  t0 = 0;
+  prevPct = 0;
+  prevCur = 0;
+  best: (number | null)[] = [];
+  last: (number | null)[] = [];
+  step(f: Fast, starts: number[]) {
+    if (!starts.length) return;
+    if (this.n !== starts.length) {
+      this.n = starts.length;
+      this.best = Array(this.n).fill(null);
+      this.last = Array(this.n).fill(null);
+    }
+    const wrapped = f.lapPct < this.prevPct - 0.5;
+    let k = 0;
+    for (let j = 0; j < starts.length; j++) if (f.lapPct >= starts[j]) k = j;
+    if (this.idx >= 0 && (k !== this.idx || wrapped)) {
+      const end = wrapped ? this.prevCur : f.lapCur;
+      const t = end - this.t0;
+      if (t > 1 && f.onTrack !== false) {
+        this.last[this.idx] = t;
+        if (this.best[this.idx] == null || t < this.best[this.idx]!) this.best[this.idx] = t;
+      }
+      this.t0 = wrapped ? 0 : f.lapCur;
+    }
+    if (this.idx < 0) this.t0 = f.lapCur;
+    this.idx = k;
+    this.prevPct = f.lapPct;
+    this.prevCur = f.lapCur;
+  }
+  /** giro ideale: somma dei settori migliori, se ci sono tutti */
+  optimal(): number | null {
+    return this.n && this.best.every((x) => x != null) ? this.best.reduce((a, b) => a! + b!, 0) : null;
+  }
+}
+
+function buildTempi(it: Item): View {
+  const o = (k: string) => opt(it, "tempi", k);
+  const el = document.createElement("div");
+  el.className = "panel tempi";
+  el.innerHTML = `<div class="tp-hd d">TEMPI</div><div class="tp-rows"></div><div class="tp-secs"></div>`;
+  const rows = el.querySelector(".tp-rows") as HTMLElement;
+  const secs = el.querySelector(".tp-secs") as HTMLElement;
+  const clock = new SectorClock();
+  const t3 = (x: number | null | undefined) => lapTime(x ?? null, 3);
+  const s1 = (x: number | null) => (x == null ? dash : x.toFixed(1).replace(".", ","));
+  return {
+    el,
+    update(f, s) {
+      const sl = s ?? lastSlow;
+      const starts = sl?.sectors ?? [];
+      clock.step(f, starts);
+      const mine = f.cleanLap ?? sl?.bestLap ?? null;
+      const opt3 = clock.optimal();
+      const { d: de, refT: re } = computeDelta("best", f, sl);
+      const list: [string, string, number | null | undefined, string][] = [
+        ["estimate", "Stimato", re != null && de != null && f.onTrack ? re + de : null, de != null && de < 0 ? "pb" : ""],
+        ["last", "Ultimo", sl?.lastLap, ""],
+        ["best", "Migliore", mine, "pb"],
+        ["optimal", "Ideale", opt3, ""],
+        ["session", "Sessione", sl?.sessionBest, "best"],
+        ["alltime", "Di sempre", f.alltimeLap, ""],
+      ];
+      const html = list.filter(([k]) => o(k)).map(([, l, v, cls]) => `<div><span class="muted">${l}</span><b class="${v != null ? cls : ""}">${t3(v)}</b></div>`).join("");
+      if (html !== rows.dataset.html) {
+        rows.dataset.html = html;
+        rows.innerHTML = html;
+      }
+      secs.hidden = !o("sectors") || !clock.n;
+      if (o("sectors") && clock.n) {
+        const sh = Array.from({ length: clock.n }, (_, k) => {
+          const t = clock.last[k], b = clock.best[k];
+          const cls = t == null ? "" : b != null && t <= b + 0.0005 ? "pb" : "slow";
+          return `<div class="${k === clock.idx ? "now" : ""}"><span class="muted">S${k + 1}</span><b class="${cls}">${s1(t)}</b><i>${s1(b)}</i></div>`;
+        }).join("");
+        if (sh !== secs.dataset.html) {
+          secs.dataset.html = sh;
+          secs.innerHTML = sh;
+        }
+      }
+    },
+  };
+}
+
 // ——— Giro lanciato (2/12/2026): tempo previsto grande e distacchi ———
 function buildLanciato(it: Item): View {
   const o = (k: string) => opt(it, "lanciato", k);
@@ -1022,7 +1111,7 @@ const BUILDERS: Record<string, (it: Item) => View> = {
   delta: buildDelta, sessione: buildSessione, benzina: buildBenzina, pedali: buildPedali,
   relative: carView(buildRelative), classifica: carView(buildClassifica),
   radar: buildRadar, box: buildBox, stratega: buildStratega, bandiere: buildBandiere,
-  frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar,
+  frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar, tempi: buildTempi,
   mappa: (it) => {
     const v = buildMappa(it);
     return {
@@ -1045,7 +1134,7 @@ function demo(t: number): Frame {
     fast: {
       connected: true, onTrack: true, throttle: thr, brake: brk, clutch: 0, steer: Math.sin(t / 900) * 1.2, steerMax: 4,
       gear: ph < 0.55 ? 5 : 3, speedKmh: ph < 0.55 ? 212 : 128, rpm: 7000, lapPct: (t / 90000) % 1, lapCur: (t / 1000) % 105,
-      deltaBest: d, deltaSession: d + 0.4, deltaLast: d - 0.1, deltaClean: d, cleanLap: 105.39, carLr: [1, 2, 1, 4, 1, 6][Math.floor(t / 1500) % 6], yaw: 0,
+      deltaBest: d, deltaSession: d + 0.4, deltaLast: d - 0.1, deltaClean: d, cleanLap: 105.39, deltaAlltime: d + 0.41, alltimeLap: 104.98, carLr: [1, 2, 1, 4, 1, 6][Math.floor(t / 1500) % 6], yaw: 0,
     },
     slow: {
       session: "Race", lap: 14, lapsRemain: 6, timeRemain: 640, lastLap: 105.6, bestLap: 105.39, sessionBest: 105.21,

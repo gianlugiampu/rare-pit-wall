@@ -36,7 +36,9 @@ const fn kind(id: &'static str, name: &'static str, size: (f64, f64), pos: (f64,
 pub const KINDS: &[Kind] = &[
     kind("relative", "Relative", (330.0, 180.0), (0.16, 0.08)),
     kind("classifica", "Classifica", (470.0, 260.0), (0.84, 0.08)),
-    kind("delta", "Delta", (350.0, 74.0), (0.5, 0.05)),
+    kind("delta", "Delta", (300.0, 52.0), (0.5, 0.05)),
+    // Tempi in colonna come la blackbox di iRacing (richiesta di Gianluca del 2/12/2026), spento di base
+    Kind { on: false, ..kind("tempi", "Tempi", (190.0, 200.0), (0.9, 0.42)) },
     kind("sessione", "Sessione", (350.0, 26.0), (0.5, 0.14)),
     kind("benzina", "Benzina", (190.0, 130.0), (0.88, 0.66)),
     kind("pedali", "Pedali", (340.0, 74.0), (0.66, 0.86)),

@@ -319,3 +319,24 @@ body.night .panel { background: rgb(4 2 6 / var(--bg-a)); }
 .dbar i { position: absolute; top: 0; height: 100%; }
 .dbar em { position: absolute; left: 50%; top: 0; width: 2px; height: 100%; margin-left: -1px; background: #fff; }
 .dbar-n { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 10px; font-weight: 700; color: #fff; text-shadow: 0 0 3px #000; font-variant-numeric: tabular-nums; }
+
+/* Tempi in colonna (2/12/2026) */
+.tempi { width: 190px; }
+.tp-hd { height: 22px; line-height: 22px; padding: 0 8px; background: rgb(150 0 255 / .22); font-size: 11px; color: #fff; letter-spacing: .06em; }
+.tp-rows { padding: 4px 8px; }
+.tp-rows div { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; padding: 2px 0; }
+.tp-rows b { color: #fff; font-variant-numeric: tabular-nums; }
+.tp-rows b.pb { color: var(--lap-pb) !important; }
+.tp-rows b.best { color: var(--lap-best) !important; }
+.tp-secs { border-top: 1px solid rgb(255 255 255 / .08); padding: 4px 8px 6px; }
+.tp-secs div { display: grid; grid-template-columns: 26px 1fr 1fr; gap: 6px; font-size: 11px; padding: 1px 4px; border-radius: 3px; align-items: center; }
+.tp-secs div.now { outline: 1px solid rgb(255 255 255 / .5); }
+.tp-secs b { color: #fff; text-align: right; font-variant-numeric: tabular-nums; }
+.tp-secs b.pb { color: var(--lap-pb) !important; }
+.tp-secs b.slow { color: var(--lap-slow) !important; }
+.tp-secs i { font-style: normal; text-align: right; color: rgb(255 255 255 / .45); font-variant-numeric: tabular-nums; }
+
+/* Delta senza sfondo (2/12/2026): solo barra e numero, leggibili sopra il gioco */
+.panel.bare { background: transparent !important; box-shadow: none !important; }
+.panel.bare .big, .panel.bare .muted, .panel.bare b { text-shadow: 0 0 4px #000, 0 0 2px #000; }
+.panel.bare .bar { background: rgb(0 0 0 / .45); }

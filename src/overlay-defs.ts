@@ -91,17 +91,18 @@ export const DEFS: Record<string, Def> = {
   },
   delta: {
     name: "Delta",
-    desc: "Quanto sei avanti o indietro rispetto al giro di riferimento, con la barra verde/rossa.",
+    desc: "Quanto sei avanti o indietro rispetto al giro di riferimento, con la barra verde/rossa e il tempo stimato. I tempi e i settori sono nell'overlay «Tempi».",
     fields: [
-      { key: "title", label: "Scritta in alto: quale delta stai guardando", def: true },
       { key: "bar", label: "Barra del delta", def: true },
-      { key: "estimate", label: "Tempo stimato del giro", def: true },
-      { key: "ref", label: "Tempo di riferimento", def: true },
-      { key: "current", label: "Giro in corso", def: true },
-      { key: "last", label: "Ultimo giro", def: true },
-      { key: "sector", label: "Delta del settore", def: true },
-      { key: "sectors", label: "Settori colorati (verde tuo migliore, giallo più lento)", def: true },
-      { key: "curves", label: "Curve del Coach, solo colori (verde guadagni, rosso perdi, viola la migliore)", def: true },
+      { key: "bg", label: "Sfondo", def: false },
+      { key: "estimate", label: "Tempo stimato del giro", def: false },
+      { key: "title", label: "Scritta in alto: quale delta stai guardando", def: false },
+      { key: "ref", label: "Tempo di riferimento", def: false },
+      { key: "current", label: "Giro in corso", def: false },
+      { key: "last", label: "Ultimo giro", def: false },
+      { key: "sector", label: "Delta del settore", def: false },
+      { key: "sectors", label: "Settori colorati (verde tuo migliore, giallo più lento)", def: false },
+      { key: "curves", label: "Curve del Coach, solo colori (verde guadagni, rosso perdi, viola la migliore)", def: false },
     ],
     choices: [
       {
@@ -163,6 +164,19 @@ export const DEFS: Record<string, Def> = {
       { key: "wet", label: "Pista asciutta o bagnata", def: true },
       { key: "wind", label: "Vento rispetto alla tua auto", def: true },
       { key: "humidity", label: "Umidità", def: false },
+    ],
+  },
+  tempi: {
+    name: "Tempi",
+    desc: "I tuoi tempi in colonna, come la blackbox di iRacing: stimato, ultimo giro, migliore pulito, giro ideale (somma dei settori migliori), migliore della sessione, tuo migliore di sempre e i settori.",
+    fields: [
+      { key: "estimate", label: "Stimato (giro in corso, sul tuo migliore pulito)", def: true },
+      { key: "last", label: "Ultimo giro", def: true },
+      { key: "best", label: "Tuo migliore pulito della sessione", def: true },
+      { key: "optimal", label: "Giro ideale (somma dei tuoi settori migliori)", def: true },
+      { key: "session", label: "Migliore della sessione (tutti)", def: true },
+      { key: "alltime", label: "Tuo migliore di sempre (dal sito)", def: true },
+      { key: "sectors", label: "Settori: ultimo e migliore", def: true },
     ],
   },
   lanciato: {
