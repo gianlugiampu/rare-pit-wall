@@ -43,11 +43,15 @@ pub struct Settings {
     pub discover: bool,
     /// Dispositivo audio per Serena e i bip (vuoto = quello predefinito di Windows)
     pub out_device: String,
+    /// Spotter Rare (2/12/2026): auto affiancate dette da Serena, per chi spegne la voce di iRacing
+    pub spotter: bool,
+    /// Velocità della voce in percentuale (100 = normale)
+    pub speed: u8,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { enabled: true, voice: None, volume: 80, fuel: true, laptime: true, gaps: true, flags: true, race: true, strategy: true, coach: true, coach_ref: "mio".into(), beep: true, beep_practice: true, beep_quali: true, beep_race: false, auto_pit: false, auto_pit_tyres: "iracing".into(), auto_pit_margin: 1.0, discover: false, out_device: String::new() }
+        Settings { enabled: true, voice: None, volume: 80, fuel: true, laptime: true, gaps: true, flags: true, race: true, strategy: true, coach: true, coach_ref: "mio".into(), beep: true, beep_practice: true, beep_quali: true, beep_race: false, auto_pit: false, auto_pit_tyres: "iracing".into(), auto_pit_margin: 1.0, discover: false, out_device: String::new(), spotter: false, speed: 100 }
     }
 }
 
@@ -117,6 +121,10 @@ pub struct Tele {
     pub tyre_gap: Option<(f32, bool)>,
     /// F19: la tua auto è fuori pista adesso (quattro ruote fuori)
     pub off_track: bool,
+    /// Spotter: CarLeftRight di iRacing (1 libero, 2 sinistra, 3 destra, 4 in mezzo, 5 due a sinistra, 6 due a destra)
+    pub car_lr: i32,
+    /// stato della sessione di iRacing (1 in macchina, 2 riscaldamento, 3 giro di formazione, 4 in gara)
+    pub session_state: i32,
     /// Aiuto ai box: limite di velocità in corsia (km/h) e limitatore acceso
     pub pit_limit_kmh: Option<f32>,
     pub limiter_on: bool,
@@ -223,6 +231,9 @@ pub struct Engineer {
     fuel_last_said: bool,
     traffic_said: Option<Instant>,
     lap_from_pit: bool,
+    /// spotter: ultimo stato detto; prima del via: 1 = «un minuto», 2 = giro di formazione
+    spot_prev: i32,
+    start_said: u8,
     /// giro in corso: incidenti all'inizio e se è passato dai box
     lap_inc_start: i32,
     lap_pit: bool,
@@ -311,8 +322,12 @@ impl Engineer {
     pub fn apply(&mut self, s: &Settings) {
         // Serena: scelta (o voce predefinita) e scaricata → si accende Piper
         let wants = matches!(s.voice.as_deref(), None | Some(voice::SERENA));
+        // velocità della voce cambiata: Serena riparte con la velocità nuova
+        if self.applied.as_ref().is_some_and(|a| a.speed != s.speed) {
+            self.out.piper = None;
+        }
         if wants && self.out.piper.is_none() && voice::installed(&self.out.dir) {
-            self.out.piper = voice::Piper::start(&self.out.dir);
+            self.out.piper = voice::Piper::start(&self.out.dir, s.speed);
         }
         self.out.serena = wants && self.out.piper.is_some();
         self.out.volume = s.volume.min(100) as f32 / 100.0;
@@ -331,7 +346,7 @@ impl Engineer {
             }
             let (min, max) = (t.min_volume(), t.max_volume());
             let _ = t.set_volume(min + (max - min) * (s.volume.min(100) as f32 / 100.0));
-            let _ = t.set_rate(t.normal_rate() * 1.12);
+            let _ = t.set_rate(t.normal_rate() * 1.12 * s.speed.clamp(70, 140) as f32 / 100.0);
         }
         self.applied = Some(s.clone());
     }
@@ -581,6 +596,8 @@ impl Engineer {
             fuel_last_said: false,
             traffic_said: None,
             lap_from_pit: false,
+            spot_prev: 1,
+            start_said: 0,
             lap_inc_start: -1,
             lap_pit: false,
             prev_pos: 0,
@@ -637,6 +654,40 @@ impl Engineer {
         }
         let race = t.session == "Race";
         let quali = t.session.contains("Qualify");
+        // ——— Spotter Rare: auto affiancate, subito e interrompendo le altre frasi ———
+        if s.spotter && t.on_track && !t.on_pit_road {
+            let lr = t.car_lr;
+            if lr != self.spot_prev {
+                let text = match lr {
+                    2 => "Macchina a sinistra",
+                    3 => "Macchina a destra",
+                    4 => "Sei in mezzo",
+                    5 => "Due a sinistra",
+                    6 => "Due a destra",
+                    1 if self.spot_prev >= 2 => "Libero",
+                    _ => "",
+                };
+                self.spot_prev = lr;
+                if !text.is_empty() {
+                    self.out.speak(text, true);
+                    self.speaking_since = Some(Instant::now());
+                    self.last_end = Instant::now();
+                }
+            }
+        } else {
+            self.spot_prev = 1;
+        }
+        // ——— Prima del via, in gara: un minuto e giro di formazione ———
+        if race && s.enabled && s.race {
+            if t.session_state <= 2 && self.start_said < 1 && t.time_remain.is_some_and(|r| r > 45.0 && r <= 60.0) {
+                self.start_said = 1;
+                self.push("Un minuto al via".into(), true);
+            }
+            if t.session_state == 3 && self.start_said < 2 {
+                self.start_said = 2;
+                self.push("Giro di formazione: gomme fredde, attenzione alla prima curva".into(), true);
+            }
+        }
         // In prova e test (richiesta di Gianluca): solo tempo del giro e delta, a ogni giro
         if !s.enabled {
             self.queue.clear();

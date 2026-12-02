@@ -99,14 +99,16 @@ pub struct Piper {
 }
 
 impl Piper {
-    pub fn start(dir: &Path) -> Option<Piper> {
+    /// `speed`: velocità della voce in percentuale (100 = normale, di più = più veloce)
+    pub fn start(dir: &Path, speed: u8) -> Option<Piper> {
         if !installed(dir) {
             return None;
         }
         let out = std::env::temp_dir().join("rare-pit-wall-voce");
         let _ = std::fs::create_dir_all(&out);
         let mut cmd = Command::new(piper_exe(dir));
-        cmd.arg("--model").arg(model(dir)).arg("--length_scale").arg("0.92").arg("--output_dir").arg(&out).arg("--quiet");
+        let length = 0.92 * 100.0 / speed.clamp(70, 140) as f32;
+        cmd.arg("--model").arg(model(dir)).arg("--length_scale").arg(format!("{length:.3}")).arg("--output_dir").arg(&out).arg("--quiet");
         cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
         #[cfg(windows)]
         {
@@ -243,7 +245,7 @@ mod tests {
     #[ignore]
     fn parla() {
         let dir = PathBuf::from(std::env::var("RPW_VOICE_DIR").unwrap());
-        let p = Piper::start(&dir).expect("piper non partito");
+        let p = Piper::start(&dir, 100).expect("piper non partito");
         let t = std::time::Instant::now();
         p.speak("Prova della voce Serena.", 0.8);
         assert!(p.is_speaking());

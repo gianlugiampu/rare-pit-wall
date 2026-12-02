@@ -78,10 +78,10 @@ async function loadMoments() {
   }
 }
 
-type EngSettings = { enabled: boolean; voice: string | null; volume: number; fuel: boolean; laptime: boolean; gaps: boolean; flags: boolean; race: boolean; strategy: boolean; coach: boolean; coachRef: string; beep: boolean; beepPractice: boolean; beepQuali: boolean; beepRace: boolean; autoPit: boolean; autoPitTyres: string; autoPitMargin: number; discover: boolean; outDevice: string };
+type EngSettings = { enabled: boolean; voice: string | null; volume: number; fuel: boolean; laptime: boolean; gaps: boolean; flags: boolean; race: boolean; strategy: boolean; coach: boolean; coachRef: string; beep: boolean; beepPractice: boolean; beepQuali: boolean; beepRace: boolean; autoPit: boolean; autoPitTyres: string; autoPitMargin: number; discover: boolean; outDevice: string; spotter: boolean; speed: number };
 type VoiceStatus = { state: string; percent: number; message: string };
 type EngState = { settings: EngSettings; voices: { id: string; name: string }[]; voiceStatus: VoiceStatus };
-const FLAGS = ["enabled", "laptime", "fuel", "gaps", "flags", "race", "strategy", "coach", "beep", "discover"] as const;
+const FLAGS = ["enabled", "laptime", "fuel", "gaps", "flags", "race", "strategy", "coach", "beep", "discover", "spotter"] as const;
 const BEEPS = [["beepPractice", "e-beep-practice"], ["beepQuali", "e-beep-quali"], ["beepRace", "e-beep-race"]] as const;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -218,6 +218,10 @@ window.addEventListener("DOMContentLoaded", async () => {
   setInterval(async () => showVoice((await invoke<EngState>("get_engineer")).voiceStatus), 1000);
   $("v-install").addEventListener("click", () => invoke("install_voice"));
   $<HTMLInputElement>("e-volume").value = String(eng.settings.volume);
+  const showSpeed = () => ($("e-speed-v").textContent = `${$<HTMLInputElement>("e-speed").value}%`);
+  $<HTMLInputElement>("e-speed").value = String(eng.settings.speed ?? 100);
+  showSpeed();
+  $("e-speed").addEventListener("input", showSpeed);
   // dispositivo audio di Serena e dei bip
   const outSel = $<HTMLSelectElement>("e-out");
   const fillOut = async () => {
@@ -237,6 +241,7 @@ window.addEventListener("DOMContentLoaded", async () => {
       ...eng.settings,
       voice: sel.value || null,
       volume: Number($<HTMLInputElement>("e-volume").value),
+      speed: Number($<HTMLInputElement>("e-speed").value),
       coachRef: $<HTMLSelectElement>("e-coach-ref").value,
       outDevice: $<HTMLSelectElement>("e-out").value,
       autoPit: $<HTMLInputElement>("ap-on").checked,

@@ -196,13 +196,15 @@
                 <p id="v-status" class="small"></p>
                 <button type="button" id="v-install" class="ghost" hidden>Scarica la voce Serena</button>
                 <label class="field">Volume <input type="range" id="e-volume" min="0" max="100" step="5" /></label>
+                <label class="field">Velocità della voce <input type="range" id="e-speed" min="80" max="130" step="5" /> <span id="e-speed-v" class="small"></span></label>
                 <label class="field">Uscita audio <select id="e-out"></select></label>
                 <p class="small">Vale per la voce Serena e i bip. Se il dispositivo scelto non è collegato, si usa quello di Windows.</p>
                 <button type="button" id="e-test" class="ghost">Prova la voce</button>
               </div>
               <div>
-                <p class="small">Cosa dire (in gara; in prova e qualifica solo tempo e delta):</p>
-                <label class="row"><input type="checkbox" id="e-laptime" /> Tempo del giro e delta</label>
+                <label class="row"><input type="checkbox" id="e-spotter" /> <b>Spotter Rare</b>: «macchina a sinistra», «libero»… (spegni lo spotter di iRacing)</label>
+                <p class="small">Cosa dire:</p>
+                <label class="row"><input type="checkbox" id="e-laptime" /> Tempo di ogni giro («Giro migliore!», «giro non valido»)</label>
                 <label class="row"><input type="checkbox" id="e-fuel" /> Benzina e box</label>
                 <label class="row"><input type="checkbox" id="e-gaps" /> Distacchi</label>
                 <label class="row"><input type="checkbox" id="e-flags" /> Bandiere</label>
