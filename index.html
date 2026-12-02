@@ -159,6 +159,13 @@
               <label class="row"><input type="checkbox" id="g-persess" /> Ricorda gli overlay accesi per tipo di sessione (prova, qualifica, gara) <span id="g-sess" class="small"></span></label>
               <label class="row"><input type="checkbox" id="g-stream" /> Modalità streaming: Stratega, Benzina e Box non si vedono nella diretta (tu li vedi)</label>
               <label class="row"><input type="checkbox" id="g-light" /> Modalità leggera: overlay più leggeri per i PC meno potenti</label>
+              <label class="field">Aspetto degli overlay
+                <select id="g-theme">
+                  <option value="rare">Rare (viola)</option>
+                  <option value="neutro">Neutro (grigio)</option>
+                </select>
+              </label>
+              <label class="field">Sfondo di tutti gli overlay <input type="range" id="g-opacity" min="0" max="100" step="5" value="86" /></label>
               <label class="field">Modalità notte (overlay più scuri)
                 <select id="g-night">
                   <option value="auto">Automatica, quando in iRacing è notte</option>
@@ -196,6 +203,7 @@
                 <p id="v-status" class="small"></p>
                 <button type="button" id="v-install" class="ghost" hidden>Scarica la voce Serena</button>
                 <label class="field">Volume <input type="range" id="e-volume" min="0" max="100" step="5" /></label>
+                <label class="row"><input type="checkbox" id="e-short" /> Frasi corte («P6, davanti 1 e 2», tempi senza i minuti)</label>
                 <label class="field">Velocità della voce <input type="range" id="e-speed" min="80" max="130" step="5" /> <span id="e-speed-v" class="small"></span></label>
                 <label class="field">Uscita audio <select id="e-out"></select></label>
                 <p class="small">Vale per la voce Serena e i bip. Se il dispositivo scelto non è collegato, si usa quello di Windows.</p>

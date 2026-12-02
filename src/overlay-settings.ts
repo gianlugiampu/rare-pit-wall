@@ -6,7 +6,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen } from "@tauri-apps/api/event";
 import { DEFS, ITEM_DEFAULT, opt, type Config, type Item } from "./overlay-defs";
 
-type Settings = { enabled: boolean; show: string; items: Record<string, Item>; stream?: boolean; light?: boolean; perCar?: boolean; perSession?: boolean; director?: boolean; night?: string };
+type Settings = { enabled: boolean; show: string; items: Record<string, Item>; stream?: boolean; light?: boolean; perCar?: boolean; perSession?: boolean; director?: boolean; night?: string; theme?: string };
 type State = { settings: Settings; edit: boolean; hidden: boolean; kinds: { id: string; name: string }[]; monitors: string; hasLayout: boolean; obsBase: string; car?: string; session?: string };
 
 // P8.5 · grafiche per la diretta: indirizzo e misura consigliata della sorgente browser (diretta 1920×1080, scala 1.5)
@@ -141,7 +141,7 @@ const it = (id: string): Item => ({ ...ITEM_DEFAULT, ...(st.settings.items[id] ?
 
 function save() {
   const s = st.settings;
-  if (IN_APP) invoke("overlay_save", { enabled: s.enabled, show: s.show, items: s.items, stream: !!s.stream, light: !!s.light, perCar: s.perCar !== false, director: !!s.director, night: s.night ?? "auto", perSession: !!s.perSession });
+  if (IN_APP) invoke("overlay_save", { enabled: s.enabled, show: s.show, items: s.items, stream: !!s.stream, light: !!s.light, perCar: s.perCar !== false, director: !!s.director, night: s.night ?? "auto", perSession: !!s.perSession, theme: s.theme ?? "rare" });
   renderGeneral();
 }
 
@@ -159,6 +159,7 @@ function renderGeneral() {
   $<HTMLInputElement>("g-light").checked = !!st.settings.light;
   $<HTMLInputElement>("g-director").checked = !!st.settings.director;
   $<HTMLSelectElement>("g-night").value = st.settings.night ?? "auto";
+  $<HTMLSelectElement>("g-theme").value = st.settings.theme ?? "rare";
   $("g-car").textContent = st.car ? `(adesso: ${st.car})` : "";
   $<HTMLInputElement>("g-persess").checked = !!st.settings.perSession;
   $("g-sess").textContent = st.session ? `(adesso: ${st.session})` : "";
@@ -300,6 +301,17 @@ export async function initOverlaySettings() {
       save();
     });
   }
+  // aspetto di tutti gli overlay e sfondo uguale per tutti (2/12/2026)
+  $("g-theme").addEventListener("change", (e) => {
+    st.settings.theme = (e.target as HTMLSelectElement).value;
+    save();
+  });
+  $("g-opacity").addEventListener("change", (e) => {
+    const v = Number((e.target as HTMLInputElement).value);
+    for (const id of Object.keys(DEFS)) st.settings.items[id] = { ...it(id), opacity: v };
+    save();
+    renderDetail();
+  });
   $("g-night").addEventListener("change", (e) => {
     st.settings.night = (e.target as HTMLSelectElement).value;
     save();

@@ -194,7 +194,22 @@ fn start_joystick(app: AppHandle) {
         loop {
             if scan.elapsed() > Duration::from_secs(3) {
                 scan = Instant::now();
-                STATE.lock().unwrap().devices = joy::devices();
+                let now = joy::devices();
+                // volante o pedaliera con tasti assegnati che sparisce: avviso a voce e nel riquadro Box (2/12/2026)
+                let lost: Vec<String> = {
+                    let st = STATE.lock().unwrap();
+                    st.devices
+                        .iter()
+                        .filter(|(_, n)| !now.iter().any(|(_, m)| m == n))
+                        .map(|(_, n)| n.clone())
+                        .collect()
+                };
+                if !lost.is_empty() {
+                    let text = format!("Attenzione: {} scollegato", if lost.len() == 1 { "volante o pedaliera" } else { "volante e pedaliera" });
+                    crate::say_text(&text);
+                    crate::overlay::push_box(&app, "Rare Pit Wall", &format!("{text} ({})", lost.join(", ")));
+                }
+                STATE.lock().unwrap().devices = now;
             }
             let devices = STATE.lock().unwrap().devices.clone();
             for (id, name) in devices {

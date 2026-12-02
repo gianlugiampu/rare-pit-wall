@@ -118,11 +118,14 @@ pub struct Settings {
     pub director: bool,
     /// F21 · modalità notte degli overlay: "auto" (quando in iRacing è notte), "sempre", "mai"
     pub night: String,
+    /// aspetto (2/12/2026): "rare" (viola) o "neutro" (grigio)
+    #[serde(default = "theme_rare")]
+    pub theme: String,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { enabled: false, show: "pista".into(), items: BTreeMap::new(), layouts: BTreeMap::new(), stream: false, light: false, per_car: true, cars: BTreeMap::new(), per_session: false, director: false, night: "auto".into() }
+        Settings { enabled: false, show: "pista".into(), items: BTreeMap::new(), layouts: BTreeMap::new(), stream: false, light: false, per_car: true, cars: BTreeMap::new(), per_session: false, director: false, night: "auto".into(), theme: "rare".into() }
     }
 }
 
@@ -424,7 +427,7 @@ fn is_overlay_target(t: &EventTarget) -> bool {
 }
 
 fn config_payload(s: &Settings, edit: bool) -> serde_json::Value {
-    serde_json::json!({ "edit": edit, "light": s.light, "night": s.night, "items": items().into_iter().map(|id| (id, s.item(id))).collect::<BTreeMap<_, _>>() })
+    serde_json::json!({ "edit": edit, "light": s.light, "night": s.night, "theme": s.theme, "items": items().into_iter().map(|id| (id, s.item(id))).collect::<BTreeMap<_, _>>() })
 }
 
 /// Salva le posizioni degli overlay aperti per la combinazione di monitor attuale
@@ -1241,7 +1244,7 @@ pub fn apply_shared_items(app: &AppHandle, v: &serde_json::Value) {
 }
 
 #[tauri::command]
-pub async fn overlay_save(app: AppHandle, enabled: bool, show: String, items: BTreeMap<String, Item>, stream: Option<bool>, light: Option<bool>, per_car: Option<bool>, director: Option<bool>, night: Option<String>, per_session: Option<bool>) {
+pub async fn overlay_save(app: AppHandle, enabled: bool, show: String, items: BTreeMap<String, Item>, stream: Option<bool>, light: Option<bool>, per_car: Option<bool>, director: Option<bool>, night: Option<String>, per_session: Option<bool>, theme: Option<String>) {
     let s = {
         let mut st = STATE.lock().unwrap();
         st.settings.enabled = enabled;
@@ -1264,6 +1267,9 @@ pub async fn overlay_save(app: AppHandle, enabled: bool, show: String, items: BT
         }
         if let Some(v) = night {
             st.settings.night = v;
+        }
+        if let Some(v) = theme {
+            st.settings.theme = v;
         }
         // F10 e layout per sessione: gli overlay accesi si ricordano per l'auto e/o il tipo di sessione in uso
         let car = CUR_CAR.lock().unwrap().clone();
@@ -1462,4 +1468,8 @@ mod tests {
         assert_eq!((g.name.as_str(), g.number.as_str(), g.class_color.as_str(), g.lic.as_str(), g.sr.as_str(), g.irating, g.rare), ("G. Giampuzzo", "28", "#ffda59", "C", "2.3", 1612, true));
         assert_eq!(d.start.get(&1), Some(&(1, 1)));
     }
+}
+
+fn theme_rare() -> String {
+    "rare".into()
 }

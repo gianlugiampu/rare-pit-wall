@@ -47,11 +47,13 @@ pub struct Settings {
     pub spotter: bool,
     /// Velocità della voce in percentuale (100 = normale)
     pub speed: u8,
+    /// Frasi corte (2/12/2026): «P6, davanti 1 e 2» invece della frase intera; i tempi senza i minuti
+    pub short: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { enabled: true, voice: None, volume: 80, fuel: true, laptime: true, gaps: true, flags: true, race: true, strategy: true, coach: true, coach_ref: "mio".into(), beep: true, beep_practice: true, beep_quali: true, beep_race: false, auto_pit: false, auto_pit_tyres: "iracing".into(), auto_pit_margin: 1.0, discover: false, out_device: String::new(), spotter: false, speed: 100 }
+        Settings { enabled: true, voice: None, volume: 80, fuel: true, laptime: true, gaps: true, flags: true, race: true, strategy: true, coach: true, coach_ref: "mio".into(), beep: true, beep_practice: true, beep_quali: true, beep_race: false, auto_pit: false, auto_pit_tyres: "iracing".into(), auto_pit_margin: 1.0, discover: false, out_device: String::new(), spotter: false, speed: 100, short: false }
     }
 }
 
@@ -238,6 +240,10 @@ pub struct Engineer {
     /// spotter: ultimo stato detto; prima del via: 1 = «un minuto», 2 = giro di formazione
     spot_prev: i32,
     start_said: u8,
+    /// frasi corte accese; sosta fatta (fermo ai box) per «gomme fredde»; ultimo avviso sul compagno vicino
+    short: bool,
+    pit_stopped: bool,
+    mate_near_said: Option<Instant>,
     /// limiti della pista: uscita in corso e uscite per curva; fine gara: posizione al via e frase già detta
     off_prev: bool,
     off_counts: std::collections::BTreeMap<usize, u32>,
@@ -373,6 +379,7 @@ impl Engineer {
     }
 
     fn push(&mut self, text: String, important: bool) {
+        let text = if self.short { short_text(&text) } else { text };
         if important {
             self.queue.push_front(Msg { text, important, urgent: false, at: Instant::now() });
         } else {
@@ -607,6 +614,9 @@ impl Engineer {
             lap_from_pit: false,
             spot_prev: 1,
             start_said: 0,
+            short: false,
+            pit_stopped: false,
+            mate_near_said: None,
             off_prev: false,
             off_counts: Default::default(),
             start_pos: 0,
@@ -667,6 +677,7 @@ impl Engineer {
         }
         let race = t.session == "Race";
         let quali = t.session.contains("Qualify");
+        self.short = s.short;
         // ——— Spotter Rare: auto affiancate, subito e interrompendo le altre frasi ———
         if s.spotter && t.on_track && !t.on_pit_road {
             let lr = t.car_lr;
@@ -863,6 +874,18 @@ impl Engineer {
             }
         }
         self.off_prev = off_now;
+        // ——— Compagno vicino in gara (2/12/2026): per correre di squadra senza toccarsi ———
+        if race && s.race && t.on_track && !t.on_pit_road {
+            if let Some(g) = t.mate_gap.filter(|g| g.abs() < 1.0) {
+                if self.mate_near_said.map_or(true, |at| at.elapsed() > Duration::from_secs(90)) {
+                    self.mate_near_said = Some(Instant::now());
+                    let tenths = ((g.abs() * 10.0).round() as i32).max(1);
+                    let gap = format!("{tenths} decim{}", if tenths == 1 { "o" } else { "i" });
+                    let text = if g > 0.0 { format!("Compagno davanti a {gap}") } else { format!("Il compagno ti segue a {gap}") };
+                    self.push(text, false);
+                }
+            }
+        }
         // ——— Fine gara: la posizione al via (quando parte la gara) ———
         if race && t.session_state == 4 && self.start_pos == 0 && t.position > 0 {
             self.start_pos = t.position;
@@ -914,6 +937,10 @@ impl Engineer {
                 if !self.in_pit_lane {
                     self.in_pit_lane = true;
                     self.limiter_said = false;
+                    self.pit_stopped = false;
+                }
+                if t.speed_kmh < 3.0 {
+                    self.pit_stopped = true; // fermo nella piazzola: gomme nuove o fredde
                 }
                 // all'entrata senza limitatore: subito (2/12/2026), anche se non si sa il limite di velocità della corsia
                 let fast = t.pit_limit_kmh.map_or(t.speed_kmh > 40.0, |lim| t.speed_kmh > lim - 5.0);
@@ -924,6 +951,10 @@ impl Engineer {
             } else if self.in_pit_lane {
                 self.in_pit_lane = false;
                 self.pit_exit_at = Some(Instant::now());
+                // gomme fredde dopo una sosta (2/12/2026)
+                if self.pit_stopped && s.enabled {
+                    self.push("Gomme fredde, primo giro con calma".into(), false);
+                }
             }
             if let Some(at) = self.pit_exit_at {
                 if at.elapsed() > Duration::from_secs(3) {
@@ -1245,6 +1276,16 @@ impl Engineer {
 }
 
 /// 105,6 s → «1 minuto 45 e 6»
+#[cfg(test)]
+mod frasi_corte {
+    #[test]
+    fn accorcia() {
+        assert_eq!(super::short_text("Giro migliore! 1 minuto 46 e 3, sei P6"), "Migliore! 46 e 3, P6");
+        assert_eq!(super::short_text("Un minuto al via"), "Un minuto al via");
+        assert_eq!(super::short_text("Davanti a 1 e 2, dietro a 8 decimi"), "Davanti 1 e 2, dietro 8 decimi");
+    }
+}
+
 fn say_time(sec: f32) -> String {
     let tenths = (sec * 10.0).round() as i32;
     let (m, s, d) = (tenths / 600, (tenths % 600) / 10, tenths % 10);
@@ -1253,6 +1294,39 @@ fn say_time(sec: f32) -> String {
         1 => format!("1 minuto {s} e {d}"),
         _ => format!("{m} minuti {s} e {d}"),
     }
+}
+
+/// Frasi corte (2/12/2026): via le parole che non servono e i minuti dai tempi («1 minuto 46 e 3» → «46 e 3»)
+pub fn short_text(t: &str) -> String {
+    let mut s = t.to_string();
+    // i minuti dei tempi sul giro, solo se segue un numero
+    for m in ["1 minuto ", "2 minuti ", "3 minuti "] {
+        while let Some(i) = s.find(m) {
+            let rest = &s[i + m.len()..];
+            if rest.chars().next().is_some_and(|c| c.is_ascii_digit()) {
+                s.replace_range(i..i + m.len(), "");
+            } else {
+                break;
+            }
+        }
+    }
+    for (a, b) in [
+        ("Giro migliore! ", "Migliore! "),
+        ("Nuovo record personale! ", "Record! "),
+        (", sei P", ", P"),
+        ("Davanti a ", "Davanti "),
+        (", dietro a ", ", dietro "),
+        ("Guadagnata una posizione", "Su di una"),
+        ("Benzina: ", ""),
+        (". Al box servono ", ", al box "),
+        (", giro non valido", ", non valido"),
+        ("Box questo giro per la benzina", "Box questo giro"),
+        ("5 minuti alla fine della sessione", "5 minuti"),
+        ("Ultimo giro di benzina", "Ultimo giro benzina"),
+    ] {
+        s = s.replace(a, b);
+    }
+    s
 }
 
 /// +0,34 → «più 3 decimi»

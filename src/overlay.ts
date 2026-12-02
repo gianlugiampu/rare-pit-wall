@@ -1286,6 +1286,7 @@ function onFrame(fr: Frame) {
   // F21 · modalità notte: overlay più scuri quando in iRacing è notte (o sempre, se scelto)
   const nightMode = String((cfg as Config & { night?: string }).night ?? "auto");
   document.body.classList.toggle("night", nightMode === "sempre" || (nightMode === "auto" && !!fr.fast.night));
+  document.body.classList.toggle("neutro", (cfg as Config & { theme?: string }).theme === "neutro");
   view?.update(fr.fast, fr.slow ?? null, fr.cars ?? null);
 }
 
