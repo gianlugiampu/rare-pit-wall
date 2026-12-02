@@ -30,6 +30,8 @@ use tauri::{
 
 /// Domanda fatta con un comando rapido («benzina», «distacchi», «posizione», «tempi»): la dice l'ingegnere
 pub static ASK: Mutex<Option<String>> = Mutex::new(None);
+/// Nome breve della pista (per il saluto di Serena a inizio sessione)
+pub static TRACK_SHORT: Mutex<String> = Mutex::new(String::new());
 /// V3 · «segna questo momento» (lo prende il rilevatore dei momenti)
 pub static MARK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// Frase da dire subito (es. «Delta sul migliore della sessione» dopo il comando rapido)
@@ -495,6 +497,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         info_rev = s.session_info_update();
                         let yaml = s.session_info();
                         track = irsdk::yaml_value(&yaml, "TrackDisplayName", None).unwrap_or_default();
+                        *TRACK_SHORT.lock().unwrap() = irsdk::yaml_value(&yaml, "TrackDisplayShortName", None).filter(|x| !x.is_empty()).unwrap_or_else(|| track.clone());
                         let idx = irsdk::yaml_value(&yaml, "DriverCarIdx", None).unwrap_or_default();
                         car = irsdk::yaml_value(&yaml, "CarScreenName", Some(&format!("CarIdx: {idx}\n"))).unwrap_or_default();
                         let num = s.get("SessionNum").map(|v| v.as_i32()).unwrap_or(0);
@@ -692,6 +695,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     // P13: auto ferma o lentissima in pista davanti (entro 800 m), dalle posizioni di un secondo fa
                     let mut slow_ahead_m: Option<f32> = None;
                     let mut faster_behind: Option<f32> = None;
+                    let mut traffic_ahead_s: Option<f32> = None;
                     if me >= 0 && track_len_m > 0.0 {
                         let pcts: Vec<f32> = (0..64).map(|i| s.get_at("CarIdxLapDistPct", i).map(|v| v.as_f64() as f32).unwrap_or(-1.0)).collect();
                         if pct_hist.len() >= 20 {
@@ -720,6 +724,31 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                                 let m = d * track_len_m;
                                 if m > 30.0 && m < 800.0 {
                                     slow_ahead_m = Some(slow_ahead_m.map_or(m, |x| x.min(m)));
+                                }
+                            }
+                        }
+                        // Traffico in qualifica (2/12/2026): auto in pista davanti entro 3 secondi e più lenta di te
+                        let my_ms = st.speed_kmh as f32 / 3.6;
+                        if pct_hist.len() >= 20 && my_ms > 15.0 {
+                            let old = &pct_hist[0];
+                            let mine = pcts[me as usize];
+                            let wrap = |x: f32| if x < -0.5 { x + 1.0 } else { x };
+                            let my_moved = wrap(mine - old[me as usize]);
+                            for i in 0..64 {
+                                if i == me as usize || pcts[i] < 0.0 || old[i] < 0.0 || mine < 0.0 {
+                                    continue;
+                                }
+                                if s.get_at("CarIdxOnPitRoad", i).map(|v| v.as_bool()).unwrap_or(false) {
+                                    continue;
+                                }
+                                let mut d = pcts[i] - mine;
+                                if d < 0.0 {
+                                    d += 1.0;
+                                }
+                                let m = d * track_len_m;
+                                let secs = m / my_ms;
+                                if m > 5.0 && secs < 3.0 && wrap(pcts[i] - old[i]) < my_moved * 0.9 {
+                                    traffic_ahead_s = Some(traffic_ahead_s.map_or(secs, |x: f32| x.min(secs)));
                                 }
                             }
                         }
@@ -777,6 +806,8 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         gap_behind,
                         speed_kmh: st.speed_kmh as f32,
                         slow_ahead_m,
+                        traffic_ahead_s,
+                        track_short: TRACK_SHORT.lock().unwrap().clone(),
                         ahead_idx,
                         behind_idx,
                         mate_gap,

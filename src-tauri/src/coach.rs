@@ -89,6 +89,16 @@ pub fn alltime_delta(pct: f32, lap_cur: f32) -> Option<(f32, f32)> {
     Some(((lap_cur as f64 - t) as f32, *lap.t.last()? as f32))
 }
 
+/// Tempo del tuo giro migliore di sempre con questa pista e auto (dal sito), se c'è
+pub fn alltime_time() -> Option<f32> {
+    let m = MY_BEST.lock().unwrap();
+    let (key, lap) = m.as_ref()?;
+    if *key != *CUR.lock().unwrap() {
+        return None;
+    }
+    lap.t.last().map(|t| *t as f32).filter(|t| *t > 0.0)
+}
+
 /// P11 · delta in diretta sul giro del compagno: (delta in secondi, tempo del suo giro, nome)
 pub fn mate_delta(pct: f32, lap_cur: f32) -> Option<(f32, f32, String)> {
     let m = MATE.lock().unwrap();

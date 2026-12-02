@@ -120,6 +120,10 @@ pub struct Tele {
     /// Aiuto ai box: limite di velocità in corsia (km/h) e limitatore acceso
     pub pit_limit_kmh: Option<f32>,
     pub limiter_on: bool,
+    /// traffico: auto in pista davanti entro 3 secondi e più lenta di te (secondi)
+    pub traffic_ahead_s: Option<f32>,
+    /// nome breve della pista
+    pub track_short: String,
 }
 
 /// P13 · rientro dopo una sosta fatta adesso
@@ -210,6 +214,15 @@ pub struct Engineer {
     /// fine sessione in prova e qualifica: «5 minuti alla fine» e «ultimo giro utile» già detti
     end5_said: bool,
     last_lap_said: bool,
+    /// idee del 2/12/2026: saluto a inizio sessione, record di sempre già battuto, giri puliti per la media,
+    /// posizione detta col tempo, ultimo giro di benzina, traffico
+    hello_said: bool,
+    record_beaten: f32,
+    clean_laps: Vec<f32>,
+    pos_said: i32,
+    fuel_last_said: bool,
+    traffic_said: Option<Instant>,
+    lap_from_pit: bool,
     /// giro in corso: incidenti all'inizio e se è passato dai box
     lap_inc_start: i32,
     lap_pit: bool,
@@ -561,6 +574,13 @@ impl Engineer {
             lap_wait: None,
             end5_said: false,
             last_lap_said: false,
+            hello_said: false,
+            record_beaten: 0.0,
+            clean_laps: Vec::new(),
+            pos_said: 0,
+            fuel_last_said: false,
+            traffic_said: None,
+            lap_from_pit: false,
             lap_inc_start: -1,
             lap_pit: false,
             prev_pos: 0,
@@ -658,6 +678,8 @@ impl Engineer {
             }
             self.lap_inc_start = t.incidents;
             self.lap_pit = t.on_pit_road;
+            // il giro che parte adesso è un giro di uscita solo se sei in corsia box
+            self.lap_from_pit = t.on_pit_road;
         }
         self.prev_lap = t.lap_completed;
         if let Some((at, old, clean, pit)) = self.lap_wait {
@@ -759,6 +781,47 @@ impl Engineer {
             }
         }
 
+        // ——— Inizio sessione in prova e qualifica: pista, temperatura e il tuo record ———
+        if !race && !self.hello_said && t.on_track && !t.on_pit_road && t.speed_kmh > 30.0 {
+            self.hello_said = true;
+            let mut parts: Vec<String> = Vec::new();
+            if !t.track_short.is_empty() {
+                parts.push(t.track_short.clone());
+            }
+            if let Some(tt) = t.track_temp {
+                parts.push(format!("pista {} gradi", tt.round() as i32));
+            }
+            let mut text = parts.join(", ");
+            if let Some(rec) = crate::coach::alltime_time() {
+                text = format!("{}{}Il tuo record è {}", text, if text.is_empty() { "" } else { ". " }, say_time(rec));
+            }
+            if !text.is_empty() {
+                self.push(text, false);
+            }
+        }
+        // ——— Traffico in qualifica, sul giro lanciato (non quello di uscita dai box) ———
+        if quali && t.on_track && !t.on_pit_road && !self.lap_from_pit {
+            if t.traffic_ahead_s.is_some() && self.traffic_said.map_or(true, |at| at.elapsed() > Duration::from_secs(20)) {
+                self.traffic_said = Some(Instant::now());
+                self.push_urgent("Traffico davanti".into());
+            }
+        }
+        if t.on_pit_road {
+            self.lap_from_pit = true;
+        }
+        // ——— Ultimo giro di benzina (prova e qualifica; in gara c'è già «Box questo giro») ———
+        if !race && t.on_track && !t.on_pit_road {
+            if let Some(per) = t.fuel_per_lap.filter(|p| *p > 0.0) {
+                let laps = t.fuel_l / per;
+                if laps < 1.5 && !self.fuel_last_said {
+                    self.fuel_last_said = true;
+                    self.push("Ultimo giro di benzina".into(), true);
+                } else if laps > 2.5 {
+                    self.fuel_last_said = false; // fatto rifornimento
+                }
+            }
+        }
+
         // ——— Aiuto ai box: limitatore all'entrata e all'uscita della corsia ———
         if t.on_track {
             if t.on_pit_road {
@@ -766,11 +829,11 @@ impl Engineer {
                     self.in_pit_lane = true;
                     self.limiter_said = false;
                 }
-                if let Some(lim) = t.pit_limit_kmh {
-                    if !t.limiter_on && t.speed_kmh > lim + 3.0 && !self.limiter_said {
-                        self.limiter_said = true;
-                        self.push_urgent("Limitatore!".into());
-                    }
+                // all'entrata senza limitatore: subito (2/12/2026), anche se non si sa il limite di velocità della corsia
+                let fast = t.pit_limit_kmh.map_or(t.speed_kmh > 40.0, |lim| t.speed_kmh > lim - 5.0);
+                if !t.limiter_on && fast && !self.limiter_said {
+                    self.limiter_said = true;
+                    self.push_urgent("Limitatore!".into());
                 }
             } else if self.in_pit_lane {
                 self.in_pit_lane = false;
@@ -847,20 +910,42 @@ impl Engineer {
         // Tempo del giro (richiesta di Gianluca del 2/12/2026): a ogni giro, in tutte le sessioni, il tempo appena
         // fatto; «Giro migliore!» solo se è il tuo giro pulito più veloce della sessione
         if s.laptime && t.last_lap > 0.0 {
+            // in gara, se la posizione è cambiata dall'ultima volta: «…, sei P6»
+            let pos = if race && t.position > 0 && t.position != self.pos_said {
+                self.pos_said = t.position;
+                format!(", sei P{}", t.position)
+            } else {
+                String::new()
+            };
             let pb = clean && (self.best_clean == 0.0 || t.last_lap < self.best_clean - 0.0005);
+            // record di sempre su questa pista e auto (dal sito): vale più del migliore della sessione
+            let alltime = crate::coach::alltime_time().map(|a| if self.record_beaten > 0.0 { a.min(self.record_beaten) } else { a });
+            let record = clean && alltime.is_some_and(|a| t.last_lap < a - 0.0005);
             if pb {
-                let first = self.best_clean == 0.0;
                 self.best_clean = t.last_lap;
-                if first {
-                    self.push(say_time(t.last_lap), false);
-                } else {
-                    self.push(format!("Giro migliore! {}", say_time(t.last_lap)), false);
-                }
+            }
+            if record {
+                self.record_beaten = t.last_lap;
+                self.push(format!("Nuovo record personale! {}{}", say_time(t.last_lap), pos), true);
+            } else if pb && n > 1 {
+                self.push(format!("Giro migliore! {}{}", say_time(t.last_lap), pos), false);
             } else if !clean && !pit {
                 // giro con un'uscita (richiesta di Gianluca del 2/12/2026): si sa subito che non conta
-                self.push(format!("{}, giro non valido", say_time(t.last_lap)), false);
+                self.push(format!("{}, giro non valido{}", say_time(t.last_lap), pos), false);
             } else {
-                self.push(say_time(t.last_lap), false);
+                self.push(format!("{}{}", say_time(t.last_lap), pos), false);
+            }
+        }
+        // prova e qualifica: ogni 5 giri puliti la media e la costanza
+        if !race && clean && t.last_lap > 0.0 {
+            self.clean_laps.push(t.last_lap);
+            if self.clean_laps.len() % 5 == 0 {
+                let last5 = &self.clean_laps[self.clean_laps.len() - 5..];
+                let mean = last5.iter().sum::<f32>() / 5.0;
+                let sd = (last5.iter().map(|x| (x - mean).powi(2)).sum::<f32>() / 5.0).sqrt();
+                let tenths = (sd * 10.0).round() as i32;
+                let cost = if tenths == 0 { "costanza sotto il decimo".to_string() } else { format!("costanza più o meno {} decim{}", tenths, if tenths == 1 { "o" } else { "i" }) };
+                self.push(format!("Media degli ultimi 5: {}, {}", say_time(mean), cost), false);
             }
         }
 
