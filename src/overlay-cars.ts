@@ -177,7 +177,9 @@ export type CarView = { el: HTMLElement; update: (cars: Car[] | null, s: Session
 export function buildRelative(it: Item): CarView {
   const o = (k: string) => opt(it, "relative", k);
   const el = document.createElement("div");
-  el.className = "panel rows-panel relative tab";
+  // compatto (2/12/2026): solo posizione, numero e distacco
+  const compact = !!o("compact");
+  el.className = `panel rows-panel relative tab${compact ? " compact" : ""}`;
   const h = head("Relative");
   if (o("header")) el.append(h.el);
   const body = document.createElement("div");
@@ -234,11 +236,11 @@ export function buildRelative(it: Item): CarView {
             ${o("classColor") ? `<span class="cls" style="background:${d?.classColor || "transparent"}"></span>` : ""}
             ${posPill(c.cpos || c.pos)}
             <span class="num d">${esc(d?.number ?? "")}</span>
-            ${o("flag") ? flagHtml(d) : ""}<span class="name ${nameCls}">${esc(d?.name ?? "")}</span>${extra}${other && d ? `<span class="cls-tag" style="border-color:${d.classColor || "#888"}">${esc(d.className)}</span>` : ""}
+            ${compact ? "" : `${o("flag") ? flagHtml(d) : ""}<span class="name ${nameCls}">${esc(d?.name ?? "")}</span>${extra}${other && d ? `<span class="cls-tag" style="border-color:${d.classColor || "#888"}">${esc(d.className)}</span>` : ""}`}
             <span class="pit-slot">${c.pit ? `<span class="pit">PIT</span>` : ""}</span>
-            ${o("lic") ? licChip(d) : ""}
-            ${o("last") ? `<span class="t-last">${lapTime(c.last)}</span>` : ""}
-            ${o("irDelta") ? `<span class="ird ${irCls(ird.get(c.i))}">${irText(ird.get(c.i))}</span>` : ""}
+            ${!compact && o("lic") ? licChip(d) : ""}
+            ${!compact && o("last") ? `<span class="t-last">${lapTime(c.last)}</span>` : ""}
+            ${!compact && o("irDelta") ? `<span class="ird ${irCls(ird.get(c.i))}">${irText(ird.get(c.i))}</span>` : ""}
             ${o("trend") ? (isMe ? `<span class="trend"></span>` : trendOf(c.i, dt)) : ""}<span class="gap${isMe ? " mine" : ""}">${isMe ? "0.0" : `${dt > 0 ? "-" : "+"}${gapText(dt)}`}</span>
           </div>`;
         })

@@ -23,6 +23,7 @@ export const DEFS: Record<string, Def> = {
       { key: "irDelta", label: "iRating guadagnato/perso (stima, in gara)", def: false },
       { key: "otherClass", label: "Multiclasse: etichetta per le auto di altre classi", def: true },
       { key: "trend", label: "Freccia: verde se guadagni su quell'auto, rossa se perdi", def: true },
+      { key: "compact", label: "Compatto: solo posizione, numero e distacco", def: false },
     ],
     choices: [
       { key: "rows", label: "Auto davanti e dietro", options: [["1", "1 + 1"], ["2", "2 + 2"], ["3", "3 + 3"], ["4", "4 + 4"], ["5", "5 + 5"]], def: "3" },
@@ -170,6 +171,13 @@ export const DEFS: Record<string, Def> = {
       { key: "trend", label: "Freccia della temperatura (ultimi 10 minuti)", def: true },
     ],
     choices: [{ key: "layout", label: "Disposizione", options: [["vert", "Verticale (colonna)"], ["oriz", "Orizzontale (striscia)"]], def: "vert" }],
+  },
+  countdown: {
+    name: "Tempo che resta",
+    desc: "Il tempo che manca alla fine della sessione, grande. Giallo sotto i 5 minuti, rosso quando non c'è più tempo per un giro intero.",
+    defOn: false,
+    fields: [],
+    choices: [{ key: "when", label: "Quando si vede", options: [["quali", "Solo in qualifica"], ["prova", "In prova e qualifica"], ["sempre", "In tutte le sessioni"]], def: "quali" }],
   },
   benzinamini: {
     name: "Benzina mini",

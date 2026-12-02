@@ -887,6 +887,32 @@ function carView(b: (it: Item) => CarView): (it: Item) => View {
   };
 }
 
+// ——— Tempo che resta (2/12/2026): conto alla rovescia grande della sessione ———
+function buildCountdown(it: Item): View {
+  const when = String(opt(it, "countdown", "when"));
+  const el = document.createElement("div");
+  el.className = "panel cdown";
+  el.innerHTML = `<span class="muted d">FINE SESSIONE</span><b>${dash}</b>`;
+  const b = el.querySelector("b") as HTMLElement;
+  return {
+    el,
+    update(_f, s) {
+      const sl = s ?? lastSlow;
+      const sess = sl?.session ?? "";
+      const ok = when === "sempre" || (when === "prova" ? !sess.includes("Race") : sess.includes("Qualify"));
+      const rem = sl?.timeRemain ?? null;
+      el.hidden = !cfg.edit && (!ok || rem == null);
+      if (rem == null) {
+        b.textContent = cfg.edit ? "4:32" : dash;
+        return;
+      }
+      b.textContent = clock(rem);
+      const lap = sl?.bestLap ?? sl?.lastLap ?? null;
+      b.className = lap != null && rem < lap ? "bad" : rem < 300 ? "slow" : "";
+    },
+  };
+}
+
 // ——— Benzina mini (2/12/2026): solo i giri che restano ———
 function buildBenzinaMini(_it: Item): View {
   const el = document.createElement("div");
@@ -1166,7 +1192,7 @@ const BUILDERS: Record<string, (it: Item) => View> = {
   delta: buildDelta, sessione: buildSessione, benzina: buildBenzina, pedali: buildPedali,
   relative: carView(buildRelative), classifica: carView(buildClassifica),
   radar: buildRadar, box: buildBox, stratega: buildStratega, bandiere: buildBandiere,
-  frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar, tempi: buildTempi, benzinamini: buildBenzinaMini,
+  frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar, tempi: buildTempi, benzinamini: buildBenzinaMini, countdown: buildCountdown,
   mappa: (it) => {
     const v = buildMappa(it);
     return {

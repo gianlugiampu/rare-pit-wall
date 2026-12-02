@@ -380,3 +380,14 @@ body.neutro #drag { background: rgb(255 255 255 / .05); }
 .bmini { display: flex; flex-direction: column; align-items: center; padding: 6px 14px; width: max-content; min-width: 100px; }
 .bmini b { font-size: 30px; line-height: 1.1; color: #fff; font-variant-numeric: tabular-nums; }
 .bmini span { font-size: 10px; }
+
+/* Tempo che resta (2/12/2026) */
+.cdown { display: flex; flex-direction: column; align-items: center; padding: 6px 16px; width: max-content; min-width: 130px; }
+.cdown .d { font-size: 10px; letter-spacing: .1em; }
+.cdown b { font-size: 30px; line-height: 1.1; color: #fff; font-variant-numeric: tabular-nums; }
+
+/* Relative compatto (2/12/2026) */
+.relative.compact { width: max-content; min-width: 0; }
+.relative.compact .row { gap: 6px; }
+.relative.compact .row .num { color: #fff; }
+.relative.compact .row.mine .num { color: var(--purple-200); }
