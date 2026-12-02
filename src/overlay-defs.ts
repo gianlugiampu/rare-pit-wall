@@ -168,7 +168,7 @@ export const DEFS: Record<string, Def> = {
       { key: "usage", label: "Uso della pista (gommatura)", def: true },
       { key: "trend", label: "Freccia della temperatura (ultimi 10 minuti)", def: true },
     ],
-    choices: [{ key: "layout", label: "Disposizione", options: [["oriz", "Orizzontale (striscia)"], ["vert", "Verticale (colonna)"]], def: "oriz" }],
+    choices: [{ key: "layout", label: "Disposizione", options: [["vert", "Verticale (colonna)"], ["oriz", "Orizzontale (striscia)"]], def: "vert" }],
   },
   tempi: {
     name: "Tempi",
