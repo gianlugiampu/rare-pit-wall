@@ -58,6 +58,8 @@ pub struct VoiceInfo {
 }
 
 /// Dati di iRacing letti a ogni giro del programma (20 volte al secondo)
+// auto affiancate, gas e sterzo non servono più per decidere quando parlare (2/12/2026): restano letti per usi futuri
+#[allow(dead_code)]
 #[derive(Default, Clone)]
 pub struct Tele {
     pub session: String,
@@ -168,7 +170,11 @@ impl Output {
         self.last = text.to_string();
         if self.serena {
             if let Some(p) = self.piper.as_ref() {
-                p.speak(text, self.volume);
+                if interrupt {
+                    p.speak_now(text, self.volume);
+                } else {
+                    p.speak(text, self.volume);
+                }
                 return true;
             }
         }
@@ -197,7 +203,13 @@ pub struct Engineer {
     session: String,
     prev_lap: i32,
     laps_done: i32,
-    best_said: f32,
+    /// tuo giro pulito più veloce della sessione (per «Giro migliore!», come il Delta)
+    best_clean: f32,
+    /// giro appena chiuso in attesa che iRacing aggiorni il tempo: (quando, tempo vecchio, pulito)
+    lap_wait: Option<(Instant, f32, bool)>,
+    /// giro in corso: incidenti all'inizio e se è passato dai box
+    lap_inc_start: i32,
+    lap_pit: bool,
     prev_pos: i32,
     prev_gap_ahead: Option<f32>,
     prev_gap_behind: Option<f32>,
@@ -542,7 +554,10 @@ impl Engineer {
             session: String::new(),
             prev_lap: -1,
             laps_done: 0,
-            best_said: 0.0,
+            best_clean: 0.0,
+            lap_wait: None,
+            lap_inc_start: -1,
+            lap_pit: false,
             prev_pos: 0,
             prev_gap_ahead: None,
             prev_gap_behind: None,
@@ -614,11 +629,28 @@ impl Engineer {
         self.was_pit = t.on_pit_road;
 
         // ——— Fine di un giro ———
+        // pulito = senza incidenti (uscite) e senza box, come il Delta e i record
+        if self.lap_inc_start < 0 {
+            self.lap_inc_start = t.incidents;
+        }
+        if t.on_pit_road {
+            self.lap_pit = true;
+        }
         if t.lap_completed > self.prev_lap && self.prev_lap >= 0 && t.on_track {
-            self.laps_done += 1;
-            self.lap_messages(t, s, race);
+            let clean = !self.lap_pit && t.incidents <= self.lap_inc_start;
+            // iRacing aggiorna il tempo dell'ultimo giro un attimo dopo il traguardo: si aspetta quello vero
+            self.lap_wait = Some((Instant::now(), t.last_lap, clean));
+            self.lap_inc_start = t.incidents;
+            self.lap_pit = t.on_pit_road;
         }
         self.prev_lap = t.lap_completed;
+        if let Some((at, old, clean)) = self.lap_wait {
+            if (t.last_lap > 0.0 && (t.last_lap - old).abs() > 0.0005) || at.elapsed() > Duration::from_millis(2500) {
+                self.lap_wait = None;
+                self.laps_done += 1;
+                self.lap_messages(t, s, race, clean);
+            }
+        }
 
         if race {
             // Tempo che manca (gare a tempo): 10 e 5 minuti
@@ -781,27 +813,29 @@ impl Engineer {
         self.speak_if_possible(t);
     }
 
-    fn lap_messages(&mut self, t: &Tele, s: &Settings, race: bool) {
+    fn lap_messages(&mut self, t: &Tele, s: &Settings, race: bool, clean: bool) {
         let n = self.laps_done;
         // F30 · penalità ancora da scontare
         if self.penalty && s.flags {
             self.push("Penalità ancora da scontare: passa dai box".into(), true);
         }
-        // Tempo del giro: in qualifica sempre, in gara ogni 3 giri o quando è il migliore
+        // Tempo del giro (richiesta di Gianluca del 2/12/2026): a ogni giro, in tutte le sessioni, il tempo appena
+        // fatto; «Giro migliore!» solo se è il tuo giro pulito più veloce della sessione
         if s.laptime && t.last_lap > 0.0 {
-            let pb = t.best_lap > 0.0 && (t.last_lap - t.best_lap).abs() < 0.0005 && (self.best_said == 0.0 || t.best_lap < self.best_said - 0.0005);
+            let pb = clean && (self.best_clean == 0.0 || t.last_lap < self.best_clean - 0.0005);
             if pb {
-                self.best_said = t.best_lap;
-                if n > 1 {
-                    self.push(format!("Giro migliore! {}", say_time(t.last_lap)), false);
-                } else {
+                let first = self.best_clean == 0.0;
+                self.best_clean = t.last_lap;
+                if first {
                     self.push(say_time(t.last_lap), false);
+                } else {
+                    self.push(format!("Giro migliore! {}", say_time(t.last_lap)), false);
                 }
-            } else if !race || n % 3 == 0 {
-                let d = if t.best_lap > 0.0 { format!(", {} sul migliore", say_delta(t.last_lap - t.best_lap)) } else { String::new() };
-                self.push(format!("{}{}", say_time(t.last_lap), d), false);
+            } else {
+                self.push(say_time(t.last_lap), false);
             }
         }
+
         if s.coach {
             self.pace_lap(t);
         }
@@ -960,12 +994,9 @@ impl Engineer {
         if battle && !urgent && self.out.radio.is_empty() && !self.queue.front().is_some_and(|m| m.important) {
             return;
         }
-        if self.last_end.elapsed() < Duration::from_millis(if urgent { 300 } else { 3000 }) {
-            return;
-        }
-        let straight = t.throttle > 0.85 && t.steer.abs() < 0.25;
-        let parked = !t.on_track || t.on_pit_road;
-        if t.car_alongside || !(straight || parked || urgent) {
+        // Parla subito (richiesta di Gianluca del 2/12/2026: la voce di iRacing si spegne, quindi niente attesa del
+        // rettilineo né delle auto affiancate); solo una breve pausa tra una frase e l'altra
+        if self.last_end.elapsed() < Duration::from_millis(if urgent { 200 } else { 500 }) {
             return;
         }
         let next = if urgent {

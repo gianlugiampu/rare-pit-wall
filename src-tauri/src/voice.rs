@@ -92,8 +92,10 @@ pub async fn install(dir: PathBuf, status: Arc<Mutex<VoiceStatus>>) -> Result<()
 
 /// Piper acceso in un processo nascosto + riproduzione audio, in un thread suo (così la lettura di iRacing non si ferma)
 pub struct Piper {
-    tx: Sender<(String, f32)>,
+    tx: Sender<(String, f32, u64)>,
     speaking: Arc<AtomicBool>,
+    /// «generazione» delle frasi: una frase da dire subito la fa salire, e quelle vecchie (in coda o in corso) si saltano
+    generation: Arc<std::sync::atomic::AtomicU64>,
 }
 
 impl Piper {
@@ -114,18 +116,29 @@ impl Piper {
         let mut child: Child = cmd.spawn().ok()?;
         let stdin = child.stdin.take()?;
         let stdout = child.stdout.take()?;
-        let (tx, rx) = channel::<(String, f32)>();
+        let (tx, rx) = channel::<(String, f32, u64)>();
         let speaking = Arc::new(AtomicBool::new(false));
         let flag = speaking.clone();
-        std::thread::spawn(move || worker(child, stdin, stdout, rx, flag));
-        Some(Piper { tx, speaking })
+        let generation = Arc::new(std::sync::atomic::AtomicU64::new(0));
+        let g = generation.clone();
+        std::thread::spawn(move || worker(child, stdin, stdout, rx, flag, g));
+        Some(Piper { tx, speaking, generation })
     }
 
     /// Dice una frase (volume 0–1); `is_speaking` resta vero finché l'audio non è finito
     pub fn speak(&self, text: &str, volume: f32) {
         self.speaking.store(true, Ordering::SeqCst);
         let line = text.replace(['\n', '\r'], " ");
-        let _ = self.tx.send((line, volume));
+        let _ = self.tx.send((line, volume, self.generation.load(Ordering::SeqCst)));
+    }
+
+    /// Dice subito una frase, interrompendo quella in corso e saltando quelle in coda (richiesta di Gianluca del
+    /// 2/12/2026: premendo più comandi di fila si sente solo l'ultimo)
+    pub fn speak_now(&self, text: &str, volume: f32) {
+        let g = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        self.speaking.store(true, Ordering::SeqCst);
+        let line = text.replace(['\n', '\r'], " ");
+        let _ = self.tx.send((line, volume, g));
     }
 
     pub fn is_speaking(&self) -> bool {
@@ -182,10 +195,14 @@ impl Out {
     }
 }
 
-fn worker(mut child: Child, mut stdin: ChildStdin, stdout: ChildStdout, rx: Receiver<(String, f32)>, speaking: Arc<AtomicBool>) {
+fn worker(mut child: Child, mut stdin: ChildStdin, stdout: ChildStdout, rx: Receiver<(String, f32, u64)>, speaking: Arc<AtomicBool>, generation: Arc<std::sync::atomic::AtomicU64>) {
     let mut lines = BufReader::new(stdout).lines();
     let mut out = Out::new();
-    for (text, volume) in rx {
+    for (text, volume, g) in rx {
+        // frase superata da una più recente da dire subito: si salta
+        if g < generation.load(Ordering::SeqCst) {
+            continue;
+        }
         let ok = writeln!(stdin, "{text}").and_then(|_| stdin.flush()).is_ok();
         let path = if ok { lines.next().and_then(|l| l.ok()) } else { None };
         if let (Some(path), Some(handle)) = (path, out.handle()) {
@@ -194,7 +211,14 @@ fn worker(mut child: Child, mut stdin: ChildStdin, stdout: ChildStdout, rx: Rece
                 if let Ok(src) = rodio::Decoder::new_wav(std::io::BufReader::new(file)) {
                     sink.set_volume(volume);
                     sink.append(src);
-                    sink.sleep_until_end();
+                    // come sleep_until_end, ma si ferma se arriva una frase da dire subito
+                    while !sink.empty() {
+                        if generation.load(Ordering::SeqCst) > g {
+                            sink.stop();
+                            break;
+                        }
+                        std::thread::sleep(std::time::Duration::from_millis(30));
+                    }
                 }
             }
             let _ = std::fs::remove_file(&p);
