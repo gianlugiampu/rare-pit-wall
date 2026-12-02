@@ -22,6 +22,13 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("compagno", "Chiedi: distacco dal compagno"),
     ("segna", "Segna questo momento (per le clip)"),
     ("chiama", "Chiama il box (avviso sul pit wall)"),
+    // altri comandi sul volante (richiesta di Gianluca del 2/12/2026)
+    ("ripeti", "Ripeti l'ultima frase"),
+    ("silenzio", "Silenzio per 5 minuti (solo cose importanti)"),
+    ("voce", "Torna a parlare"),
+    ("meteo", "Chiedi: meteo e temperature"),
+    ("gomme", "Chiedi: come sono le gomme"),
+    ("previsione", "Chiedi: come finisco"),
     ("parla", "Tieni premuto e parla (comandi a voce)"),
 ];
 

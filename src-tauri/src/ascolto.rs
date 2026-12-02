@@ -102,6 +102,90 @@ pub const FRASI: &[(&str, &str)] = &[
     ("margine", "margine"),
     ("quanto perdo al box", "sosta"),
     ("quanto dura la sosta", "sosta"),
+    // più frasi per ogni comando (richiesta di Gianluca del 2/12/2026): ogni pilota usa quella che preferisce
+    ("benzina rimasta", "benzina"),
+    ("quanta benzina rimane", "benzina"),
+    ("quanto carburante", "benzina"),
+    ("livello benzina", "benzina"),
+    ("mi basta la benzina", "benzina"),
+    ("arrivo in fondo con la benzina", "benzina"),
+    ("quanta benzina devo mettere", "benzina"),
+    ("distacco davanti", "distacchi"),
+    ("distacco dietro", "distacchi"),
+    ("quanto ho davanti", "distacchi"),
+    ("quanto ho dietro", "distacchi"),
+    ("chi è davanti", "distacchi"),
+    ("chi è dietro", "distacchi"),
+    ("quanto sono lontano", "distacchi"),
+    ("dove sono", "posizione"),
+    ("classifica", "posizione"),
+    ("quanto manca", "posizione"),
+    ("giri rimasti", "posizione"),
+    ("quanti giri restano", "posizione"),
+    ("a che giro sono", "posizione"),
+    ("il mio tempo", "tempi"),
+    ("tempo sul giro", "tempi"),
+    ("ultimo tempo", "tempi"),
+    ("miglior giro", "tempi"),
+    ("come sto andando", "tempi"),
+    ("tempi sul giro", "tempi"),
+    ("cambia riferimento", "delta"),
+    ("altro delta", "delta"),
+    ("dove sta il compagno", "compagno"),
+    ("il mio compagno", "compagno"),
+    ("compagno di squadra", "compagno"),
+    ("come va il compagno", "compagno"),
+    ("pioggia", "meteo"),
+    ("piove", "meteo"),
+    ("temperatura aria", "meteo"),
+    ("come è la pista", "meteo"),
+    ("pista bagnata", "meteo"),
+    ("ripeti per favore", "ripeti"),
+    ("cosa hai detto", "ripeti"),
+    ("non ho capito", "ripeti"),
+    ("di nuovo", "ripeti"),
+    ("dove esco dal box", "box"),
+    ("se mi fermo adesso", "box"),
+    ("rientro dal box", "box"),
+    ("dove esco", "box"),
+    ("segna questo", "segna"),
+    ("salva momento", "segna"),
+    ("salva questo momento", "segna"),
+    ("chiama i box", "chiama"),
+    ("parlo con il box", "chiama"),
+    ("chiama la squadra", "chiama"),
+    ("dove posso migliorare", "coach"),
+    ("dammi un consiglio", "coach"),
+    ("suggerimento", "coach"),
+    ("dove sono lento", "coach"),
+    ("stai zitta", "silenzio"),
+    ("zitta", "silenzio"),
+    ("basta", "silenzio"),
+    ("meno parole", "silenzio"),
+    ("torna a parlare", "voce"),
+    ("puoi parlare", "voce"),
+    ("parla pure", "voce"),
+    ("che passo hanno", "passo"),
+    ("passo avversari", "passo"),
+    ("quanto vanno gli altri", "passo"),
+    ("chi si è fermato", "soste"),
+    ("soste degli avversari", "soste"),
+    ("quante soste hanno fatto", "soste"),
+    ("stato gomme", "gomme"),
+    ("consumo gomme", "gomme"),
+    ("come vanno le gomme", "gomme"),
+    ("risparmio benzina", "risparmio"),
+    ("devo risparmiare", "risparmio"),
+    ("quanta benzina devo risparmiare", "risparmio"),
+    ("come arrivo", "previsione"),
+    ("dove finisco", "previsione"),
+    ("in che posizione arrivo", "previsione"),
+    ("quanto margine ho", "margine"),
+    ("posso rallentare", "margine"),
+    ("posso gestire", "margine"),
+    ("quanto tempo perdo al box", "sosta"),
+    ("durata sosta", "sosta"),
+    ("quanto dura il box", "sosta"),
 ];
 
 /// Stato mostrato nella scheda Voce
@@ -438,6 +522,21 @@ mod tests {
         assert_eq!(action_of("delta ultimo giro"), Some("delta_last"));
         assert_eq!(action_of("pizza"), None);
         assert_eq!(resample(&[0.0; 48_000], 48_000).len(), 16_000);
+    }
+
+    /// Prova manuale: Vosk scrive «Ignoring word missing in vocabulary» per le parole che il modello non conosce
+    #[test]
+    #[ignore]
+    fn parole_nel_dizionario() {
+        let dir = PathBuf::from(std::env::var("VOSK_DIR").unwrap());
+        let e = Engine::load(&dir).unwrap();
+        unsafe {
+            let log: libloading::Symbol<LogLevel> = e._lib.get(b"vosk_set_log_level\0").unwrap();
+            log(0);
+            let rec = (e.rec_new)(e.model, RATE as c_float, e.grammar.as_ptr());
+            assert!(!rec.is_null());
+            (e.free)(rec);
+        }
     }
 
     /// Prova vera con Vosk: VOSK_DIR = cartella con vosk-win64-0.3.45 e il modello, VOSK_WAV = frase registrata a 16 kHz mono

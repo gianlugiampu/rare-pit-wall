@@ -206,7 +206,10 @@ pub struct Engineer {
     /// tuo giro pulito più veloce della sessione (per «Giro migliore!», come il Delta)
     best_clean: f32,
     /// giro appena chiuso in attesa che iRacing aggiorni il tempo: (quando, tempo vecchio, pulito)
-    lap_wait: Option<(Instant, f32, bool)>,
+    lap_wait: Option<(Instant, f32, bool, bool)>,
+    /// fine sessione in prova e qualifica: «5 minuti alla fine» e «ultimo giro utile» già detti
+    end5_said: bool,
+    last_lap_said: bool,
     /// giro in corso: incidenti all'inizio e se è passato dai box
     lap_inc_start: i32,
     lap_pit: bool,
@@ -556,6 +559,8 @@ impl Engineer {
             laps_done: 0,
             best_clean: 0.0,
             lap_wait: None,
+            end5_said: false,
+            last_lap_said: false,
             lap_inc_start: -1,
             lap_pit: false,
             prev_pos: 0,
@@ -639,16 +644,36 @@ impl Engineer {
         if t.lap_completed > self.prev_lap && self.prev_lap >= 0 && t.on_track {
             let clean = !self.lap_pit && t.incidents <= self.lap_inc_start;
             // iRacing aggiorna il tempo dell'ultimo giro un attimo dopo il traguardo: si aspetta quello vero
-            self.lap_wait = Some((Instant::now(), t.last_lap, clean));
+            self.lap_wait = Some((Instant::now(), t.last_lap, clean, self.lap_pit));
+            // fine sessione in prova e qualifica (richiesta di Gianluca del 2/12/2026): il giro che parte adesso è
+            // l'ultimo che vale se il tempo che resta è meno di un giro
+            if !race && s.race && !self.last_lap_said {
+                let lap_ref = if self.best_clean > 0.0 { self.best_clean } else { t.last_lap };
+                if let Some(rem) = t.time_remain {
+                    if lap_ref > 0.0 && rem > 0.0 && rem < lap_ref as f64 {
+                        self.last_lap_said = true;
+                        self.push("Ultimo giro utile".into(), true);
+                    }
+                }
+            }
             self.lap_inc_start = t.incidents;
             self.lap_pit = t.on_pit_road;
         }
         self.prev_lap = t.lap_completed;
-        if let Some((at, old, clean)) = self.lap_wait {
+        if let Some((at, old, clean, pit)) = self.lap_wait {
             if (t.last_lap > 0.0 && (t.last_lap - old).abs() > 0.0005) || at.elapsed() > Duration::from_millis(2500) {
                 self.lap_wait = None;
                 self.laps_done += 1;
-                self.lap_messages(t, s, race, clean);
+                self.lap_messages(t, s, race, clean, pit);
+            }
+        }
+        // fine sessione in prova e qualifica: 5 minuti alla fine
+        if !race && s.race && !self.end5_said {
+            if let Some(rem) = t.time_remain {
+                if rem < 300.0 && rem > 240.0 {
+                    self.end5_said = true;
+                    self.push("5 minuti alla fine della sessione".into(), false);
+                }
             }
         }
 
@@ -813,7 +838,7 @@ impl Engineer {
         self.speak_if_possible(t);
     }
 
-    fn lap_messages(&mut self, t: &Tele, s: &Settings, race: bool, clean: bool) {
+    fn lap_messages(&mut self, t: &Tele, s: &Settings, race: bool, clean: bool, pit: bool) {
         let n = self.laps_done;
         // F30 · penalità ancora da scontare
         if self.penalty && s.flags {
@@ -831,6 +856,9 @@ impl Engineer {
                 } else {
                     self.push(format!("Giro migliore! {}", say_time(t.last_lap)), false);
                 }
+            } else if !clean && !pit {
+                // giro con un'uscita (richiesta di Gianluca del 2/12/2026): si sa subito che non conta
+                self.push(format!("{}, giro non valido", say_time(t.last_lap)), false);
             } else {
                 self.push(say_time(t.last_lap), false);
             }
