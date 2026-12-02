@@ -37,14 +37,12 @@ pub const FRASI: &[(&str, &str)] = &[
     ("che posizione", "posizione"),
     ("in che posizione sono", "posizione"),
     ("quanti giri mancano", "posizione"),
-    ("giri", "posizione"),
     ("tempi", "tempi"),
     ("tempo", "tempi"),
     ("ultimo giro", "tempi"),
     ("giro migliore", "tempi"),
     ("come vado", "tempi"),
     ("cambia delta", "delta"),
-    ("delta", "delta"),
     // un comando per ogni riferimento del delta (richiesta di Gianluca del 27/11/2026)
     ("delta migliore", "delta_best"),
     ("delta giro migliore", "delta_best"),
@@ -71,7 +69,6 @@ pub const FRASI: &[(&str, &str)] = &[
     ("se mi fermo", "box"),
     ("quanto metto al box", "benzina"),
     // V3
-    ("segna", "segna"),
     ("segna momento", "segna"),
     ("segna questo momento", "segna"),
     ("chiama il box", "chiama"),
@@ -82,7 +79,6 @@ pub const FRASI: &[(&str, &str)] = &[
     ("parla di meno", "silenzio"),
     ("parla di più", "voce"),
     // Stratega avanzato
-    ("passo", "passo"),
     ("passo degli avversari", "passo"),
     ("come vanno gli altri", "passo"),
     ("soste", "soste"),
