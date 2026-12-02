@@ -370,3 +370,13 @@ body.night .panel { background: rgb(4 2 6 / var(--bg-a)); }
 body.neutro { --rare-main: #9a9a9a; --purple-200: #e2e2e2; --purple-300: #b8b8b8; --purple-900: #2a2a2a; --ink-400: #9a9a9a; }
 body.neutro .stratega .hd, body.neutro .fz-hd, body.neutro .mt-hd, body.neutro .gl-hd, body.neutro .tp-hd { background: rgb(255 255 255 / .08); }
 body.neutro #drag { background: rgb(255 255 255 / .05); }
+
+/* Frecce del Relative (2/12/2026) */
+.row .trend { width: 12px; flex: none; text-align: center; font-size: 9px; }
+.row .trend.up { color: var(--lap-pb); }
+.row .trend.dn { color: var(--lap-invalid); }
+
+/* Benzina mini (2/12/2026) */
+.bmini { display: flex; flex-direction: column; align-items: center; padding: 6px 14px; width: max-content; min-width: 100px; }
+.bmini b { font-size: 30px; line-height: 1.1; color: #fff; font-variant-numeric: tabular-nums; }
+.bmini span { font-size: 10px; }

@@ -22,6 +22,7 @@ export const DEFS: Record<string, Def> = {
       { key: "team", label: "Nome del team", def: false },
       { key: "irDelta", label: "iRating guadagnato/perso (stima, in gara)", def: false },
       { key: "otherClass", label: "Multiclasse: etichetta per le auto di altre classi", def: true },
+      { key: "trend", label: "Freccia: verde se guadagni su quell'auto, rossa se perdi", def: true },
     ],
     choices: [
       { key: "rows", label: "Auto davanti e dietro", options: [["1", "1 + 1"], ["2", "2 + 2"], ["3", "3 + 3"], ["4", "4 + 4"], ["5", "5 + 5"]], def: "3" },
@@ -169,6 +170,12 @@ export const DEFS: Record<string, Def> = {
       { key: "trend", label: "Freccia della temperatura (ultimi 10 minuti)", def: true },
     ],
     choices: [{ key: "layout", label: "Disposizione", options: [["vert", "Verticale (colonna)"], ["oriz", "Orizzontale (striscia)"]], def: "vert" }],
+  },
+  benzinamini: {
+    name: "Benzina mini",
+    desc: "Solo i giri di benzina che restano, grandi. Verde se arrivi in fondo, giallo se ti serve una sosta, rosso sotto i 2 giri.",
+    defOn: false,
+    fields: [],
   },
   tempi: {
     name: "Tempi",

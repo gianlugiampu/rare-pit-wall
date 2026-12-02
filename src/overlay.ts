@@ -887,6 +887,29 @@ function carView(b: (it: Item) => CarView): (it: Item) => View {
   };
 }
 
+// ——— Benzina mini (2/12/2026): solo i giri che restano ———
+function buildBenzinaMini(_it: Item): View {
+  const el = document.createElement("div");
+  el.className = "panel bmini";
+  el.innerHTML = `<b>${dash}</b><span class="muted">giri di benzina</span>`;
+  const b = el.querySelector("b") as HTMLElement;
+  return {
+    el,
+    update(f, s) {
+      const sl = s ?? lastSlow;
+      if (!sl || !sl.fuelAvg) {
+        b.textContent = dash;
+        b.className = "";
+        return;
+      }
+      const laps = sl.fuel / sl.fuelAvg;
+      const toGo = lapsToGo(sl, f);
+      b.textContent = laps.toFixed(1).replace(".", ",");
+      b.className = laps < 2 ? "bad" : toGo != null && laps < toGo ? "slow" : "pb";
+    },
+  };
+}
+
 // ——— Tempi (2/12/2026): colonna come la blackbox di iRacing ———
 /** tempi dei settori del giro: si chiude un settore quando si passa all'inizio del successivo (o al traguardo) */
 class SectorClock {
@@ -1143,7 +1166,7 @@ const BUILDERS: Record<string, (it: Item) => View> = {
   delta: buildDelta, sessione: buildSessione, benzina: buildBenzina, pedali: buildPedali,
   relative: carView(buildRelative), classifica: carView(buildClassifica),
   radar: buildRadar, box: buildBox, stratega: buildStratega, bandiere: buildBandiere,
-  frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar, tempi: buildTempi,
+  frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar, tempi: buildTempi, benzinamini: buildBenzinaMini,
   mappa: (it) => {
     const v = buildMappa(it);
     return {

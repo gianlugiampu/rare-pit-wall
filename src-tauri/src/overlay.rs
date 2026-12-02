@@ -39,6 +39,7 @@ pub const KINDS: &[Kind] = &[
     kind("delta", "Delta", (300.0, 52.0), (0.5, 0.05)),
     // Tempi in colonna come la blackbox di iRacing (richiesta di Gianluca del 2/12/2026), spento di base
     Kind { on: false, ..kind("tempi", "Tempi", (190.0, 200.0), (0.9, 0.42)) },
+    Kind { on: false, ..kind("benzinamini", "Benzina mini", (120.0, 64.0), (0.94, 0.7)) },
     kind("sessione", "Sessione", (350.0, 26.0), (0.5, 0.14)),
     kind("benzina", "Benzina", (190.0, 130.0), (0.88, 0.66)),
     kind("pedali", "Pedali", (340.0, 74.0), (0.66, 0.86)),

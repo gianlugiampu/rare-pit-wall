@@ -152,6 +152,14 @@ window.addEventListener("unhandledrejection", (e) => reportError(String(e.reason
 
 // impostazioni cambiate dal sito: la finestra si ricarica per mostrarle
 listen("settings-from-site", () => location.reload()).catch(() => {});
+// profilo di Serena cambiato dal tasto del volante: la scheda Voce mostra le caselle nuove
+listen("engineer-changed", async () => {
+  const e = await invoke<EngState>("get_engineer");
+  for (const k of FLAGS) {
+    const el = document.getElementById(`e-${k}`) as HTMLInputElement | null;
+    if (el) el.checked = e.settings[k];
+  }
+}).catch(() => {});
 
 window.addEventListener("DOMContentLoaded", async () => {
   document.querySelectorAll<HTMLElement>(".tab[data-tab]").forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab!)));

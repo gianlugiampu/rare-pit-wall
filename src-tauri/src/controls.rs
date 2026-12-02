@@ -29,6 +29,7 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("meteo", "Chiedi: meteo e temperature"),
     ("gomme", "Chiedi: come sono le gomme"),
     ("previsione", "Chiedi: come finisco"),
+    ("profilo", "Cambia profilo di Serena (Gara / Allenamento)"),
     ("parla", "Tieni premuto e parla (comandi a voce)"),
 ];
 
@@ -126,6 +127,7 @@ pub fn run(app: &AppHandle, action: &str) {
             crate::live::call_box();
             crate::say_text("Box avvisato");
         }
+        "profilo" => crate::toggle_profile(app),
         "silenzio" => {
             *crate::engineer::QUIET.lock().unwrap() = Some(Instant::now() + Duration::from_secs(300));
             crate::say_text("Va bene, per 5 minuti ti dico solo le cose importanti");

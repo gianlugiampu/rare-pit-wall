@@ -183,6 +183,18 @@ export function buildRelative(it: Item): CarView {
   const body = document.createElement("div");
   el.append(body);
   const n = Number(o("rows")) || 3;
+  // frecce (2/12/2026): distacco di ogni auto negli ultimi 3 secondi; verde = guadagni tu, rossa = perdi tu
+  const hist = new Map<number, [number, number][]>();
+  const trendOf = (i: number, dt: number): string => {
+    const now = Date.now();
+    const h = hist.get(i) ?? [];
+    h.push([now, dt]);
+    while (h.length && now - h[0][0] > 4000) h.shift();
+    hist.set(i, h);
+    if (!o("trend") || now - h[0][0] < 2500) return "";
+    const gain = h[0][1] - dt; // positivo: ti avvicini a chi è davanti o ti allontani da chi è dietro
+    return gain > 0.05 ? `<span class="trend up">▲</span>` : gain < -0.05 ? `<span class="trend dn">▼</span>` : `<span class="trend"></span>`;
+  };
   return {
     el,
     update(cars, s) {
@@ -227,7 +239,7 @@ export function buildRelative(it: Item): CarView {
             ${o("lic") ? licChip(d) : ""}
             ${o("last") ? `<span class="t-last">${lapTime(c.last)}</span>` : ""}
             ${o("irDelta") ? `<span class="ird ${irCls(ird.get(c.i))}">${irText(ird.get(c.i))}</span>` : ""}
-            <span class="gap${isMe ? " mine" : ""}">${isMe ? "0.0" : `${dt > 0 ? "-" : "+"}${gapText(dt)}`}</span>
+            ${o("trend") ? (isMe ? `<span class="trend"></span>` : trendOf(c.i, dt)) : ""}<span class="gap${isMe ? " mine" : ""}">${isMe ? "0.0" : `${dt > 0 ? "-" : "+"}${gapText(dt)}`}</span>
           </div>`;
         })
         .join("");

@@ -1382,6 +1382,29 @@ fn settings_watch(app: AppHandle) {
     });
 }
 
+/// Tasto «Cambia profilo» (2/12/2026): Gara (solo cose importanti) ↔ Allenamento (tutto), come i pulsanti della scheda Voce
+pub fn toggle_profile(app: &AppHandle) {
+    let shared = app.state::<Arc<Shared>>().inner().clone();
+    let mut s = shared.engineer.lock().unwrap().clone();
+    let to_race = s.gaps || s.coach || s.beep;
+    s.enabled = true;
+    s.laptime = true;
+    s.fuel = true;
+    s.flags = true;
+    s.race = true;
+    s.strategy = true;
+    s.gaps = !to_race;
+    s.coach = !to_race;
+    s.beep = !to_race;
+    if to_race {
+        s.discover = false;
+    }
+    apply_engineer(app, &shared, s);
+    push_settings(app);
+    let _ = app.emit("engineer-changed", ());
+    say_text(if to_race { "Profilo gara: solo le cose importanti" } else { "Profilo allenamento: ti dico tutto" });
+}
+
 fn apply_engineer(app: &AppHandle, shared: &Arc<Shared>, settings: engineer::Settings) {
     *shared.engineer.lock().unwrap() = settings.clone();
     *coach::PREF.lock().unwrap() = settings.coach_ref.clone();
