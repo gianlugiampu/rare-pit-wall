@@ -165,6 +165,23 @@ export const DEFS: Record<string, Def> = {
       { key: "humidity", label: "Umidità", def: false },
     ],
   },
+  lanciato: {
+    name: "Giro lanciato",
+    desc: "Il tempo previsto del giro in corso, grande, e quanto sei rispetto al tuo migliore pulito e al migliore della sessione. Verde: migliori il tuo; viola: batti tutti.",
+    defOn: false,
+    fields: [
+      { key: "mine", label: "Distacco dal tuo migliore pulito", def: true },
+      { key: "session", label: "Distacco dal migliore della sessione (tutti)", def: true },
+    ],
+    choices: [{ key: "when", label: "Quando si vede", options: [["quali", "Solo in qualifica"], ["sempre", "In tutte le sessioni"]], def: "quali" }],
+  },
+  incidenti: {
+    name: "Incidenti",
+    desc: "Un contatore grande degli incidenti che compare da solo quando sei vicino al limite della squalifica. Giallo quando mancano pochi incidenti, rosso quando ne mancano 2 o meno.",
+    defOn: false,
+    fields: [],
+    choices: [{ key: "show", label: "Compare quando mancano", options: [["3", "3 incidenti o meno"], ["5", "5 incidenti o meno"], ["8", "8 incidenti o meno"], ["sempre", "Sempre (anche senza limite)"]], def: "5" }],
+  },
   sessione: {
     name: "Sessione",
     desc: "Una riga con gli incidenti e la ripartizione di frenata. Si possono aggiungere giri alla fine, temperature, bandiera e ora.",

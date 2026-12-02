@@ -852,11 +852,89 @@ function carView(b: (it: Item) => CarView): (it: Item) => View {
   };
 }
 
+// ——— Giro lanciato (2/12/2026): tempo previsto grande e distacchi ———
+function buildLanciato(it: Item): View {
+  const o = (k: string) => opt(it, "lanciato", k);
+  const el = document.createElement("div");
+  el.className = "panel lanciato";
+  el.innerHTML = `<div class="gl-hd"><span class="d">GIRO LANCIATO</span><span class="gl-ref"></span></div><div class="gl-big">${dash}</div><div class="gl-rows"></div>`;
+  const big = el.querySelector(".gl-big") as HTMLElement;
+  const rows = el.querySelector(".gl-rows") as HTMLElement;
+  const refLbl = el.querySelector(".gl-ref") as HTMLElement;
+  const gap = (x: number) => `${x > 0 ? "+" : x < 0 ? "-" : ""}${Math.abs(x).toFixed(3).replace(".", ",")}`;
+  return {
+    el,
+    update(f, s) {
+      const sl = s ?? lastSlow;
+      const quali = (sl?.session ?? "").includes("Qualify");
+      if (o("when") === "quali" && !quali && !cfg.edit) {
+        el.hidden = true;
+        return;
+      }
+      // previsione: il tuo giro pulito più veloce + il delta su quel giro (come il Delta); prima, il dato di iRacing
+      const clean = f.deltaClean != null && f.cleanLap != null;
+      const ref = clean ? f.cleanLap! : sl?.bestLap ?? null;
+      const d = clean ? f.deltaClean! : f.deltaSession;
+      if (ref == null || d == null || !f.onTrack) {
+        el.hidden = !cfg.edit;
+        big.textContent = dash;
+        return;
+      }
+      el.hidden = false;
+      const pred = ref + d;
+      const sb = sl?.sessionBest ?? null;
+      big.textContent = lapTime(pred, 3);
+      big.className = `gl-big ${sb != null && pred < sb ? "best" : d < 0 ? "pb" : ""}`;
+      refLbl.textContent = clean ? "" : "dato di iRacing";
+      const r: string[] = [];
+      if (o("mine")) r.push(`<div><span class="muted">Tuo migliore</span><b class="${tone(d)}">${gap(d)}</b></div>`);
+      if (o("session") && sb != null) {
+        const g = pred - sb;
+        r.push(`<div><span class="muted">Migliore sessione</span><b class="${g < 0 ? "best" : tone(g)}">${gap(g)}</b></div>`);
+      }
+      const html = r.join("");
+      if (html !== rows.dataset.html) {
+        rows.dataset.html = html;
+        rows.innerHTML = html;
+      }
+    },
+  };
+}
+
+// ——— Incidenti (2/12/2026): compare da solo vicino al limite della squalifica ———
+function buildIncidenti(it: Item): View {
+  const show = String(opt(it, "incidenti", "show"));
+  const el = document.createElement("div");
+  el.className = "panel incidenti";
+  el.innerHTML = `<span class="muted d">INCIDENTI</span><b class="in-n">${dash}</b><span class="in-left muted"></span>`;
+  const n = el.querySelector(".in-n") as HTMLElement;
+  const left = el.querySelector(".in-left") as HTMLElement;
+  el.hidden = true;
+  return {
+    el,
+    update(f, s) {
+      const sl = s ?? lastSlow;
+      if (!sl || !f.connected) {
+        el.hidden = !cfg.edit;
+        return;
+      }
+      const lim = sl.incLimit;
+      const rest = lim ? lim - sl.incidents : null;
+      const visible = cfg.edit || (show === "sempre" ? true : rest != null && rest <= Number(show));
+      el.hidden = !visible;
+      if (!visible) return;
+      n.textContent = lim ? `${sl.incidents} / ${lim}` : `${sl.incidents}x`;
+      n.className = `in-n ${rest != null && rest <= 2 ? "bad" : rest != null && rest <= 5 ? "warn" : ""}`;
+      left.textContent = rest != null ? (rest <= 0 ? "al limite" : `ancora ${rest}`) : "nessun limite";
+    },
+  };
+}
+
 const BUILDERS: Record<string, (it: Item) => View> = {
   delta: buildDelta, sessione: buildSessione, benzina: buildBenzina, pedali: buildPedali,
   relative: carView(buildRelative), classifica: carView(buildClassifica),
   radar: buildRadar, box: buildBox, stratega: buildStratega, bandiere: buildBandiere,
-  frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo,
+  frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti,
   mappa: (it) => {
     const v = buildMappa(it);
     return {
@@ -879,7 +957,7 @@ function demo(t: number): Frame {
     fast: {
       connected: true, onTrack: true, throttle: thr, brake: brk, clutch: 0, steer: Math.sin(t / 900) * 1.2, steerMax: 4,
       gear: ph < 0.55 ? 5 : 3, speedKmh: ph < 0.55 ? 212 : 128, rpm: 7000, lapPct: (t / 90000) % 1, lapCur: (t / 1000) % 105,
-      deltaBest: d, deltaSession: d + 0.4, deltaLast: d - 0.1, carLr: [1, 2, 1, 4, 1, 6][Math.floor(t / 1500) % 6], yaw: 0,
+      deltaBest: d, deltaSession: d + 0.4, deltaLast: d - 0.1, deltaClean: d, cleanLap: 105.39, carLr: [1, 2, 1, 4, 1, 6][Math.floor(t / 1500) % 6], yaw: 0,
     },
     slow: {
       session: "Race", lap: 14, lapsRemain: 6, timeRemain: 640, lastLap: 105.6, bestLap: 105.39, sessionBest: 105.21,

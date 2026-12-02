@@ -278,3 +278,24 @@ body.night .panel { background: rgb(4 2 6 / var(--bg-a)); }
 .mt-grid i { font-style: normal; display: inline-block; }
 .mt-grid i.up { color: var(--lap-invalid); font-size: 9px; }
 .mt-grid i.dn { color: #5ec8ff; font-size: 9px; }
+
+/* Giro lanciato (2/12/2026) */
+.lanciato { width: 260px; }
+.gl-hd { display: flex; justify-content: space-between; align-items: center; height: 22px; padding: 0 8px; background: rgb(150 0 255 / .22); font-size: 11px; }
+.gl-hd .d { color: #fff; letter-spacing: .06em; }
+.gl-ref { font-size: 9px; color: var(--purple-300); }
+.gl-big { text-align: center; font-size: 30px; line-height: 1.15; color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; padding: 2px 0; }
+.gl-big.pb { color: var(--lap-pb); }
+.gl-big.best { color: var(--lap-best); }
+.gl-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; padding: 0 8px 6px; font-size: 11px; }
+.gl-rows div { display: flex; flex-direction: column; align-items: center; }
+.gl-rows b { font-variant-numeric: tabular-nums; color: #fff; }
+.gl-rows b.best { color: var(--lap-best) !important; }
+
+/* Incidenti (2/12/2026) */
+.incidenti { display: flex; flex-direction: column; align-items: center; padding: 6px 14px; width: max-content; min-width: 150px; }
+.incidenti .d { font-size: 10px; letter-spacing: .1em; }
+.incidenti .in-n { font-size: 28px; line-height: 1.1; color: #fff; font-variant-numeric: tabular-nums; }
+.incidenti .in-n.warn { color: var(--lap-slow); }
+.incidenti .in-n.bad { color: var(--lap-invalid); }
+.incidenti .in-left { font-size: 11px; }
