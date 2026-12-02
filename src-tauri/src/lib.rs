@@ -1502,6 +1502,12 @@ fn listen_set_mic(app: AppHandle, mic: String) {
     ascolto::set_mic(mic);
 }
 
+/// Prova dello spotter (2/12/2026): la scheda Voce manda le frasi una alla volta
+#[tauri::command]
+fn say_phrase(shared: tauri::State<Arc<Shared>>, text: String) {
+    *shared.say.lock().unwrap() = Some(text.chars().take(120).collect());
+}
+
 #[tauri::command]
 fn test_voice(shared: tauri::State<Arc<Shared>>) {
     *shared.say.lock().unwrap() = Some("Ciao, sono il tuo ingegnere. 3 giri di benzina. Davanti a 1 e 2, recuperi 3 decimi.".into());
@@ -1628,7 +1634,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shared.clone())
-        .invoke_handler(tauri::generate_handler![get_state, pair, unpair, check_pairing, get_engineer, set_engineer, test_voice, install_voice, set_live_manual, set_live_auto, get_moments, jump_to_moment, export_clips, clip_status, cancel_clips, open_videos, clip_files, send_clip, make_highlight,
+        .invoke_handler(tauri::generate_handler![get_state, pair, unpair, check_pairing, get_engineer, set_engineer, test_voice, say_phrase, install_voice, set_live_manual, set_live_auto, get_moments, jump_to_moment, export_clips, clip_status, cancel_clips, open_videos, clip_files, send_clip, make_highlight,
             overlay::overlay_state, overlay::overlay_save, overlay::overlay_edit, overlay::overlay_set_scale, audio_outputs, overlay::overlay_reset, overlay::overlay_open_settings, overlay::overlay_hello, overlay::overlay_drivers, overlay::overlay_map, overlay::overlay_map_dir, overlay::overlay_coach_ref,
             listen_state, listen_install, listen_set_mic, get_autostart, set_autostart, settings_backup, settings_restore, goal_state, goal_set, train_set, set_commentary, report_error, send_bug,
             controls::controls_state, controls::controls_assign_button, controls::controls_set_key, controls::controls_clear_button, controls::controls_test])

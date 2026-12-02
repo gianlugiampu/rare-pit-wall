@@ -175,6 +175,35 @@ export const DEFS: Record<string, Def> = {
     ],
     choices: [{ key: "when", label: "Quando si vede", options: [["quali", "Solo in qualifica"], ["sempre", "In tutte le sessioni"]], def: "quali" }],
   },
+  bias: {
+    name: "Ripartizione di frenata",
+    desc: "Quando cambi la ripartizione di frenata dal volante, il valore compare grande per un attimo.",
+    defOn: false,
+    fields: [],
+    choices: [{ key: "secs", label: "Resta a schermo", options: [["2", "2 secondi"], ["3", "3 secondi"], ["5", "5 secondi"]], def: "2" }],
+  },
+  deltabar: {
+    name: "Barra del delta",
+    desc: "Una striscia sottile, larga quanto vuoi: verde verso sinistra se guadagni, rossa verso destra se perdi. Per vedere il delta con la coda dell'occhio.",
+    defOn: false,
+    noLook: true,
+    fields: [{ key: "number", label: "Numero del delta al centro", def: false }],
+    choices: [
+      {
+        key: "reference",
+        label: "Confronta con",
+        options: [
+          ["best", "Il tuo migliore pulito della sessione"],
+          ["session", "Il migliore della sessione (tutti)"],
+          ["last", "Il tuo ultimo giro"],
+          ["mate", "Il compagno più veloce (dal sito)"],
+          ["alltime", "Il tuo migliore di sempre (dal sito)"],
+        ],
+        def: "best",
+      },
+      { key: "full", label: "Barra piena a", options: [["0.5", "mezzo secondo"], ["1", "1 secondo"], ["2", "2 secondi"]], def: "1" },
+    ],
+  },
   curva: {
     name: "Prossima curva",
     desc: "La curva che arriva: numero, verso, marcia e velocità del riferimento del Coach, e quanto manca alla frenata. Come la modalità Scoperta, ma da guardare.",

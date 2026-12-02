@@ -63,6 +63,46 @@ function lapsToGo(s: Slow, f: Fast): number | null {
   return null;
 }
 
+// Delta, tempo di riferimento e nota dallo stesso giro (usato dal Delta e dalla barra del delta)
+function computeDelta(r: string, f: Fast, sl: Slow | null): { d: number | null; refT: number | null; note: string } {
+  const hasClean = f.deltaClean != null && f.cleanLap != null;
+  let d: number | null = null;
+  let refT: number | null = null;
+  let note = "";
+  if (r === "best") {
+    // il tuo giro pulito più veloce della sessione (senza uscite né box), come record e sito
+    if (hasClean) {
+      d = f.deltaClean!;
+      refT = f.cleanLap!;
+    } else {
+      d = f.deltaSession;
+      refT = sl?.bestLap ?? null;
+      note = " · ancora nessun giro pulito (dato di iRacing)";
+    }
+  } else if (r === "session") {
+    // il giro più veloce di tutte le auto: il tuo giro pulito più il distacco dal più veloce, distribuito lungo il giro
+    const sb = sl?.sessionBest ?? null;
+    if (hasClean && sb) {
+      d = f.deltaClean! + (f.cleanLap! - sb) * Math.min(1, Math.max(0, f.lapPct));
+      refT = sb;
+    } else {
+      d = f.deltaSession;
+      refT = sl?.bestLap ?? null;
+      note = " · ancora nessun tuo giro pulito: tuo migliore (iRacing)";
+    }
+  } else if (r === "last") {
+    d = f.deltaLast;
+    refT = sl?.lastLap ?? null;
+  } else if (r === "mate") {
+    d = f.deltaMate ?? null;
+    refT = f.mateLap ?? null;
+  } else {
+    d = f.deltaAlltime ?? null;
+    refT = f.alltimeLap ?? null;
+  }
+  return { d, refT, note };
+}
+
 // ——— Delta ———
 function buildDelta(it: Item): View {
   const o = (k: string) => opt(it, "delta", k);
@@ -126,42 +166,7 @@ function buildDelta(it: Item): View {
       const r = (r0 === "mate" && f.deltaMate == null) || (r0 === "alltime" && f.deltaAlltime == null) ? "best" : r0;
       // Delta, tempo di riferimento e stimato vengono sempre dallo stesso giro (problema segnalato da Gianluca
       // l'1/12/2026: il delta di iRacing usava un giro, lo stimato un altro, e i giri con uscite contavano)
-      const sl = s ?? lastSlow;
-      const hasClean = f.deltaClean != null && f.cleanLap != null;
-      let d: number | null = null;
-      let refT: number | null = null;
-      let note = "";
-      if (r === "best") {
-        // il tuo giro pulito più veloce della sessione (senza uscite né box), come record e sito
-        if (hasClean) {
-          d = f.deltaClean!;
-          refT = f.cleanLap!;
-        } else {
-          d = f.deltaSession;
-          refT = sl?.bestLap ?? null;
-          note = " · ancora nessun giro pulito (dato di iRacing)";
-        }
-      } else if (r === "session") {
-        // il giro più veloce di tutte le auto: il tuo giro pulito più il distacco dal più veloce, distribuito lungo il giro
-        const sb = sl?.sessionBest ?? null;
-        if (hasClean && sb) {
-          d = f.deltaClean! + (f.cleanLap! - sb) * Math.min(1, Math.max(0, f.lapPct));
-          refT = sb;
-        } else {
-          d = f.deltaSession;
-          refT = sl?.bestLap ?? null;
-          note = " · ancora nessun tuo giro pulito: tuo migliore (iRacing)";
-        }
-      } else if (r === "last") {
-        d = f.deltaLast;
-        refT = sl?.lastLap ?? null;
-      } else if (r === "mate") {
-        d = f.deltaMate ?? null;
-        refT = f.mateLap ?? null;
-      } else {
-        d = f.deltaAlltime ?? null;
-        refT = f.alltimeLap ?? null;
-      }
+      const { d, refT, note } = computeDelta(r, f, s ?? lastSlow);
       ref.firstChild!.textContent = r === "mate" && f.mateName ? `${f.mateName} ` : r !== r0 ? "Migliore " : `${refName} `;
       const tt = `DELTA · ${TITLE[r] ?? TITLE.best}${note}${r === "mate" && f.mateName ? ` (${f.mateName})` : ""}${r !== r0 ? ` · ${r0 === "mate" ? "nessun tempo del compagno" : "nessun tuo tempo sul sito"}` : ""}`;
       if (title.textContent !== tt) title.textContent = tt;
@@ -901,6 +906,53 @@ function buildLanciato(it: Item): View {
   };
 }
 
+// ——— Ripartizione di frenata grande quando cambia (2/12/2026) ———
+function buildBias(it: Item): View {
+  const secs = Number(opt(it, "bias", "secs")) || 2;
+  const el = document.createElement("div");
+  el.className = "panel biasbig";
+  el.innerHTML = `<span class="muted d">RIPARTIZIONE</span><b>${dash}</b>`;
+  const b = el.querySelector("b") as HTMLElement;
+  el.hidden = true;
+  let prev: number | null = null;
+  let until = 0;
+  return {
+    el,
+    update(_f, s) {
+      const v = s?.brakeBias ?? null;
+      if (v != null && prev != null && Math.abs(v - prev) > 0.04) until = Date.now() + secs * 1000;
+      if (v != null) prev = v;
+      const on = cfg.edit || Date.now() < until;
+      el.hidden = !on;
+      if (on) b.textContent = prev != null ? `${prev.toFixed(1).replace(".", ",")}%` : "54,5%";
+    },
+  };
+}
+
+// ——— Barra del delta sottile (2/12/2026): verde a sinistra se guadagni, rossa a destra se perdi ———
+function buildDeltaBar(it: Item): View {
+  const o = (k: string) => opt(it, "deltabar", k);
+  const el = document.createElement("div");
+  el.className = "dbar";
+  el.innerHTML = `<i></i><em></em>${o("number") ? `<span class="dbar-n">${dash}</span>` : ""}`;
+  const fill = el.querySelector("i") as HTMLElement;
+  const num = el.querySelector(".dbar-n") as HTMLElement | null;
+  const full = Number(o("full")) || 1;
+  return {
+    el,
+    update(f, s) {
+      const r0 = String(o("reference"));
+      const r = (r0 === "mate" && f.deltaMate == null) || (r0 === "alltime" && f.deltaAlltime == null) ? "best" : r0;
+      const { d } = computeDelta(r, f, s ?? lastSlow);
+      const w = d == null ? 0 : Math.min(Math.abs(d) / full, 1) * 50;
+      fill.style.width = `${w}%`;
+      fill.style.left = d != null && d < 0 ? `${50 - w}%` : "50%";
+      fill.style.background = d != null && d < 0 ? "var(--lap-pb)" : "var(--lap-invalid)";
+      if (num) num.textContent = d == null ? dash : `${d > 0 ? "+" : d < 0 ? "-" : ""}${Math.abs(d).toFixed(2)}`;
+    },
+  };
+}
+
 // ——— Prossima curva (2/12/2026): la modalità Scoperta da guardare ———
 const GEARS = ["R", "N", "prima", "seconda", "terza", "quarta", "quinta", "sesta", "settima", "ottava"];
 function buildCurva(it: Item): View {
@@ -970,7 +1022,7 @@ const BUILDERS: Record<string, (it: Item) => View> = {
   delta: buildDelta, sessione: buildSessione, benzina: buildBenzina, pedali: buildPedali,
   relative: carView(buildRelative), classifica: carView(buildClassifica),
   radar: buildRadar, box: buildBox, stratega: buildStratega, bandiere: buildBandiere,
-  frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva,
+  frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar,
   mappa: (it) => {
     const v = buildMappa(it);
     return {

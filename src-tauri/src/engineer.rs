@@ -158,6 +158,8 @@ const CAUTION: u32 = 0x4000 | 0x8000;
 const BLACK: u32 = 0x10000;
 const FURLED: u32 = 0x80000;
 const REPAIR: u32 = 0x100000;
+const GREEN: u32 = 0x4;
+const ONE_LAP_TO_GREEN: u32 = 0x200;
 
 /// Uscita della voce: Serena (Piper) se scaricata e scelta, altrimenti la voce di Windows
 struct Output {
@@ -978,6 +980,19 @@ impl Engineer {
                         self.push(text.into(), important);
                     }
                 }
+            }
+        }
+        // ——— Safety car e ripartenza (2/12/2026): con la voce di iRacing spenta lo dice Serena ———
+        if s.flags && t.on_track && race {
+            let new = t.flags & !self.prev_flags;
+            if new & CAUTION != 0 && self.prev_flags & CAUTION == 0 {
+                self.push("Safety car in pista".into(), true);
+            }
+            if new & ONE_LAP_TO_GREEN != 0 {
+                self.push("Ultimo giro di safety car, ripartenza al prossimo giro".into(), true);
+            }
+            if new & GREEN != 0 && self.prev_flags & CAUTION != 0 && t.flags & CAUTION == 0 {
+                self.push_urgent("Bandiera verde, si riparte".into());
             }
         }
         self.prev_flags = t.flags;

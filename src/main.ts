@@ -259,6 +259,27 @@ window.addEventListener("DOMContentLoaded", async () => {
   $<HTMLSelectElement>("ap-tyres").value = eng.settings.autoPitTyres || "iracing";
   $<HTMLSelectElement>("ap-margin").value = String(eng.settings.autoPitMargin ?? 1);
   $("ap").addEventListener("change", saveEng);
+  // prova dello spotter: le frasi una dopo l'altra
+  $("e-spot-test").addEventListener("click", async () => {
+    const lines: [string, number][] = [["Macchina a sinistra", 1700], ["Libero", 1300], ["Macchina a destra", 1700], ["Sei in mezzo", 1500], ["Due a sinistra", 1500], ["Libero", 0]];
+    for (const [text, wait] of lines) {
+      await invoke("say_phrase", { text });
+      if (wait) await new Promise((r) => setTimeout(r, wait));
+    }
+  });
+  // profili veloci (2/12/2026): Gara = solo cose importanti; Allenamento = tutto
+  const profile = (race: boolean) => {
+    const on: Record<string, boolean> = race
+      ? { enabled: true, laptime: true, fuel: true, gaps: false, flags: true, race: true, strategy: true, coach: false, beep: false, discover: false }
+      : { enabled: true, laptime: true, fuel: true, gaps: true, flags: true, race: true, strategy: true, coach: true, beep: true };
+    for (const [k, v] of Object.entries(on)) {
+      const el = document.getElementById(`e-${k}`) as HTMLInputElement | null;
+      if (el) el.checked = v;
+    }
+    saveEng();
+  };
+  $("e-prof-race").addEventListener("click", () => profile(true));
+  $("e-prof-train").addEventListener("click", () => profile(false));
   $("e-test").addEventListener("click", async () => {
     await saveEng();
     await invoke("test_voice");
