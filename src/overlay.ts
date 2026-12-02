@@ -604,6 +604,15 @@ const SKY_ICON = [
   `<svg viewBox="0 0 24 24"><path d="M6 19h12a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.7A3.6 3.6 0 0 0 6 19z" fill="#fff"/></svg>`,
   `<svg viewBox="0 0 24 24"><path d="M6 18h12a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.7A3.6 3.6 0 0 0 6 18z" fill="#aaa"/></svg>`,
 ];
+// icone minime del Meteo in colonna
+const MI = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const MICON: Record<string, string> = {
+  Pista: MI(`<path d="M8 3 5 21M16 3l3 18M12 5v2M12 11v2M12 17v2"/>`),
+  Aria: MI(`<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/>`),
+  "Umidità": MI(`<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>`),
+  "Stato pista": MI(`<path d="M4 18h16M7 14c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1"/>`),
+  "Uso pista": MI(`<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>`),
+};
 const USAGE: Record<string, string> = {
   clean: "Pulita", "low usage": "Poco gommata", "moderately low usage": "Poco gommata", "moderate usage": "Gommata",
   "moderately high usage": "Molto gommata", "high usage": "Molto gommata", "carry over": "Come prima", "marbles cleanup": "Pulita dai detriti",
@@ -629,8 +638,11 @@ function buildMeteo(it: Item): View {
     update(f, s) {
       const sl = s ?? lastSlow;
       if (!sl) return;
+      // in colonna (2/12/2026): niente scritte, solo un'icona piccola e il valore
       const cell = (k: string, v: string, unit = "", cls = "", icon = "") =>
-        `<div class="mc"><span class="ml">${k}</span><span class="mv">${icon}<b class="${cls}">${v}</b>${unit ? `<small>${unit}</small>` : ""}</span></div>`;
+        vert
+          ? `<div class="mc" title="${k}">${icon || (MICON[k] ? `<i class="mi">${MICON[k]}</i>` : "")}<b class="${cls}">${v}</b>${unit ? `<small>${unit}</small>` : ""}</div>`
+          : `<div class="mc"><span class="ml">${k}</span><span class="mv">${icon}<b class="${cls}">${v}</b>${unit ? `<small>${unit}</small>` : ""}</span></div>`;
       const cells: string[] = [];
       if (o("wind") && sl.windVel != null) {
         // bussola: da dove soffia rispetto al muso della tua auto (in alto = vento contro)
@@ -644,7 +656,9 @@ function buildMeteo(it: Item): View {
       if (o("sky")) {
         const p = sl.precip ?? 0;
         const sky = SKIES[sl.skies ?? -1] ?? dash;
-        cells.push(cell("Meteo", p > 0.005 ? `Pioggia ${Math.round(p * 100)}%` : sky, "", p > 0.005 ? "rain" : "", SKY_ICON[sl.skies ?? -1] ?? ""));
+        // in colonna basta l'icona del cielo (e la pioggia in %)
+        const skyTxt = p > 0.005 ? (vert ? `${Math.round(p * 100)}%` : `Pioggia ${Math.round(p * 100)}%`) : vert ? "" : sky;
+        cells.push(cell("Meteo", skyTxt, "", p > 0.005 ? "rain" : "", SKY_ICON[sl.skies ?? -1] ?? ""));
       }
       if (o("wet")) {
         const w = sl.wetness ?? 0;

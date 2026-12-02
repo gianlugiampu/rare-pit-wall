@@ -345,9 +345,14 @@ body.night .panel { background: rgb(4 2 6 / var(--bg-a)); }
 .meteo2.oriz { display: flex; align-items: stretch; width: max-content; padding: 4px 6px; }
 .meteo2.oriz .mc { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 12px; border-left: 1px solid rgb(255 255 255 / .1); }
 .meteo2.oriz .mc:first-child { border-left: 0; }
-.meteo2.vert { display: flex; flex-direction: column; width: 210px; padding: 4px 8px; }
-.meteo2.vert .mc { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; border-top: 1px solid rgb(255 255 255 / .06); }
-.meteo2.vert .mc:first-child { border-top: 0; }
+.meteo2.vert { display: flex; flex-direction: column; width: max-content; min-width: 110px; padding: 4px 8px; gap: 1px; }
+.meteo2.vert .mc { display: flex; align-items: center; gap: 6px; padding: 2px 0; white-space: nowrap; }
+.meteo2.vert .mc > b { font-size: 13px; color: #fff; font-variant-numeric: tabular-nums; }
+.meteo2.vert .mc > b.rain { color: #5ec8ff; }
+.meteo2.vert .mc > small { font-size: 9px; color: var(--ink-400); }
+.meteo2.vert .mi, .meteo2.vert .mc > svg, .meteo2.vert .mc > .cmp { width: 18px; height: 18px; display: inline-grid; place-items: center; flex: none; }
+.meteo2.vert .mi svg { width: 16px; height: 16px; opacity: .75; }
+.meteo2.vert .mc > svg { width: 18px; height: 18px; }
 .meteo2 .ml { font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-400); }
 .meteo2 .mv { display: flex; align-items: baseline; gap: 3px; white-space: nowrap; }
 .meteo2 .mv b { font-size: 15px; color: #fff; font-variant-numeric: tabular-nums; text-transform: uppercase; }
