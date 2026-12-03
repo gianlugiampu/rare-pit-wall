@@ -144,6 +144,8 @@ pub struct Preset {
     pub layouts: BTreeMap<String, BTreeMap<String, [i32; 2]>>,
     /// foto di sfondo scelta dal pilota (nome del file nella cartella dei preset), vuoto = foto Rare della categoria
     pub bg: String,
+    /// idea 43 (3/12/2026): impostazioni di Serena di questo preset (frasi accese, profilo…); vuote = non cambiano
+    pub engineer: Option<serde_json::Value>,
 }
 
 impl Default for Settings {
@@ -202,7 +204,7 @@ pub fn car_category(category: &str, car: &str) -> &'static str {
 fn ensure_presets(s: &mut Settings) {
     if s.presets.is_empty() {
         for (name, cat) in [("GT3", "gt"), ("Formula", "formula")] {
-            s.presets.push(Preset { name: name.into(), cat: cat.into(), fav: true, items: s.items.clone(), layouts: s.layouts.clone(), bg: String::new() });
+            s.presets.push(Preset { name: name.into(), cat: cat.into(), fav: true, items: s.items.clone(), layouts: s.layouts.clone(), bg: String::new(), engineer: None });
         }
         s.active_preset = "GT3".into();
     }
@@ -211,11 +213,13 @@ fn ensure_presets(s: &mut Settings) {
 /// Usa un preset: overlay accesi, grandezze e posizioni; sposta subito le finestre aperte
 fn load_preset(app: &AppHandle, name: &str) {
     let key = monitor_key(app);
+    let serena: Option<serde_json::Value>;
     let s = {
         let mut st = STATE.lock().unwrap();
         ensure_presets(&mut st.settings);
         let Some(p) = st.settings.presets.iter().find(|p| p.name == name).cloned() else { return };
         st.settings.items = p.items.clone();
+        serena = p.engineer.clone();
         if let Some(l) = p.layouts.get(&key) {
             st.settings.layouts.insert(key.clone(), l.clone());
         }
@@ -230,12 +234,17 @@ fn load_preset(app: &AppHandle, name: &str) {
             let _ = w.set_position(PhysicalPosition::new(x, y));
         }
     }
+    // Serena del preset (idea 43)
+    if let Some(v) = serena {
+        crate::set_engineer_value(app, &v);
+    }
     let _ = app.emit("presets-changed", ());
 }
 
 /// Salva nel preset in uso quello che c'è adesso (overlay accesi, grandezze, posizioni)
 fn store_active_preset(app: &AppHandle) {
     let key = monitor_key(app);
+    let serena = crate::engineer_value(app);
     let s = {
         let mut st = STATE.lock().unwrap();
         ensure_presets(&mut st.settings);
@@ -244,6 +253,7 @@ fn store_active_preset(app: &AppHandle) {
         let active = st.settings.active_preset.clone();
         if let Some(p) = st.settings.presets.iter_mut().find(|p| p.name == active) {
             p.items = items;
+            p.engineer = Some(serena);
             if let Some(l) = layout {
                 p.layouts.insert(key.clone(), l);
             }
@@ -658,7 +668,7 @@ pub fn preset_new(app: AppHandle, name: String, cat: String) -> Result<(), Strin
         let has_fav = st.settings.presets.iter().any(|p| p.cat == cat && p.fav);
         let items = st.settings.items.clone();
         let layouts = st.settings.layouts.clone();
-        st.settings.presets.push(Preset { name: name.clone(), cat: cat.into(), fav: !has_fav, items, layouts, bg: String::new() });
+        st.settings.presets.push(Preset { name: name.clone(), cat: cat.into(), fav: !has_fav, items, layouts, bg: String::new(), engineer: None });
         st.settings.active_preset = name;
         st.settings.clone()
     };

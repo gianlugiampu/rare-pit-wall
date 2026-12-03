@@ -87,6 +87,18 @@ const BEEPS = [["beepPractice", "e-beep-practice"], ["beepQuali", "e-beep-quali"
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
+// idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
+const NOVITA: Record<string, string[]> = {
+  "0.51.0": [
+    "«Sposta» rifatto: preset con nome per GT e Formula (il preferito ★ si usa da solo in iRacing), foto del cruscotto dietro gli overlay quando iRacing è chiuso, specchietto virtuale da non coprire.",
+    "Gli overlay si agganciano ai bordi, al centro e agli altri overlay, e non escono mai dallo schermo. Si muove solo quello che clicchi.",
+    "Overlay nuovi: «Cartello del box» dopo il traguardo e, per ogni overlay, la casella «Nascondi in curva».",
+    "Serena: «Ultimi 3 giri» con quanto recuperare, il tuo nome sui record e a fine gara, la durata della sosta, e il «riassunto» a richiesta (anche da un tasto del volante).",
+    "Nella scheda In pista c'è la tua ultima sessione: giri, puliti, migliore, costanza e il consiglio del Coach.",
+    "I preset ricordano anche le impostazioni di Serena.",
+  ],
+};
+
 const SESSION: Record<string, string> = {
   Race: "Gara", Practice: "Prove", "Open Qualify": "Qualifica", "Lone Qualify": "Qualifica", Qualify: "Qualifica", "Offline Testing": "Test", Warmup: "Warmup",
 };
@@ -172,6 +184,48 @@ window.addEventListener("DOMContentLoaded", async () => {
   // menu dell'icona vicino all'orologio («Overlay in gioco…») → si apre la scheda giusta
   listen<string>("show-tab", (e) => showTab(e.payload));
   const st = await invoke<AppState>("get_state");
+  // idea 46: novità della versione, una volta sola
+  {
+    let seen = "";
+    try {
+      seen = localStorage.getItem("seenVersion") ?? "";
+    } catch {
+      /* niente */
+    }
+    const notes = NOVITA[st.version];
+    if (notes && seen !== st.version) {
+      $("news-v").textContent = `Rare Pit Wall ${st.version}`;
+      $("news-list").innerHTML = notes.map((n) => `<li>${n}</li>`).join("");
+      $("news").hidden = false;
+    }
+    $("news-ok").addEventListener("click", () => {
+      $("news").hidden = true;
+      try {
+        localStorage.setItem("seenVersion", st.version);
+      } catch {
+        /* niente */
+      }
+    });
+  }
+  // idea 41: ultima sessione
+  type LastSession = { at: number; track: string; car: string; session: string; laps: number; clean: number; best: number | null; sd: number | null; coach: string | null };
+  const lapT = (x: number) => `${Math.floor(x / 60)}:${(x % 60).toFixed(3).padStart(6, "0")}`;
+  const showLast = async () => {
+    const l = await invoke<LastSession | null>("last_session").catch(() => null);
+    $("ls-box").hidden = !l;
+    if (!l) return;
+    const when = new Date(l.at * 1000).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" });
+    $("ls-head").textContent = `${when} · ${l.track} · ${l.car}${l.session ? ` · ${SESSION[l.session] ?? l.session}` : ""}`;
+    $("ls-kv").innerHTML = [
+      ["Giri", String(l.laps)],
+      ["Puliti", String(l.clean)],
+      ["Migliore", l.best ? lapT(l.best) : "–"],
+      ["Costanza", l.sd != null ? `± ${l.sd.toFixed(2).replace(".", ",")} s` : "–"],
+    ].map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join("");
+    $("ls-coach").textContent = l.coach ? `Coach: ${l.coach}` : "";
+  };
+  showLast();
+  listen("last-session", showLast).catch(() => {});
   $("ver").textContent = `v${st.version}`;
   // Cruscotto sul telefono: QR code dell'indirizzo sulla rete di casa (SVG generato dal programma)
   if (st.dashUrl && st.dashQr) {

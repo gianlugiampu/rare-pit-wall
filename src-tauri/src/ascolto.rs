@@ -373,7 +373,15 @@ fn worker() -> Option<Sender<Cmd>> {
                                 }
                             }
                             None => {
-                                *LAST.lock().unwrap() = if text.is_empty() { "Non ho sentito niente".into() } else { format!("«{text}»: non ho capito") };
+                                // idea 45: cosa ha detto davvero, per aggiungere la frase ai comandi
+                                let free = engine.as_ref().map(|e| e.recognize_free(&audio)).unwrap_or_default();
+                                let heard = if free.is_empty() { text.clone() } else { free };
+                                *LAST.lock().unwrap() = if heard.is_empty() { "Non ho sentito niente".into() } else { format!("«{heard}»: non ho capito") };
+                                if !heard.is_empty() {
+                                    if let Some(app) = crate::APP.get() {
+                                        crate::log_unheard(app, &heard);
+                                    }
+                                }
                                 crate::say_text("Non ho capito");
                             }
                         }
@@ -447,6 +455,7 @@ pub fn resample(x: &[f32], rate: u32) -> Vec<i16> {
 
 type ModelNew = unsafe extern "C" fn(*const c_char) -> *mut c_void;
 type RecNewGrm = unsafe extern "C" fn(*mut c_void, c_float, *const c_char) -> *mut c_void;
+type RecNew = unsafe extern "C" fn(*mut c_void, c_float) -> *mut c_void;
 type Accept = unsafe extern "C" fn(*mut c_void, *const c_short, c_int) -> c_int;
 type Final = unsafe extern "C" fn(*mut c_void) -> *const c_char;
 type RecFree = unsafe extern "C" fn(*mut c_void);
@@ -456,6 +465,7 @@ pub struct Engine {
     _lib: libloading::Library,
     model: *mut c_void,
     rec_new: RecNewGrm,
+    rec_free_text: RecNew,
     accept: Accept,
     fin: Final,
     free: RecFree,
@@ -478,6 +488,7 @@ impl Engine {
             log(-1);
             let model_new: libloading::Symbol<ModelNew> = lib.get(b"vosk_model_new\0").map_err(|e| e.to_string())?;
             let rec_new = *lib.get::<RecNewGrm>(b"vosk_recognizer_new_grm\0").map_err(|e| e.to_string())?;
+            let rec_free_text = *lib.get::<RecNew>(b"vosk_recognizer_new\0").map_err(|e| e.to_string())?;
             let accept = *lib.get::<Accept>(b"vosk_recognizer_accept_waveform_s\0").map_err(|e| e.to_string())?;
             let fin = *lib.get::<Final>(b"vosk_recognizer_final_result\0").map_err(|e| e.to_string())?;
             let free = *lib.get::<RecFree>(b"vosk_recognizer_free\0").map_err(|e| e.to_string())?;
@@ -489,11 +500,27 @@ impl Engine {
             let mut words: Vec<&str> = FRASI.iter().map(|(f, _)| *f).collect();
             words.push("[unk]");
             let grammar = CString::new(serde_json::to_string(&words).unwrap_or_default()).unwrap_or_default();
-            Ok(Engine { _lib: lib, model, rec_new, accept, fin, free, grammar })
+            Ok(Engine { _lib: lib, model, rec_new, rec_free_text, accept, fin, free, grammar })
         }
     }
 
     /// Testo riconosciuto (una delle frasi, o vuoto)
+    /// Idea 45: lettura libera (senza l'elenco delle frasi), per sapere cosa ha detto il pilota quando non capisce
+    pub fn recognize_free(&self, audio: &[i16]) -> String {
+        unsafe {
+            let rec = (self.rec_free_text)(self.model, RATE as c_float);
+            if rec.is_null() {
+                return String::new();
+            }
+            for c in audio.chunks(4000) {
+                (self.accept)(rec, c.as_ptr(), c.len() as c_int);
+            }
+            let out = CStr::from_ptr((self.fin)(rec)).to_string_lossy().to_string();
+            (self.free)(rec);
+            serde_json::from_str::<serde_json::Value>(&out).ok().and_then(|v| v["text"].as_str().map(|s| s.trim().to_string())).unwrap_or_default()
+        }
+    }
+
     pub fn recognize(&self, audio: &[i16]) -> String {
         unsafe {
             let rec = (self.rec_new)(self.model, RATE as c_float, self.grammar.as_ptr());

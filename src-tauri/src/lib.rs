@@ -391,6 +391,46 @@ fn fetch_reference(app: &AppHandle, key: String) {
 }
 
 /// Messaggio nel registro di diagnosi del sito (se il PC è abbinato): così si vede cosa succede senza screenshot
+/// Idea 41: ultima sessione salvata sul PC (si vede nella scheda In pista)
+fn last_session_path(app: &AppHandle) -> Option<std::path::PathBuf> {
+    app.path().app_config_dir().ok().map(|d| d.join("ultima-sessione.json"))
+}
+fn save_last_session(app: &AppHandle, v: &serde_json::Value) {
+    if let Some(p) = last_session_path(app) {
+        let _ = std::fs::write(p, v.to_string());
+    }
+    let _ = app.emit("last-session", ());
+}
+#[tauri::command]
+fn last_session(app: AppHandle) -> Option<serde_json::Value> {
+    std::fs::read_to_string(last_session_path(&app)?).ok().and_then(|s| serde_json::from_str(&s).ok())
+}
+/// ora attuale in secondi (per «Ultima sessione», la data la scrive la finestra)
+fn chrono_now() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
+/// Idea 45: frase detta al microfono che i comandi non conoscono → registro del sito, per aggiungere quelle vere
+pub fn log_unheard(app: &AppHandle, text: &str) {
+    site_log(load_config(app).token, format!("comando a voce non capito: «{text}»"));
+}
+
+/// Idea 43 (3/12/2026): impostazioni di Serena salvate nei preset degli overlay
+pub fn engineer_value(app: &AppHandle) -> serde_json::Value {
+    serde_json::to_value(load_config(app).engineer).unwrap_or_default()
+}
+pub fn set_engineer_value(app: &AppHandle, v: &serde_json::Value) {
+    let Ok(mut s) = serde_json::from_value::<engineer::Settings>(v.clone()) else { return };
+    // voce e uscita audio restano quelle del PC
+    let cur = load_config(app).engineer;
+    s.voice = cur.voice;
+    s.out_device = cur.out_device;
+    let shared = app.state::<Arc<Shared>>().inner().clone();
+    apply_engineer(app, &shared, s);
+    push_settings(app);
+    let _ = app.emit("engineer-changed", ());
+}
+
 fn site_log(token: Option<String>, message: String) {
     let Some(token) = token else { return };
     tauri::async_runtime::spawn(async move {
@@ -1019,9 +1059,22 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     }
                     was_pit_road = tele.on_pit_road;
                     // F27 · riepilogo a voce quando esci dalla pista (garage o fine sessione)
-                    if was_on_track && !tele.on_track && settings.enabled {
-                        if let Some(text) = allenamento::summary() {
-                            say_text(&text);
+                    if was_on_track && !tele.on_track {
+                        // idea 41 (3/12/2026): la sessione appena finita resta nella scheda In pista
+                        if let Some((laps, clean, best, sd)) = allenamento::snapshot() {
+                            let v = serde_json::json!({
+                                "at": chrono_now(), "track": st.track, "car": st.car, "session": st.session,
+                                "laps": laps, "clean": clean, "best": best, "sd": sd,
+                                "coach": coach::LAST.lock().unwrap().clone(),
+                            });
+                            save_last_session(&app, &v);
+                        }
+                        if settings.enabled {
+                            if let Some(text) = allenamento::summary() {
+                                say_text(&text);
+                            }
+                        } else {
+                            let _ = allenamento::summary();
                         }
                     }
                     was_on_track = tele.on_track;
@@ -1667,7 +1720,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shared.clone())
-        .invoke_handler(tauri::generate_handler![get_state, pair, unpair, check_pairing, get_engineer, set_engineer, test_voice, say_phrase, install_voice, set_live_manual, set_live_auto, get_moments, jump_to_moment, export_clips, clip_status, cancel_clips, open_videos, clip_files, send_clip, make_highlight,
+        .invoke_handler(tauri::generate_handler![get_state, pair, unpair, check_pairing, get_engineer, set_engineer, test_voice, say_phrase, last_session, install_voice, set_live_manual, set_live_auto, get_moments, jump_to_moment, export_clips, clip_status, cancel_clips, open_videos, clip_files, send_clip, make_highlight,
             overlay::overlay_state, overlay::overlay_save, overlay::overlay_edit, overlay::overlay_set_scale, overlay::presets_get, overlay::preset_use, overlay::preset_new, overlay::preset_rename, overlay::preset_fav, overlay::preset_delete, overlay::preset_save, overlay::preset_set_bg, overlay::preset_bg, overlay::sposta_close, overlay::overlay_snap, overlay::overlay_select, audio_outputs, overlay::overlay_reset, overlay::overlay_open_settings, overlay::overlay_hello, overlay::overlay_drivers, overlay::overlay_map, overlay::overlay_map_dir, overlay::overlay_coach_ref,
             listen_state, listen_install, listen_set_mic, get_autostart, set_autostart, settings_backup, settings_restore, goal_state, goal_set, train_set, set_commentary, report_error, send_bug,
             controls::controls_state, controls::controls_assign_button, controls::controls_set_key, controls::controls_clear_button, controls::controls_test])

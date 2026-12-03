@@ -54,6 +54,13 @@
         <!-- IN PISTA -->
         <section class="pane sel" id="pane-pista">
           <h2 class="d">In pista</h2>
+          <!-- idea 41 (3/12/2026): la sessione appena finita -->
+          <div class="box" id="ls-box" hidden>
+            <p class="k">Ultima sessione</p>
+            <p id="ls-head" class="small"></p>
+            <div class="kv" id="ls-kv"></div>
+            <p id="ls-coach" class="small"></p>
+          </div>
           <div id="waiting">
             <p class="small">Apri iRacing ed entra in una sessione: il resto parte da solo.</p>
           </div>
@@ -371,6 +378,15 @@
           </div>
         </section>
       </main>
+    </div>
+    <!-- idea 46 (3/12/2026): dopo un aggiornamento, cosa c'è di nuovo -->
+    <div id="news" class="modal" hidden>
+      <div class="box">
+        <p class="k">Cosa c'è di nuovo</p>
+        <h3 id="news-v"></h3>
+        <ul id="news-list"></ul>
+        <div class="btns"><button type="button" id="news-ok">Ho capito</button></div>
+      </div>
     </div>
   </body>
 </html>

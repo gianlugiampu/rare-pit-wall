@@ -86,6 +86,24 @@ pub fn new_session() {
 }
 
 /// F27 · riepilogo a voce quando esci dalla pista (dopo almeno 3 giri dall'ultimo riepilogo)
+/// Numeri della sessione per la scheda «Ultima sessione» (idea 41): giri, puliti, migliore, costanza
+pub fn snapshot() -> Option<(u32, usize, Option<f32>, Option<f32>)> {
+    with(|s| {
+        if s.laps_all < 3 {
+            return None;
+        }
+        let best = s.laps_clean.iter().cloned().reduce(f32::min);
+        let sd = best.and_then(|b| {
+            let good: Vec<f32> = s.laps_clean.iter().cloned().filter(|x| *x <= b * 1.03).collect();
+            (good.len() >= 3).then(|| {
+                let m = good.iter().sum::<f32>() / good.len() as f32;
+                (good.iter().map(|x| (x - m).powi(2)).sum::<f32>() / (good.len() - 1) as f32).sqrt()
+            })
+        });
+        Some((s.laps_all, s.laps_clean.len(), best, sd))
+    })
+}
+
 pub fn summary() -> Option<String> {
     with(|s| {
         if s.laps_all < 3 {

@@ -140,3 +140,10 @@ body:has(#main:not([hidden])) { display: flex; flex-direction: column; overflow:
 .bd-list li.rec span { color: var(--p300); }
 .ov-obs .row { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: 13px; }
 .ov-obs .row input { accent-color: var(--main); width: 16px; height: 16px; margin: 0; flex: none; }
+
+/* Cosa c'è di nuovo (idea 46, 3/12/2026) */
+.modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgb(0 0 0 / .6); }
+.modal .box { width: min(560px, 92vw); max-height: 86vh; overflow: auto; }
+.modal h3 { margin: 4px 0 8px; }
+.modal ul { padding-left: 18px; line-height: 1.6; }
+.modal li { margin: 3px 0; }
