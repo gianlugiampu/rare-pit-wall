@@ -89,6 +89,10 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.52.0": [
+    "In «Sposta», tasto destro su un overlay: compare un popup con le sue impostazioni (acceso, sfondo, grandezza, cosa mostrare, nascondi in curva), accanto all'overlay e sempre in primo piano.",
+    "Corretto: «Chiudi» in «Sposta» non blocca più il programma, il radar si aggancia come gli altri overlay e i settori del Delta senza sfondo si leggono anche sul cielo.",
+  ],
   "0.51.0": [
     "«Sposta» rifatto: preset con nome per GT e Formula (il preferito ★ si usa da solo in iRacing), foto del cruscotto dietro gli overlay quando iRacing è chiuso, specchietto virtuale da non coprire.",
     "Gli overlay si agganciano ai bordi, al centro e agli altri overlay, e non escono mai dallo schermo. Si muove solo quello che clicchi.",
