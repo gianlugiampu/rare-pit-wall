@@ -1313,6 +1313,13 @@ function build() {
     });
     view.el.append(pick);
   }
+  // tasto destro: le impostazioni di questo overlay (3/12/2026)
+  if (cfg.edit && IN_APP) {
+    view.el.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      invoke("overlay_context", { id, win: snapId() });
+    });
+  }
   if (cfg.edit && (sel === id || !IN_APP)) {
     hookSnap();
     const drag = document.createElement("div");

@@ -26,3 +26,4 @@ button.main { background: #9600ff; border-color: #9600ff; font-weight: 700; }
 #form input { width: 240px; }
 #msg { position: fixed; bottom: 120px; left: 50%; transform: translateX(-50%); color: #ff4d6a; font-weight: 700; text-shadow: 0 0 4px #000; }
 #hint { position: fixed; top: 14%; left: 50%; transform: translateX(-50%); background: rgb(12 0 21 / .8); padding: 4px 12px; border-radius: 6px; color: #e6c7ff; pointer-events: none; }
+

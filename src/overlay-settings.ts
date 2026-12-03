@@ -289,6 +289,13 @@ function renderDetail() {
 export async function initOverlaySettings() {
   if (IN_APP) {
     st = await invoke<State>("overlay_state");
+    // tasto destro su un overlay in iRacing: la scheda mostra quell'overlay (3/12/2026)
+    await listen<string>("ov-pick", (e) => {
+      if (!DEFS[e.payload]) return;
+      sel = e.payload;
+      renderList();
+      renderDetail();
+    });
     // la modalità «sposta» si può cambiare anche con il tasto rapido o dal menu dell'icona
     await listen<Config>("ov-config", (e) => {
       st.edit = e.payload.edit;

@@ -593,6 +593,9 @@ pub fn set_edit(app: &AppHandle, on: bool) {
         if let Some(w) = bg {
             let _ = w.destroy();
         }
+        if let Some(w) = app.get_webview_window(POPUP_LABEL) {
+            let _ = w.destroy();
+        }
         let _ = app.emit_filter("snap-guides", serde_json::json!([]), is_overlay_target);
     }
 }
@@ -798,6 +801,73 @@ pub async fn overlay_select(app: AppHandle, id: String) {
     };
     let edit = STATE.lock().unwrap().edit;
     let _ = app.emit_filter("ov-config", config_payload(&s, edit), is_overlay_target);
+}
+
+/// Tasto destro su un overlay in «Sposta» (richiesta di Gianluca del 3/12/2026): un popup con le impostazioni di
+/// quell'overlay, sempre in primo piano accanto all'overlay (con la foto di riferimento e in iRacing)
+const POPUP_LABEL: &str = "ov-pannello";
+#[tauri::command]
+pub async fn overlay_context(app: AppHandle, id: String, win: String) {
+    STATE.lock().unwrap().sel = id.clone();
+    if let Some(old) = app.get_webview_window(POPUP_LABEL) {
+        let _ = old.destroy();
+    }
+    // posizione: a destra dell'overlay se c'è spazio, altrimenti a sinistra
+    let ov = app.get_webview_window(&label(&win));
+    let rect = ov.as_ref().and_then(|w| Some((w.outer_position().ok()?, w.outer_size().ok()?)));
+    let mon = ov.as_ref().and_then(|w| w.current_monitor().ok().flatten()).or_else(|| app.primary_monitor().ok().flatten());
+    let f = mon.as_ref().map(|m| m.scale_factor()).unwrap_or(1.0);
+    let (mx, my, mw, mh) = mon.as_ref().map(|m| (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32)).unwrap_or((0, 0, 1920, 1080));
+    let pw = (290.0 * f) as i32;
+    let ph = (420.0 * f) as i32;
+    let (x, y) = match rect {
+        Some((p, s)) => {
+            let right = p.x + s.width as i32 + (10.0 * f) as i32;
+            let x = if right + pw <= mx + mw { right } else { (p.x - pw - (10.0 * f) as i32).max(mx) };
+            (x, p.y.clamp(my, (my + mh - ph).max(my)))
+        }
+        None => (mx + 100, my + 100),
+    };
+    let built = WebviewWindowBuilder::new(&app, POPUP_LABEL, WebviewUrl::App(format!("pannello.html?id={id}").into()))
+        .title("Rare · Impostazioni dell'overlay")
+        .decorations(false)
+        .transparent(true)
+        .resizable(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .inner_size(290.0, 420.0)
+        .position(x as f64 / f, y as f64 / f)
+        .build();
+    if let Ok(w) = built {
+        let _ = w.set_position(PhysicalPosition::new(x, y));
+        let _ = w.set_focus();
+    }
+    let (s, edit) = {
+        let st = STATE.lock().unwrap();
+        (st.settings.clone(), st.edit)
+    };
+    let _ = app.emit_filter("ov-config", config_payload(&s, edit), is_overlay_target);
+}
+
+/// Chiude il popup del tasto destro
+#[tauri::command]
+pub async fn popup_close(app: AppHandle) {
+    if let Some(w) = app.get_webview_window(POPUP_LABEL) {
+        let _ = w.destroy();
+    }
+}
+
+/// Un overlay cambiato dal pannello del tasto destro
+#[tauri::command]
+pub async fn overlay_set_item(app: AppHandle, id: String, item: Item) {
+    let s = {
+        let mut st = STATE.lock().unwrap();
+        st.settings.items.insert(id, item);
+        st.settings.clone()
+    };
+    save(&app, &s);
+    crate::push_settings(&app);
+    sync(&app);
 }
 
 #[tauri::command]
