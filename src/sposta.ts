@@ -141,11 +141,13 @@ const read = (k: string, d: string) => {
   }
 };
 type Box = { x: number; y: number; w: number; h: number };
+// misura di base presa dalla foto di Gianluca del 3/12/2026 (specchietto di iRacing di serie, schermo 16:9)
+const MIRROR_DEFAULT: Box = { x: 37.25, y: 3.4, w: 25.5, h: 7.9 };
 let box: Box = (() => {
   try {
-    return { x: 32, y: 2, w: 36, h: 9, ...JSON.parse(read("mirrorBox", "{}")) } as Box;
+    return { ...MIRROR_DEFAULT, ...JSON.parse(read("mirrorBox", "{}")) } as Box;
   } catch {
-    return { x: 32, y: 2, w: 36, h: 9 };
+    return { ...MIRROR_DEFAULT };
   }
 })();
 mirrorOn.checked = read("mirror", "1") === "1";
