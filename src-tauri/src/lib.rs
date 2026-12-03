@@ -30,6 +30,8 @@ use tauri::{
 
 /// Domanda fatta con un comando rapido («benzina», «distacchi», «posizione», «tempi»): la dice l'ingegnere
 pub static ASK: Mutex<Option<String>> = Mutex::new(None);
+/// Nome del pilota (solo il primo), per «Nuovo record personale, Gianluca!» (idea 17, 3/12/2026)
+pub static DRIVER_FIRST: Mutex<String> = Mutex::new(String::new());
 /// Nome breve della pista (per il saluto di Serena a inizio sessione)
 pub static TRACK_SHORT: Mutex<String> = Mutex::new(String::new());
 /// Inizio dei settori della pista (frazioni di giro), per il settore debole detto da Serena
@@ -471,6 +473,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
         let mut pending: Option<(String, String, i32)> = None; // gara finita ma classifica non ancora ufficiale
         // P4: ingegnere a voce (la voce di Windows vive in questo thread)
         let mut eng = engineer::Engineer::new(voice_dir(&app));
+        *DRIVER_FIRST.lock().unwrap() = load_config(&app).driver.unwrap_or_default().split_whitespace().next().unwrap_or("").to_string();
         *shared.voices.lock().unwrap() = eng.voices();
         let mut inc_limit: Option<i32> = None;
         // P5: pit wall dal vivo
@@ -895,6 +898,8 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                             "margine" => engineer::manage_text(&tele, None).unwrap_or_else(|| "Non hai margine per rallentare".into()),
                             "sosta" => engineer::stop_text(&tele).unwrap_or_else(|| "La sosta la calcolo in gara".into()),
                             // F12 · previsione dell'arrivo
+                            // idea 18 (3/12/2026): riassunto della gara a richiesta
+                            "riassunto" => engineer::summary_text(&tele, eng.tyre_drop()),
                             "previsione" => engineer::forecast_text(&tele).unwrap_or_else(|| "La previsione la faccio in gara, dopo qualche giro".into()),
                             // F17 · gomme
                             "gomme" => match eng.tyre_drop() {
@@ -1561,6 +1566,7 @@ async fn pair(app: AppHandle, code: String) -> Result<String, String> {
     c.token = Some(token.clone());
     c.driver = Some(driver.clone());
     save_config(&app, &c);
+    *DRIVER_FIRST.lock().unwrap() = driver.split_whitespace().next().unwrap_or("").to_string();
     site_log(Some(token), format!("abbinato (versione {VERSION})"));
     Ok(driver)
 }

@@ -98,6 +98,12 @@ pub const FRASI: &[(&str, &str)] = &[
     ("margine", "margine"),
     ("quanto perdo al box", "sosta"),
     ("quanto dura la sosta", "sosta"),
+    // idea 18 (3/12/2026): riassunto della gara
+    ("riassunto", "riassunto"),
+    ("dammi un riassunto", "riassunto"),
+    ("fammi il punto", "riassunto"),
+    ("situazione", "riassunto"),
+    ("come sta andando la gara", "riassunto"),
     // più frasi per ogni comando (richiesta di Gianluca del 2/12/2026): ogni pilota usa quella che preferisce
     ("benzina rimasta", "benzina"),
     ("quanta benzina rimane", "benzina"),

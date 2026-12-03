@@ -253,6 +253,11 @@ pub struct Engineer {
     sec_prev_cur: f32,
     sec_lap: Vec<Option<f32>>,
     sec_laps: Vec<Vec<f32>>,
+    /// idea 11: «ultimi 3 giri» già detto; idea 20: entrata in corsia e tempo da fermo nella sosta
+    last3_said: bool,
+    pit_in_at: Option<Instant>,
+    stop_secs: f32,
+    stop_tick: Option<Instant>,
     /// limiti della pista: uscita in corso e uscite per curva; fine gara: posizione al via e frase già detta
     off_prev: bool,
     off_counts: std::collections::BTreeMap<usize, u32>,
@@ -632,6 +637,10 @@ impl Engineer {
             sec_prev_cur: 0.0,
             sec_lap: Vec::new(),
             sec_laps: Vec::new(),
+            last3_said: false,
+            pit_in_at: None,
+            stop_secs: 0.0,
+            stop_tick: None,
             off_prev: false,
             off_counts: Default::default(),
             start_pos: 0,
@@ -990,9 +999,19 @@ impl Engineer {
                     self.in_pit_lane = true;
                     self.limiter_said = false;
                     self.pit_stopped = false;
+                    self.pit_in_at = Some(Instant::now());
+                    self.stop_secs = 0.0;
+                    self.stop_tick = None;
                 }
                 if t.speed_kmh < 3.0 {
                     self.pit_stopped = true; // fermo nella piazzola: gomme nuove o fredde
+                    // tempo da fermo (idea 20)
+                    if let Some(at) = self.stop_tick {
+                        self.stop_secs += at.elapsed().as_secs_f32();
+                    }
+                    self.stop_tick = Some(Instant::now());
+                } else {
+                    self.stop_tick = None;
                 }
                 // all'entrata senza limitatore: subito (2/12/2026), anche se non si sa il limite di velocità della corsia
                 let fast = t.pit_limit_kmh.map_or(t.speed_kmh > 40.0, |lim| t.speed_kmh > lim - 5.0);
@@ -1003,9 +1022,16 @@ impl Engineer {
             } else if self.in_pit_lane {
                 self.in_pit_lane = false;
                 self.pit_exit_at = Some(Instant::now());
-                // gomme fredde dopo una sosta (2/12/2026)
+                // durata della sosta (idea 20, 3/12/2026) e gomme fredde (2/12/2026)
                 if self.pit_stopped && s.enabled {
-                    self.push("Gomme fredde, primo giro con calma".into(), false);
+                    let lane = self.pit_in_at.map(|a| a.elapsed().as_secs_f32()).unwrap_or(0.0);
+                    let stop = self.stop_secs;
+                    let head = if lane > 5.0 && stop > 1.0 {
+                        format!("Sosta: {} secondi in corsia, {} fermo. ", lane.round() as i32, stop.round() as i32)
+                    } else {
+                        String::new()
+                    };
+                    self.push(format!("{head}Gomme fredde, primo giro con calma"), false);
                 }
             }
             if let Some(at) = self.pit_exit_at {
@@ -1108,7 +1134,9 @@ impl Engineer {
             }
             if record {
                 self.record_beaten = t.last_lap;
-                self.push(format!("Nuovo record personale! {}{}", say_time(t.last_lap), pos), true);
+                let name = crate::DRIVER_FIRST.lock().unwrap().clone();
+                let who = if name.is_empty() { String::new() } else { format!(", {name}") };
+                self.push(format!("Nuovo record personale{who}! {}{}", say_time(t.last_lap), pos), true);
             } else if pb && n > 1 {
                 self.push(format!("Giro migliore! {}{}", say_time(t.last_lap), pos), false);
             } else if !clean && !pit {
@@ -1116,6 +1144,22 @@ impl Engineer {
                 self.push(format!("{}, giro non valido{}", say_time(t.last_lap), pos), false);
             } else {
                 self.push(format!("{}{}", say_time(t.last_lap), pos), false);
+            }
+        }
+        // ultimi 3 giri (idea 11, 3/12/2026): chi hai davanti e quanto recuperare a giro per prenderlo
+        if race && s.race && !self.last3_said {
+            let rem = t.laps_remain.or_else(|| match (t.time_remain, t.last_lap > 0.0) {
+                (Some(sec), true) => Some((sec as f32 / t.last_lap).ceil() as i32),
+                _ => None,
+            });
+            if rem == Some(3) {
+                self.last3_said = true;
+                let text = match t.gap_ahead {
+                    Some(g) if g / 3.0 <= 1.0 => format!("Ultimi 3 giri: davanti a {}, ce la fai se recuperi {} a giro", say_gap(g), say_gap(g / 3.0)),
+                    _ if t.position > 0 => format!("Ultimi 3 giri: sei P{}, porta a casa la posizione", t.position),
+                    _ => "Ultimi 3 giri".to_string(),
+                };
+                self.push(text, true);
             }
         }
         // settore debole (2/12/2026): in gara ogni 5 giri, il settore dove perdi di più dal tuo migliore
@@ -1138,7 +1182,12 @@ impl Engineer {
             };
             let best = if self.best_clean > 0.0 { self.best_clean } else { t.best_lap };
             let best = if best > 0.0 { format!(", giro migliore {}", say_time(best)) } else { String::new() };
-            let head = if g >= 0 { "Bella gara" } else { "Gara finita" };
+            let name = crate::DRIVER_FIRST.lock().unwrap().clone();
+            let head = match (g >= 0, name.is_empty()) {
+                (true, false) => format!("Bella gara, {name}"),
+                (true, true) => "Bella gara".to_string(),
+                (false, _) => "Gara finita".to_string(),
+            };
             self.push(format!("{head}: P{}{moved}{best}", t.position), true);
         }
         // prova e qualifica: ogni 5 giri puliti la media e la costanza
@@ -1625,6 +1674,24 @@ pub fn pit_fuel(t: &Tele, margin: f32) -> Option<f32> {
 // ——— F12 · previsione dell'arrivo ———
 
 /// «Arrivo previsto P5; con 3 decimi a giro in meno arrivi P4»
+/// Riassunto della gara a richiesta (idea 18, 3/12/2026): posizione e giri, distacchi, benzina, previsione, gomme
+pub fn summary_text(t: &Tele, tyre: Option<(f32, usize)>) -> String {
+    let mut parts: Vec<String> = vec![answer(t, "posizione")];
+    if t.gap_ahead.is_some() || t.gap_behind.is_some() {
+        parts.push(answer(t, "distacchi"));
+    }
+    if let Some(per) = t.fuel_per_lap.filter(|p| *p > 0.05) {
+        parts.push(format!("Benzina per {} giri", ((t.fuel_l / per) * 10.0).floor() / 10.0).replace('.', " e "));
+    }
+    if let Some(f) = forecast_text(t) {
+        parts.push(f);
+    }
+    if let Some((d, n)) = tyre {
+        parts.push(if d >= 0.2 { format!("Gomme: {} decimi più lento dopo {n} giri", (d * 10.0).round() as i32) } else { "Gomme buone".to_string() });
+    }
+    parts.join(". ")
+}
+
 pub fn forecast_text(t: &Tele) -> Option<String> {
     let (pos, better) = t.forecast?;
     Some(if better < pos {

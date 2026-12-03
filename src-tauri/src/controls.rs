@@ -30,6 +30,7 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("gomme", "Chiedi: come sono le gomme"),
     ("previsione", "Chiedi: come finisco"),
     ("profilo", "Cambia profilo di Serena (Gara / Allenamento)"),
+    ("riassunto", "Chiedi: riassunto della gara"),
     ("parla", "Tieni premuto e parla (comandi a voce)"),
 ];
 
