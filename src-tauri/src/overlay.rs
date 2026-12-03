@@ -123,11 +123,30 @@ pub struct Settings {
     /// aspetto (2/12/2026): "rare" (viola) o "neutro" (grigio)
     #[serde(default = "theme_rare")]
     pub theme: String,
+    /// Preset con nome (3/12/2026): overlay accesi, grandezze e posizioni, per GT o Formula; il preferito di ogni
+    /// categoria si usa da solo in iRacing
+    pub presets: Vec<Preset>,
+    /// preset in uso (nome)
+    pub active_preset: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Preset {
+    pub name: String,
+    /// "gt" o "formula"
+    pub cat: String,
+    /// preferito della sua categoria
+    pub fav: bool,
+    pub items: BTreeMap<String, Item>,
+    pub layouts: BTreeMap<String, BTreeMap<String, [i32; 2]>>,
+    /// foto di sfondo scelta dal pilota (nome del file nella cartella dei preset), vuoto = foto Rare della categoria
+    pub bg: String,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { enabled: false, show: "pista".into(), items: BTreeMap::new(), layouts: BTreeMap::new(), stream: false, light: false, per_car: true, cars: BTreeMap::new(), per_session: false, director: false, night: "auto".into(), theme: "rare".into() }
+        Settings { enabled: false, show: "pista".into(), items: BTreeMap::new(), layouts: BTreeMap::new(), stream: false, light: false, per_car: true, cars: BTreeMap::new(), per_session: false, director: false, night: "auto".into(), theme: "rare".into(), presets: Vec::new(), active_preset: String::new() }
     }
 }
 
@@ -157,6 +176,95 @@ fn layout_key(s: &Settings, car: &str, session: &str) -> Option<String> {
         Some(car.to_string())
     } else {
         None
+    }
+}
+
+/// Categoria dell'auto per i preset: "formula" per monoposto e formula, "gt" per tutte le altre
+pub fn car_category(category: &str, car: &str) -> &'static str {
+    if category.to_lowercase().contains("formula") {
+        return "formula";
+    }
+    let c = car.to_lowercase();
+    const F: [&str; 22] = [
+        "formula", "f4", "f3", "f2", "dallara", "indy", "ir-18", "ir18", "skip barber", "ray ff", "pm-18", "usf", "lights",
+        "super formula", "sf23", "sf19", "lotus 49", "lotus 79", "williams", "mclaren mp4", "mercedes w", "red bull",
+    ];
+    if F.iter().any(|k| c.contains(k)) || c.starts_with("ferrari sf") {
+        "formula"
+    } else {
+        "gt"
+    }
+}
+
+/// Alla prima volta: due preset, «GT3» e «Formula», con la disposizione attuale, tutti e due preferiti
+fn ensure_presets(s: &mut Settings) {
+    if s.presets.is_empty() {
+        for (name, cat) in [("GT3", "gt"), ("Formula", "formula")] {
+            s.presets.push(Preset { name: name.into(), cat: cat.into(), fav: true, items: s.items.clone(), layouts: s.layouts.clone(), bg: String::new() });
+        }
+        s.active_preset = "GT3".into();
+    }
+}
+
+/// Usa un preset: overlay accesi, grandezze e posizioni; sposta subito le finestre aperte
+fn load_preset(app: &AppHandle, name: &str) {
+    let key = monitor_key(app);
+    let s = {
+        let mut st = STATE.lock().unwrap();
+        ensure_presets(&mut st.settings);
+        let Some(p) = st.settings.presets.iter().find(|p| p.name == name).cloned() else { return };
+        st.settings.items = p.items.clone();
+        if let Some(l) = p.layouts.get(&key) {
+            st.settings.layouts.insert(key.clone(), l.clone());
+        }
+        st.settings.active_preset = p.name.clone();
+        st.settings.clone()
+    };
+    save(app, &s);
+    sync(app);
+    for k in KINDS.iter().filter(|k| k.edge == 0) {
+        if let Some(w) = app.get_webview_window(&label(k.id)) {
+            let (x, y) = position_for(app, k, &s);
+            let _ = w.set_position(PhysicalPosition::new(x, y));
+        }
+    }
+    let _ = app.emit("presets-changed", ());
+}
+
+/// Salva nel preset in uso quello che c'è adesso (overlay accesi, grandezze, posizioni)
+fn store_active_preset(app: &AppHandle) {
+    let key = monitor_key(app);
+    let s = {
+        let mut st = STATE.lock().unwrap();
+        ensure_presets(&mut st.settings);
+        let items = st.settings.items.clone();
+        let layout = st.settings.layouts.get(&key).cloned();
+        let active = st.settings.active_preset.clone();
+        if let Some(p) = st.settings.presets.iter_mut().find(|p| p.name == active) {
+            p.items = items;
+            if let Some(l) = layout {
+                p.layouts.insert(key.clone(), l);
+            }
+        }
+        st.settings.clone()
+    };
+    save(app, &s);
+}
+
+/// In iRacing: cambiata categoria d'auto → il preferito di quella categoria
+static CUR_CAT: Mutex<String> = Mutex::new(String::new());
+fn apply_favorite(app: &AppHandle, cat: &str) {
+    if *CUR_CAT.lock().unwrap() == cat {
+        return;
+    }
+    *CUR_CAT.lock().unwrap() = cat.to_string();
+    let name = {
+        let mut st = STATE.lock().unwrap();
+        ensure_presets(&mut st.settings);
+        st.settings.presets.iter().find(|p| p.cat == cat && p.fav).map(|p| p.name.clone())
+    };
+    if let Some(n) = name {
+        load_preset(app, &n);
     }
 }
 
@@ -253,6 +361,8 @@ struct Game {
 struct State {
     settings: Settings,
     edit: bool,
+    /// in «Sposta» si muove solo l'overlay selezionato (3/12/2026); gli altri restano come in gara
+    sel: String,
     /// nascosti con il tasto rapido
     hidden: bool,
     game: Game,
@@ -429,7 +539,8 @@ fn is_overlay_target(t: &EventTarget) -> bool {
 }
 
 fn config_payload(s: &Settings, edit: bool) -> serde_json::Value {
-    serde_json::json!({ "edit": edit, "light": s.light, "night": s.night, "theme": s.theme, "items": items().into_iter().map(|id| (id, s.item(id))).collect::<BTreeMap<_, _>>() })
+    let sel = STATE.try_lock().map(|st| st.sel.clone()).unwrap_or_default();
+    serde_json::json!({ "edit": edit, "sel": sel, "light": s.light, "night": s.night, "theme": s.theme, "items": items().into_iter().map(|id| (id, s.item(id))).collect::<BTreeMap<_, _>>() })
 }
 
 /// Salva le posizioni degli overlay aperti per la combinazione di monitor attuale
@@ -453,9 +564,344 @@ pub fn set_edit(app: &AppHandle, on: bool) {
     let was = STATE.lock().unwrap().edit;
     if was && !on {
         remember_positions(app);
+        store_active_preset(app);
     }
-    STATE.lock().unwrap().edit = on;
+    {
+        let mut st = STATE.lock().unwrap();
+        st.edit = on;
+        st.sel.clear();
+    }
     sync(app);
+    // fuori da iRacing (3/12/2026): dietro gli overlay la foto di riferimento e la barra dei preset
+    let iracing = STATE.lock().unwrap().game.iracing;
+    let bg = app.get_webview_window(SPOSTA_LABEL);
+    if on && !iracing && bg.is_none() {
+        open_sposta(app);
+    } else if !on {
+        if let Some(w) = bg {
+            let _ = w.destroy();
+        }
+        let _ = app.emit_filter("snap-guides", serde_json::json!([]), is_overlay_target);
+    }
+}
+
+const SPOSTA_LABEL: &str = "ov-sposta";
+
+/// Finestra a tutto schermo dietro gli overlay (non sempre in primo piano: gli overlay restano sopra)
+fn open_sposta(app: &AppHandle) {
+    let Some(m) = app.primary_monitor().ok().flatten() else { return };
+    let (p, sz, f) = (m.position(), m.size(), m.scale_factor());
+    let built = WebviewWindowBuilder::new(app, SPOSTA_LABEL, WebviewUrl::App("sposta.html".into()))
+        .title("Rare · Sposta gli overlay")
+        .decorations(false)
+        .resizable(false)
+        .skip_taskbar(false)
+        .always_on_top(false)
+        .inner_size(sz.width as f64 / f, sz.height as f64 / f)
+        .position(p.x as f64 / f, p.y as f64 / f)
+        .build();
+    if let Ok(w) = built {
+        let _ = w.set_position(PhysicalPosition::new(p.x, p.y));
+        let _ = w.set_size(tauri::PhysicalSize::new(sz.width, sz.height));
+    }
+}
+
+// ——— Preset: comandi per la finestra di «Sposta» ———
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PresetInfo {
+    name: String,
+    cat: String,
+    fav: bool,
+    custom_bg: bool,
+}
+
+fn preset_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
+    app.path().app_config_dir().ok().map(|d| d.join("preset-sfondi"))
+}
+
+#[tauri::command]
+pub fn presets_get(app: AppHandle) -> serde_json::Value {
+    let s = {
+        let mut st = STATE.lock().unwrap();
+        ensure_presets(&mut st.settings);
+        st.settings.clone()
+    };
+    save(&app, &s);
+    let list: Vec<PresetInfo> = s.presets.iter().map(|p| PresetInfo { name: p.name.clone(), cat: p.cat.clone(), fav: p.fav, custom_bg: !p.bg.is_empty() }).collect();
+    serde_json::json!({ "presets": list, "active": s.active_preset })
+}
+
+#[tauri::command]
+pub fn preset_use(app: AppHandle, name: String) {
+    store_active_preset(&app);
+    load_preset(&app, &name);
+}
+
+/// Nuovo preset: copia di quello che c'è adesso, nella categoria scelta
+#[tauri::command]
+pub fn preset_new(app: AppHandle, name: String, cat: String) -> Result<(), String> {
+    let name = name.trim().chars().take(30).collect::<String>();
+    if name.is_empty() {
+        return Err("Scrivi un nome".into());
+    }
+    store_active_preset(&app);
+    let s = {
+        let mut st = STATE.lock().unwrap();
+        if st.settings.presets.iter().any(|p| p.name.eq_ignore_ascii_case(&name)) {
+            return Err("Esiste già un preset con questo nome".into());
+        }
+        let cat = if cat == "formula" { "formula" } else { "gt" };
+        let has_fav = st.settings.presets.iter().any(|p| p.cat == cat && p.fav);
+        let items = st.settings.items.clone();
+        let layouts = st.settings.layouts.clone();
+        st.settings.presets.push(Preset { name: name.clone(), cat: cat.into(), fav: !has_fav, items, layouts, bg: String::new() });
+        st.settings.active_preset = name;
+        st.settings.clone()
+    };
+    save(&app, &s);
+    let _ = app.emit("presets-changed", ());
+    Ok(())
+}
+
+#[tauri::command]
+pub fn preset_rename(app: AppHandle, name: String, to: String) -> Result<(), String> {
+    let to = to.trim().chars().take(30).collect::<String>();
+    if to.is_empty() {
+        return Err("Scrivi un nome".into());
+    }
+    let s = {
+        let mut st = STATE.lock().unwrap();
+        if st.settings.presets.iter().any(|p| p.name.eq_ignore_ascii_case(&to) && p.name != name) {
+            return Err("Esiste già un preset con questo nome".into());
+        }
+        if let Some(p) = st.settings.presets.iter_mut().find(|p| p.name == name) {
+            p.name = to.clone();
+        }
+        if st.settings.active_preset == name {
+            st.settings.active_preset = to;
+        }
+        st.settings.clone()
+    };
+    save(&app, &s);
+    let _ = app.emit("presets-changed", ());
+    Ok(())
+}
+
+/// Preferito della sua categoria (gli altri della stessa categoria non lo sono più)
+#[tauri::command]
+pub fn preset_fav(app: AppHandle, name: String) {
+    let s = {
+        let mut st = STATE.lock().unwrap();
+        let cat = st.settings.presets.iter().find(|p| p.name == name).map(|p| p.cat.clone()).unwrap_or_default();
+        for p in st.settings.presets.iter_mut().filter(|p| p.cat == cat) {
+            p.fav = p.name == name;
+        }
+        st.settings.clone()
+    };
+    save(&app, &s);
+    let _ = app.emit("presets-changed", ());
+}
+
+/// Elimina un preset (non l'ultimo); se era il preferito, lo diventa un altro della stessa categoria
+#[tauri::command]
+pub fn preset_delete(app: AppHandle, name: String) -> Result<(), String> {
+    let (s, next) = {
+        let mut st = STATE.lock().unwrap();
+        if st.settings.presets.len() <= 1 {
+            return Err("Serve almeno un preset".into());
+        }
+        let Some(i) = st.settings.presets.iter().position(|p| p.name == name) else { return Err("Preset non trovato".into()) };
+        let gone = st.settings.presets.remove(i);
+        if gone.fav {
+            if let Some(p) = st.settings.presets.iter_mut().find(|p| p.cat == gone.cat) {
+                p.fav = true;
+            }
+        }
+        let next = (st.settings.active_preset == name).then(|| st.settings.presets[0].name.clone());
+        (st.settings.clone(), next)
+    };
+    save(&app, &s);
+    if let Some(dir) = preset_dir(&app) {
+        let _ = std::fs::remove_file(dir.join(format!("{}.img", sanitize(&name))));
+    }
+    if let Some(n) = next {
+        load_preset(&app, &n);
+    }
+    let _ = app.emit("presets-changed", ());
+    Ok(())
+}
+
+/// Salva nel preset in uso la disposizione di adesso (pulsante «Salva»)
+#[tauri::command]
+pub fn preset_save(app: AppHandle) {
+    remember_positions(&app);
+    store_active_preset(&app);
+    let _ = app.emit("presets-changed", ());
+}
+
+fn sanitize(name: &str) -> String {
+    name.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect()
+}
+
+/// «Usa una tua foto»: la foto (data URL) diventa lo sfondo del preset
+#[tauri::command]
+pub fn preset_set_bg(app: AppHandle, name: String, data_url: String) -> Result<(), String> {
+    if data_url.len() > 20_000_000 {
+        return Err("Foto troppo grande".into());
+    }
+    let dir = preset_dir(&app).ok_or("cartella non trovata")?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let file = format!("{}.img", sanitize(&name));
+    std::fs::write(dir.join(&file), data_url.as_bytes()).map_err(|e| e.to_string())?;
+    let s = {
+        let mut st = STATE.lock().unwrap();
+        if let Some(p) = st.settings.presets.iter_mut().find(|p| p.name == name) {
+            p.bg = file;
+        }
+        st.settings.clone()
+    };
+    save(&app, &s);
+    let _ = app.emit("presets-changed", ());
+    Ok(())
+}
+
+/// Foto di sfondo del preset scelta dal pilota (data URL), se c'è
+#[tauri::command]
+pub fn preset_bg(app: AppHandle, name: String) -> Option<String> {
+    let file = STATE.lock().unwrap().settings.presets.iter().find(|p| p.name == name).map(|p| p.bg.clone()).filter(|b| !b.is_empty())?;
+    std::fs::read_to_string(preset_dir(&app)?.join(file)).ok()
+}
+
+/// «Sposta»: clic su un overlay → diventa quello da spostare
+#[tauri::command]
+pub fn overlay_select(app: AppHandle, id: String) {
+    let s = {
+        let mut st = STATE.lock().unwrap();
+        st.sel = id;
+        st.settings.clone()
+    };
+    let edit = STATE.lock().unwrap().edit;
+    let _ = app.emit_filter("ov-config", config_payload(&s, edit), is_overlay_target);
+}
+
+#[tauri::command]
+pub fn sposta_close(app: AppHandle) {
+    set_edit(&app, false);
+}
+
+// ——— Snap (3/12/2026): bordi dello schermo, altri overlay, centro; mai fuori dallo schermo ———
+
+/// Posizione agganciata per un rettangolo, con le linee da disegnare: (x, y, linee [x1, y1, x2, y2])
+pub fn snap_rect(r: (i32, i32, i32, i32), mon: (i32, i32, i32, i32), others: &[(i32, i32, i32, i32)], th: i32) -> (i32, i32, Vec<[i32; 4]>) {
+    let (mut x, mut y, w, h) = r;
+    let (mx, my, mw, mh) = mon;
+    let mut lines = Vec::new();
+    // orizzontale: (dove va x, linea verticale a)
+    let mut best_x: Option<(i32, i32, i32)> = None; // (distanza, nuova x, linea)
+    let mut try_x = |nx: i32, line: i32| {
+        let d = (nx - x).abs();
+        if d <= th && best_x.map_or(true, |b| d < b.0) {
+            best_x = Some((d, nx, line));
+        }
+    };
+    try_x(mx, mx);
+    try_x(mx + mw - w, mx + mw);
+    try_x(mx + mw / 2 - w / 2, mx + mw / 2);
+    for &(ox, _, ow, _) in others {
+        try_x(ox, ox);
+        try_x(ox + ow, ox + ow);
+        try_x(ox - w, ox);
+        try_x(ox + ow - w, ox + ow);
+    }
+    let mut best_y: Option<(i32, i32, i32)> = None;
+    let mut try_y = |ny: i32, line: i32| {
+        let d = (ny - y).abs();
+        if d <= th && best_y.map_or(true, |b| d < b.0) {
+            best_y = Some((d, ny, line));
+        }
+    };
+    try_y(my, my);
+    try_y(my + mh - h, my + mh);
+    for &(_, oy, _, oh) in others {
+        try_y(oy, oy);
+        try_y(oy + oh, oy + oh);
+        try_y(oy - h, oy);
+        try_y(oy + oh - h, oy + oh);
+    }
+    if let Some((_, nx, line)) = best_x {
+        x = nx;
+        lines.push([line, my, line, my + mh]);
+    }
+    if let Some((_, ny, line)) = best_y {
+        y = ny;
+        lines.push([mx, line, mx + mw, line]);
+    }
+    // dentro lo schermo
+    x = x.clamp(mx, (mx + mw - w).max(mx));
+    y = y.clamp(my, (my + mh - h).max(my));
+    (x, y, lines)
+}
+
+/// Mentre sposti (apply = false) manda le linee alla finestra di «Sposta»; quando lasci (apply = true) aggancia
+#[tauri::command]
+pub fn overlay_snap(app: AppHandle, id: String, apply: bool) {
+    let Some(w) = app.get_webview_window(&label(&id)) else { return };
+    let (Ok(p), Ok(sz)) = (w.outer_position(), w.outer_size()) else { return };
+    let r = (p.x, p.y, sz.width as i32, sz.height as i32);
+    let (cx, cy) = (r.0 + r.2 / 2, r.1 + r.3 / 2);
+    let mons = app.available_monitors().unwrap_or_default();
+    let Some(m) = mons
+        .iter()
+        .find(|m| {
+            let (mp, ms) = (m.position(), m.size());
+            cx >= mp.x && cy >= mp.y && cx < mp.x + ms.width as i32 && cy < mp.y + ms.height as i32
+        })
+        .or_else(|| mons.first())
+    else {
+        return;
+    };
+    let mon = (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32);
+    let f = m.scale_factor();
+    let others: Vec<(i32, i32, i32, i32)> = KINDS
+        .iter()
+        .filter(|k| k.edge == 0 && k.id != id)
+        .filter_map(|k| app.get_webview_window(&label(k.id)))
+        .filter_map(|o| Some((o.outer_position().ok()?, o.outer_size().ok()?)))
+        .map(|(op, os)| (op.x, op.y, os.width as i32, os.height as i32))
+        .collect();
+    let (x, y, lines) = snap_rect(r, mon, &others, (15.0 * f).round() as i32);
+    if apply {
+        if (x, y) != (r.0, r.1) {
+            let _ = w.set_position(PhysicalPosition::new(x, y));
+        }
+        let _ = app.emit_filter("snap-guides", serde_json::json!([]), is_overlay_target);
+    } else {
+        // linee in pixel della finestra di «Sposta» (monitor principale, unità logiche)
+        let prim = app.primary_monitor().ok().flatten();
+        let (px, py, pf) = prim.map(|m| (m.position().x, m.position().y, m.scale_factor())).unwrap_or((0, 0, 1.0));
+        let l: Vec<[f64; 4]> = lines.iter().map(|l| [(l[0] - px) as f64 / pf, (l[1] - py) as f64 / pf, (l[2] - px) as f64 / pf, (l[3] - py) as f64 / pf]).collect();
+        let _ = app.emit_filter("snap-guides", serde_json::json!(l), is_overlay_target);
+    }
+}
+
+#[cfg(test)]
+mod snap_test {
+    #[test]
+    fn aggancia() {
+        let mon = (0, 0, 1920, 1080);
+        // vicino al bordo sinistro: si attacca
+        assert_eq!(super::snap_rect((10, 300, 200, 100), mon, &[], 15).0, 0);
+        // vicino al centro: si centra
+        assert_eq!(super::snap_rect((855, 300, 200, 100), mon, &[], 15).0, 860);
+        // sotto un altro overlay, allineato a sinistra
+        let (x, y, _) = super::snap_rect((506, 212, 200, 100), mon, &[(500, 100, 300, 100)], 15);
+        assert_eq!((x, y), (500, 200));
+        // fuori dallo schermo: torna dentro
+        let (x, y, _) = super::snap_rect((1800, 1050, 200, 100), mon, &[], 15);
+        assert_eq!((x, y), (1720, 980));
+    }
 }
 
 pub fn toggle_edit(app: &AppHandle) {
@@ -890,6 +1336,9 @@ fn start_reader(app: AppHandle) {
                         let car = DRIVERS.lock().unwrap().list.iter().find(|d| d.idx == me).map(|d| d.car.clone()).unwrap_or_default();
                         if !car.is_empty() && *CUR_CAR.lock().unwrap() != car {
                             *CUR_CAR.lock().unwrap() = car.clone();
+                            // preset (3/12/2026): il preferito della categoria dell'auto, poi gli overlay ricordati per auto
+                            let category = irsdk::yaml_value(&yaml, "Category", None).unwrap_or_default();
+                            apply_favorite(&app, car_category(&category, &car));
                             apply_layout(&app);
                         }
                         // pista e configurazione: si carica la mappa già disegnata, se c'è

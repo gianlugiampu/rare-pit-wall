@@ -13,7 +13,7 @@ export default defineConfig(() => ({
   // P8/P15: due pagine (finestra unica con le schede, overlay)
   build: {
     rollupOptions: {
-      input: { main: "index.html", overlay: "overlay.html" },
+      input: { main: "index.html", overlay: "overlay.html", sposta: "sposta.html" },
     },
   },
   // 2. tauri expects a fixed port, fail if that port is not available

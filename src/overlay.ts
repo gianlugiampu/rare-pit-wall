@@ -1264,7 +1264,20 @@ function build() {
     if (lastFast) view.update(lastFast, lastSlow, lastCars);
     return;
   }
-  if (cfg.edit) {
+  // in «Sposta» si muove solo l'overlay selezionato (3/12/2026): gli altri restano come in gara, un clic li seleziona
+  const sel = (cfg as Config & { sel?: string }).sel ?? "";
+  if (cfg.edit && IN_APP && sel !== id) {
+    const pick = document.createElement("div");
+    pick.id = "pick";
+    pick.title = "Clic per spostare questo overlay";
+    pick.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      invoke("overlay_select", { id });
+    });
+    view.el.append(pick);
+  }
+  if (cfg.edit && (sel === id || !IN_APP)) {
+    hookSnap();
     const drag = document.createElement("div");
     drag.id = "drag";
     drag.setAttribute("data-tauri-drag-region", "");
@@ -1300,6 +1313,25 @@ function build() {
   $zoom.style.transform = `scale(${it.scale / 100})`;
   if (lastFast) view.update(lastFast, lastSlow, lastCars);
   fit();
+}
+
+/** Snap (3/12/2026): mentre sposti si vedono le linee; quando lasci l'overlay si aggancia ai bordi, al centro e agli altri */
+let snapHooked = false;
+function hookSnap() {
+  if (snapHooked || !IN_APP) return;
+  snapHooked = true;
+  let timer = 0;
+  let last = 0;
+  getCurrentWindow().onMoved(() => {
+    if (!cfg.edit) return;
+    const now = Date.now();
+    if (now - last > 60) {
+      last = now;
+      invoke("overlay_snap", { id, apply: false });
+    }
+    clearTimeout(timer);
+    timer = window.setTimeout(() => invoke("overlay_snap", { id, apply: true }), 350);
+  });
 }
 
 /** La finestra prende la misura dell'overlay (per la grandezza scelta) */

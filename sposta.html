@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Rare · Sposta gli overlay</title>
+    <link rel="stylesheet" href="/src/sposta.css" />
+    <script type="module" src="/src/sposta.ts" defer></script>
+  </head>
+  <body>
+    <!-- «Sposta» fuori da iRacing (3/12/2026): foto di riferimento dietro gli overlay e barra dei preset -->
+    <img id="bg" alt="" />
+    <div id="mirror" hidden><span>Specchietto virtuale</span></div>
+    <svg id="guides"></svg>
+    <div id="bar">
+      <div id="chips"></div>
+      <span class="sp"></span>
+      <button type="button" id="b-new">+ Nuovo</button>
+      <button type="button" id="b-ren">Rinomina</button>
+      <button type="button" id="b-fav">★ Preferito</button>
+      <button type="button" id="b-del">Elimina</button>
+      <label class="file">Usa una tua foto<input type="file" id="b-photo" accept="image/*" /></label>
+      <label class="chk"><input type="checkbox" id="b-mirror" /> Specchietto</label>
+      <input type="range" id="b-mirror-w" min="20" max="60" step="1" title="Larghezza dello specchietto" />
+      <button type="button" id="b-save" class="main">Salva</button>
+      <button type="button" id="b-close">Chiudi</button>
+    </div>
+    <div id="form" hidden>
+      <input id="f-name" maxlength="30" placeholder="Nome del preset, es. GT3 Daytona" />
+      <select id="f-cat">
+        <option value="gt">GT</option>
+        <option value="formula">Formula</option>
+      </select>
+      <button type="button" id="f-ok" class="main">Crea</button>
+      <button type="button" id="f-cancel">Annulla</button>
+    </div>
+    <p id="msg"></p>
+    <p id="hint">Trascina gli overlay sopra la foto. Si agganciano ai bordi, al centro e agli altri overlay. Poi premi «Salva».</p>
+  </body>
+</html>
