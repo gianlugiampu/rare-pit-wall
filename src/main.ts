@@ -96,6 +96,7 @@ const NOVITA: Record<string, string[]> = {
     "Serena: «Ultimi 3 giri» con quanto recuperare, il tuo nome sui record e a fine gara, la durata della sosta, e il «riassunto» a richiesta (anche da un tasto del volante).",
     "Nella scheda In pista c'è la tua ultima sessione: giri, puliti, migliore, costanza e il consiglio del Coach.",
     "I preset ricordano anche le impostazioni di Serena.",
+    "Corretto: «Chiudi» in «Sposta» non blocca più il programma, il radar si aggancia come gli altri overlay e i settori del Delta senza sfondo si leggono anche sul cielo.",
   ],
 };
 

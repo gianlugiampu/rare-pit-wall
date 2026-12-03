@@ -619,6 +619,8 @@ fn open_sposta(app: &AppHandle) {
 }
 
 // ——— Preset: comandi per la finestra di «Sposta» ———
+// Tutti asincroni (blocco segnalato da Gianluca il 3/12/2026): un comando normale gira sul filo principale di Windows,
+// e aprire o chiudere finestre da lì (anche quella che ha chiamato il comando) blocca il programma.
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -634,7 +636,7 @@ fn preset_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
 }
 
 #[tauri::command]
-pub fn presets_get(app: AppHandle) -> serde_json::Value {
+pub async fn presets_get(app: AppHandle) -> serde_json::Value {
     let s = {
         let mut st = STATE.lock().unwrap();
         ensure_presets(&mut st.settings);
@@ -646,14 +648,14 @@ pub fn presets_get(app: AppHandle) -> serde_json::Value {
 }
 
 #[tauri::command]
-pub fn preset_use(app: AppHandle, name: String) {
+pub async fn preset_use(app: AppHandle, name: String) {
     store_active_preset(&app);
     load_preset(&app, &name);
 }
 
 /// Nuovo preset: copia di quello che c'è adesso, nella categoria scelta
 #[tauri::command]
-pub fn preset_new(app: AppHandle, name: String, cat: String) -> Result<(), String> {
+pub async fn preset_new(app: AppHandle, name: String, cat: String) -> Result<(), String> {
     let name = name.trim().chars().take(30).collect::<String>();
     if name.is_empty() {
         return Err("Scrivi un nome".into());
@@ -678,7 +680,7 @@ pub fn preset_new(app: AppHandle, name: String, cat: String) -> Result<(), Strin
 }
 
 #[tauri::command]
-pub fn preset_rename(app: AppHandle, name: String, to: String) -> Result<(), String> {
+pub async fn preset_rename(app: AppHandle, name: String, to: String) -> Result<(), String> {
     let to = to.trim().chars().take(30).collect::<String>();
     if to.is_empty() {
         return Err("Scrivi un nome".into());
@@ -703,7 +705,7 @@ pub fn preset_rename(app: AppHandle, name: String, to: String) -> Result<(), Str
 
 /// Preferito della sua categoria (gli altri della stessa categoria non lo sono più)
 #[tauri::command]
-pub fn preset_fav(app: AppHandle, name: String) {
+pub async fn preset_fav(app: AppHandle, name: String) {
     let s = {
         let mut st = STATE.lock().unwrap();
         let cat = st.settings.presets.iter().find(|p| p.name == name).map(|p| p.cat.clone()).unwrap_or_default();
@@ -718,7 +720,7 @@ pub fn preset_fav(app: AppHandle, name: String) {
 
 /// Elimina un preset (non l'ultimo); se era il preferito, lo diventa un altro della stessa categoria
 #[tauri::command]
-pub fn preset_delete(app: AppHandle, name: String) -> Result<(), String> {
+pub async fn preset_delete(app: AppHandle, name: String) -> Result<(), String> {
     let (s, next) = {
         let mut st = STATE.lock().unwrap();
         if st.settings.presets.len() <= 1 {
@@ -747,7 +749,7 @@ pub fn preset_delete(app: AppHandle, name: String) -> Result<(), String> {
 
 /// Salva nel preset in uso la disposizione di adesso (pulsante «Salva»)
 #[tauri::command]
-pub fn preset_save(app: AppHandle) {
+pub async fn preset_save(app: AppHandle) {
     remember_positions(&app);
     store_active_preset(&app);
     let _ = app.emit("presets-changed", ());
@@ -759,7 +761,7 @@ fn sanitize(name: &str) -> String {
 
 /// «Usa una tua foto»: la foto (data URL) diventa lo sfondo del preset
 #[tauri::command]
-pub fn preset_set_bg(app: AppHandle, name: String, data_url: String) -> Result<(), String> {
+pub async fn preset_set_bg(app: AppHandle, name: String, data_url: String) -> Result<(), String> {
     if data_url.len() > 20_000_000 {
         return Err("Foto troppo grande".into());
     }
@@ -781,14 +783,14 @@ pub fn preset_set_bg(app: AppHandle, name: String, data_url: String) -> Result<(
 
 /// Foto di sfondo del preset scelta dal pilota (data URL), se c'è
 #[tauri::command]
-pub fn preset_bg(app: AppHandle, name: String) -> Option<String> {
+pub async fn preset_bg(app: AppHandle, name: String) -> Option<String> {
     let file = STATE.lock().unwrap().settings.presets.iter().find(|p| p.name == name).map(|p| p.bg.clone()).filter(|b| !b.is_empty())?;
     std::fs::read_to_string(preset_dir(&app)?.join(file)).ok()
 }
 
 /// «Sposta»: clic su un overlay → diventa quello da spostare
 #[tauri::command]
-pub fn overlay_select(app: AppHandle, id: String) {
+pub async fn overlay_select(app: AppHandle, id: String) {
     let s = {
         let mut st = STATE.lock().unwrap();
         st.sel = id;
@@ -799,7 +801,7 @@ pub fn overlay_select(app: AppHandle, id: String) {
 }
 
 #[tauri::command]
-pub fn sposta_close(app: AppHandle) {
+pub async fn sposta_close(app: AppHandle) {
     set_edit(&app, false);
 }
 
@@ -858,7 +860,7 @@ pub fn snap_rect(r: (i32, i32, i32, i32), mon: (i32, i32, i32, i32), others: &[(
 
 /// Mentre sposti (apply = false) manda le linee alla finestra di «Sposta»; quando lasci (apply = true) aggancia
 #[tauri::command]
-pub fn overlay_snap(app: AppHandle, id: String, apply: bool) {
+pub async fn overlay_snap(app: AppHandle, id: String, apply: bool) {
     let Some(w) = app.get_webview_window(&label(&id)) else { return };
     let (Ok(p), Ok(sz)) = (w.outer_position(), w.outer_size()) else { return };
     let r = (p.x, p.y, sz.width as i32, sz.height as i32);

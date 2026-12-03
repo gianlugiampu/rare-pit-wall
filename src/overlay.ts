@@ -1354,6 +1354,8 @@ function build() {
 
 /** Snap (3/12/2026): mentre sposti si vedono le linee; quando lasci l'overlay si aggancia ai bordi, al centro e agli altri */
 let snapHooked = false;
+// la finestra del radar a barre si chiama «ov-radar-barre», non «ov-radar»: lo snap usa il nome vero della finestra
+const snapId = () => (IN_APP ? getCurrentWindow().label.replace(/^ov-/, "") : id);
 function hookSnap() {
   if (snapHooked || !IN_APP) return;
   snapHooked = true;
@@ -1364,10 +1366,10 @@ function hookSnap() {
     const now = Date.now();
     if (now - last > 60) {
       last = now;
-      invoke("overlay_snap", { id, apply: false });
+      invoke("overlay_snap", { id: snapId(), apply: false });
     }
     clearTimeout(timer);
-    timer = window.setTimeout(() => invoke("overlay_snap", { id, apply: true }), 350);
+    timer = window.setTimeout(() => invoke("overlay_snap", { id: snapId(), apply: true }), 350);
   });
 }
 

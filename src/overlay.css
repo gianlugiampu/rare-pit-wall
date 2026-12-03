@@ -409,3 +409,13 @@ body.neutro #drag { background: rgb(255 255 255 / .05); }
 /* Nascondi in curva (idea 35, 3/12/2026) */
 #zoom { transition: opacity .25s; }
 body.corner-hide #zoom { opacity: 0; }
+
+/* Delta senza sfondo: settori e curve con un fondo scuro, leggibili anche sul cielo (3/12/2026) */
+.panel.bare .secs span { background: rgb(0 0 0 / .55); color: #fff; }
+.panel.bare .secs span.s-pb { background: var(--lap-pb); color: #06210f !important; }
+.panel.bare .secs span.s-slow { background: var(--lap-slow); color: #2b2100 !important; }
+.panel.bare .cvs span { background: rgb(0 0 0 / .5); }
+.panel.bare .cvs span.g { background: var(--lap-pb); }
+.panel.bare .cvs span.r { background: var(--lap-invalid); }
+.panel.bare .cvs span.p { background: var(--rare-main); }
+.panel.bare .bottom span, .panel.bare .top span { text-shadow: 0 0 4px #000, 0 0 2px #000; }
