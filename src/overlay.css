@@ -391,3 +391,6 @@ body.neutro #drag { background: rgb(255 255 255 / .05); }
 .relative.compact .row { gap: 6px; }
 .relative.compact .row .num { color: #fff; }
 .relative.compact .row.mine .num { color: var(--purple-200); }
+
+/* Meteo: il contenitore delle celle non cambia la disposizione (2/12/2026) */
+.meteo2 .mbox { display: contents; }

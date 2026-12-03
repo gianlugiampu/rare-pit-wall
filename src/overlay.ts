@@ -622,6 +622,10 @@ function buildMeteo(it: Item): View {
   const vert = o("layout") === "vert";
   const el = document.createElement("div");
   el.className = `panel meteo2 ${vert ? "vert" : "oriz"}`;
+  // le celle stanno in un contenitore a parte: riscrivendole non si cancellano la scritta e l'angolo di «Sposta»
+  const box = document.createElement("div");
+  box.className = "mbox";
+  el.append(box);
   // temperatura della pista negli ultimi 10 minuti, per la freccia
   const hist: [number, number][] = [];
   const arrow = (now: number | null) => {
@@ -666,9 +670,9 @@ function buildMeteo(it: Item): View {
       }
       if (o("usage")) cells.push(cell("Uso pista", USAGE[(sl.trackUsage ?? "").toLowerCase()] ?? (sl.trackUsage || dash)));
       const html = cells.join("");
-      if (html !== el.dataset.html) {
-        el.dataset.html = html;
-        el.innerHTML = html;
+      if (html !== box.dataset.html) {
+        box.dataset.html = html;
+        box.innerHTML = html;
       }
     },
   };
