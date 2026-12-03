@@ -89,6 +89,10 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.53.0": [
+    "In «Sposta», il pulsante «Copia da…»: la disposizione di un altro preset (overlay accesi, grandezze e posizioni) copiata in quello in uso, per esempio da Formula a GT3.",
+    "In «Sposta», tasto destro su un overlay: compare un popup con le sue impostazioni, accanto all'overlay e sempre in primo piano.",
+  ],
   "0.52.0": [
     "In «Sposta», tasto destro su un overlay: compare un popup con le sue impostazioni (acceso, sfondo, grandezza, cosa mostrare, nascondi in curva), accanto all'overlay e sempre in primo piano.",
     "Corretto: «Chiudi» in «Sposta» non blocca più il programma, il radar si aggancia come gli altri overlay e i settori del Delta senza sfondo si leggono anche sul cielo.",
