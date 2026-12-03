@@ -41,6 +41,9 @@
         <button type="button" class="tab" data-tab="voce">
           <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>Voce
         </button>
+        <button type="button" class="tab" data-tab="cruscotto">
+          <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M8 14a4 4 0 0 1 8 0" /><path d="M12 14l2-2" /></svg>Cruscotto
+        </button>
         <button type="button" class="tab" data-tab="replay">
           <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2" /><path d="M4 4v4h4" /><path d="M10 9l5 3-5 3z" /></svg>Replay<span id="tab-mom" class="n" hidden></span>
         </button>
@@ -327,11 +330,61 @@
           </div>
         </section>
 
+        <!-- CRUSCOTTO (3/12/2026): il cruscotto sul telefono, personalizzabile -->
+        <section class="pane" id="pane-cruscotto">
+          <h2 class="d">Cruscotto</h2>
+          <p class="small">Il telefono diventa il cruscotto dell'auto. Scegli lo stile e cosa mostrare: si salva da solo e il telefono si aggiorna subito.</p>
+          <div class="box">
+            <p class="k">Cruscotto sul telefono</p>
+            <div id="dash" class="dash" hidden>
+              <div id="qr" class="qr"></div>
+              <div>
+                <p class="small">Inquadra il codice con il telefono (stessa Wi-Fi del PC), poi gira il telefono in orizzontale.</p>
+                <p id="dash-url" class="url"></p>
+              </div>
+            </div>
+            <p id="dash-off" class="small">Il cruscotto non è disponibile: il PC non è collegato a una rete.</p>
+          </div>
+          <div class="box cr">
+            <div class="cr-head">
+              <div class="seg" id="cr-cat">
+                <button type="button" data-v="gt" class="sel">GT</button>
+                <button type="button" data-v="formula">Formula</button>
+              </div>
+              <p class="small">Il telefono usa da solo quello della categoria dell'auto in pista.</p>
+            </div>
+            <div class="cr-prev"><iframe id="cr-frame" title="Anteprima del cruscotto"></iframe></div>
+            <div class="cr-pages" id="cr-pages"></div>
+            <p class="small">Tocca una casella nell'anteprima (o scegli qui sotto) per cambiare cosa mostra. Sul telefono le pagine si cambiano scorrendo col dito.</p>
+          </div>
+          <div class="cols2">
+            <div class="box cr">
+              <p class="k">Stile</p>
+              <label class="cr-row">Grafica <select id="cr-style"><option value="rare">Rare</option><option value="realistic">Realistic</option><option value="simple">Simple</option></select></label>
+              <label class="cr-row">Al centro <select id="cr-center"><option value="speed">Velocità</option><option value="delta">Delta grande</option></select></label>
+              <label class="cr-row">Luci di cambiata <select id="cr-lights"><option value="barra">Barra</option><option value="pallini">Pallini</option><option value="schermo">Schermo che lampeggia</option></select></label>
+              <label class="cr-row">Colori delle luci <select id="cr-colors"><option value="contrasto">Alto contrasto (verde, giallo, rosso)</option><option value="rare">Rare (viola e bianco)</option></select></label>
+              <p class="k" style="margin-top:12px">Avvisi a tutto schermo</p>
+              <label class="row"><input type="checkbox" id="cr-al-flags" /> Bandiere (gialla, blu, nera, verde, ultimo giro, scacchi)</label>
+              <label class="row"><input type="checkbox" id="cr-al-limiter" /> Limitatore dimenticato in corsia box</label>
+              <label class="row"><input type="checkbox" id="cr-al-fuel" /> Benzina quasi finita</label>
+            </div>
+            <div class="box cr">
+              <p class="k">Caselle di «<span id="cr-pname"></span>»</p>
+              <div id="cr-slots" class="cr-slots"></div>
+              <div class="btns">
+                <button type="button" id="cr-reset" class="ghost">Ripristina come all'inizio</button>
+              </div>
+              <p id="cr-msg" class="small"></p>
+            </div>
+          </div>
+        </section>
+
         <!-- COLLEGAMENTO -->
         <section class="pane" id="pane-coll">
           <h2 class="d">Collegamento</h2>
           <p class="small">Sito del team, telefono e funzioni attive.</p>
-          <div class="cols2">
+          <div>
             <div class="box">
               <p class="k">Account</p>
               <p class="small">Collegato come <b id="driver2" class="w"></b></p>
@@ -347,16 +400,6 @@
                 <button type="button" id="unpair" class="ghost">Scollega questo PC</button>
               </div>
               <label class="row"><input type="checkbox" id="autostart" /> Parti con Windows (resta vicino all'orologio)</label>
-            </div>
-            <div class="box">
-              <p class="k">Cruscotto sul telefono</p>
-              <div id="dash" class="dash" hidden>
-                <div id="qr" class="qr"></div>
-                <div>
-                  <p class="small">Inquadra il codice con il telefono (stessa Wi-Fi del PC), poi gira il telefono in orizzontale.</p>
-                  <p id="dash-url" class="url"></p>
-                </div>
-              </div>
             </div>
           </div>
           <div class="box">

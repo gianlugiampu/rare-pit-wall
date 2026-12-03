@@ -8,6 +8,18 @@ use std::sync::{Arc, Mutex};
 const PAGE: &str = include_str!("../dash/index.html");
 const FONT: &[u8] = include_bytes!("../../src/assets/good-timing-bd.woff2");
 const LOGO: &str = include_str!("../../src/assets/r-mark.svg");
+/// Scheda Cruscotto (3/12/2026): configurazione di base (stile, pagine, caselle) per GT e Formula
+pub const DEFAULT_CONFIG: &str = include_str!("../../src/dash-default.json");
+
+/// Configurazione del cruscotto scelta nella scheda Cruscotto, con un numero che cresce a ogni modifica
+/// (il telefono la richiede e si ridisegna quando cambia)
+pub static CONFIG: Mutex<(u64, serde_json::Value)> = Mutex::new((0, serde_json::Value::Null));
+
+pub fn set_config(v: serde_json::Value) {
+    let mut c = CONFIG.lock().unwrap();
+    c.0 += 1;
+    c.1 = v;
+}
 
 /// Dati per il cruscotto (aggiornati dalla lettura di iRacing)
 #[derive(Serialize, Clone, Default)]
@@ -31,6 +43,28 @@ pub struct Dash {
     pub lap: i32,
     pub track: String,
     pub car: String,
+    // ——— scheda Cruscotto (3/12/2026): dati per le caselle a scelta ———
+    pub lap_cur: f32,
+    pub lap_pct: f32,
+    pub sectors: Vec<f32>,
+    pub best_clean: Option<f32>,
+    pub laps_togo: Option<i32>,
+    pub time_remain: Option<f64>,
+    pub gap_ahead: Option<f32>,
+    pub gap_behind: Option<f32>,
+    pub incidents: i32,
+    pub inc_limit: Option<i32>,
+    pub bias: Option<f32>,
+    pub tc: Option<f32>,
+    pub abs: Option<f32>,
+    pub map: Option<f32>,
+    pub track_temp: Option<f32>,
+    pub air_temp: Option<f32>,
+    pub flags: u32,
+    pub pit_road: bool,
+    pub limiter: bool,
+    /// "gt" o "formula": quale cruscotto usare
+    pub cat: String,
 }
 
 /// Avvia il mini sito; restituisce l'indirizzo da aprire sul telefono
@@ -57,6 +91,17 @@ pub fn start(dash: Arc<Mutex<Dash>>) -> Option<String> {
             let res = match path.as_str() {
                 "/dati" => {
                     let body = serde_json::to_string(&*dash.lock().unwrap()).unwrap_or_default();
+                    tiny_http::Response::from_string(body).with_header(header("Content-Type", "application/json")).with_header(header("Cache-Control", "no-store"))
+                }
+                // scheda Cruscotto: la configurazione della categoria in uso (o di quella chiesta dall'anteprima)
+                "/config" => {
+                    let q = req.url().split_once('?').map(|(_, q)| q.to_string()).unwrap_or_default();
+                    let want = q.split('&').find_map(|kv| kv.strip_prefix("cat=")).map(|c| c.to_string());
+                    let cat = want.unwrap_or_else(|| dash.lock().unwrap().cat.clone());
+                    let cat = if cat == "formula" { "formula" } else { "gt" };
+                    let (rev, cfg) = CONFIG.lock().unwrap().clone();
+                    let one = cfg.get(cat).cloned().unwrap_or(serde_json::Value::Null);
+                    let body = serde_json::json!({ "rev": rev, "cat": cat, "cfg": one }).to_string();
                     tiny_http::Response::from_string(body).with_header(header("Content-Type", "application/json")).with_header(header("Cache-Control", "no-store"))
                 }
                 "/font.woff2" => tiny_http::Response::from_data(FONT.to_vec()).with_header(header("Content-Type", "font/woff2")),

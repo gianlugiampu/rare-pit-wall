@@ -391,6 +391,42 @@ fn fetch_reference(app: &AppHandle, key: String) {
 }
 
 /// Messaggio nel registro di diagnosi del sito (se il PC è abbinato): così si vede cosa succede senza screenshot
+/// Scheda Cruscotto (3/12/2026): configurazione salvata sul PC (dash.json), di base quella di dash-default.json
+fn dash_config_path(app: &AppHandle) -> Option<std::path::PathBuf> {
+    app.path().app_config_dir().ok().map(|d| d.join("cruscotto.json"))
+}
+fn load_dash_config(app: &AppHandle) -> serde_json::Value {
+    let default: serde_json::Value = serde_json::from_str(dash::DEFAULT_CONFIG).unwrap_or_default();
+    dash_config_path(app)
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+        .filter(|v| v.get("gt").is_some() && v.get("formula").is_some())
+        .unwrap_or(default)
+}
+#[tauri::command]
+fn dash_config_get(app: AppHandle) -> serde_json::Value {
+    let cur = dash::CONFIG.lock().unwrap().1.clone();
+    if cur.is_null() { load_dash_config(&app) } else { cur }
+}
+#[tauri::command]
+fn dash_config_set(app: AppHandle, cfg: serde_json::Value) -> Result<(), String> {
+    if cfg.get("gt").is_none() || cfg.get("formula").is_none() {
+        return Err("Configurazione non valida".into());
+    }
+    if let Some(p) = dash_config_path(&app) {
+        if let Some(d) = p.parent() {
+            let _ = std::fs::create_dir_all(d);
+        }
+        std::fs::write(p, cfg.to_string()).map_err(|e| e.to_string())?;
+    }
+    dash::set_config(cfg);
+    Ok(())
+}
+#[tauri::command]
+fn dash_config_default() -> serde_json::Value {
+    serde_json::from_str(dash::DEFAULT_CONFIG).unwrap_or_default()
+}
+
 /// Idea 41: ultima sessione salvata sul PC (si vede nella scheda In pista)
 fn last_session_path(app: &AppHandle) -> Option<std::path::PathBuf> {
     app.path().app_config_dir().ok().map(|d| d.join("ultima-sessione.json"))
@@ -703,6 +739,21 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         lap: st.lap,
                         track: st.track.clone(),
                         car: st.car.clone(),
+                        // scheda Cruscotto (3/12/2026)
+                        lap_cur: f(s, "LapCurrentLapTime"),
+                        lap_pct: f(s, "LapDistPct"),
+                        sectors: SECTORS.lock().unwrap().clone(),
+                        best_clean: crate::coach::clean_best_delta(f(s, "LapDistPct"), f(s, "LapCurrentLapTime")).map(|(_, t)| t),
+                        incidents: st.incidents,
+                        bias: s.get("dcBrakeBias").map(|v| v.as_f64() as f32),
+                        tc: s.get("dcTractionControl").map(|v| v.as_f64() as f32),
+                        abs: s.get("dcABS").map(|v| v.as_f64() as f32),
+                        map: s.get("dcFuelMixture").or_else(|| s.get("dcEnginePower")).or_else(|| s.get("dcThrottleShape")).map(|v| v.as_f64() as f32),
+                        flags: s.get("SessionFlags").map(|v| v.as_i32() as u32).unwrap_or(0),
+                        pit_road: s.get("OnPitRoad").map(|v| v.as_bool()).unwrap_or(false),
+                        limiter: s.get("EngineWarnings").map(|v| v.as_i32() & 0x10 != 0).unwrap_or(false),
+                        cat: overlay::current_cat(),
+                        ..Default::default()
                     };
                     // P4: distacchi da chi precede e da chi segue (tempo dietro al leader, CarIdxF2Time)
                     let me = s.get("PlayerCarIdx").map(|v| v.as_i32()).unwrap_or(-1);
@@ -929,6 +980,17 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     };
                     let settings = shared.engineer.lock().unwrap().clone();
                     eng.update(&tele, &settings);
+                    // scheda Cruscotto: distacchi, giri e tempo che restano, limite incidenti, temperature
+                    {
+                        let mut d = shared.dash.lock().unwrap();
+                        d.gap_ahead = tele.gap_ahead;
+                        d.gap_behind = tele.gap_behind;
+                        d.laps_togo = tele.laps_remain;
+                        d.time_remain = tele.time_remain;
+                        d.inc_limit = tele.inc_limit;
+                        d.track_temp = tele.track_temp;
+                        d.air_temp = tele.air_temp;
+                    }
                     // comando rapido: risposta subito, anche con l'ingegnere spento
                     let ask = ASK.lock().unwrap().take();
                     if let Some(what) = ask {
@@ -1720,7 +1782,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shared.clone())
-        .invoke_handler(tauri::generate_handler![get_state, pair, unpair, check_pairing, get_engineer, set_engineer, test_voice, say_phrase, last_session, install_voice, set_live_manual, set_live_auto, get_moments, jump_to_moment, export_clips, clip_status, cancel_clips, open_videos, clip_files, send_clip, make_highlight,
+        .invoke_handler(tauri::generate_handler![get_state, pair, unpair, check_pairing, get_engineer, set_engineer, test_voice, say_phrase, last_session, dash_config_get, dash_config_set, dash_config_default, install_voice, set_live_manual, set_live_auto, get_moments, jump_to_moment, export_clips, clip_status, cancel_clips, open_videos, clip_files, send_clip, make_highlight,
             overlay::overlay_state, overlay::overlay_save, overlay::overlay_edit, overlay::overlay_set_scale, overlay::presets_get, overlay::preset_copy_from, overlay::preset_use, overlay::preset_new, overlay::preset_rename, overlay::preset_fav, overlay::preset_delete, overlay::preset_save, overlay::preset_set_bg, overlay::preset_bg, overlay::sposta_close, overlay::overlay_snap, overlay::overlay_select, overlay::overlay_context, overlay::overlay_set_item, overlay::popup_close, audio_outputs, overlay::overlay_reset, overlay::overlay_open_settings, overlay::overlay_hello, overlay::overlay_drivers, overlay::overlay_map, overlay::overlay_map_dir, overlay::overlay_coach_ref,
             listen_state, listen_install, listen_set_mic, get_autostart, set_autostart, settings_backup, settings_restore, goal_state, goal_set, train_set, set_commentary, report_error, send_bug,
             controls::controls_state, controls::controls_assign_button, controls::controls_set_key, controls::controls_clear_button, controls::controls_test])
@@ -1795,7 +1857,8 @@ pub fn run() {
             if let Ok(d) = app.path().app_local_data_dir() {
                 clips::set_data_dir(d);
             }
-            // P3: cruscotto sul telefono (mini sito sulla rete di casa)
+            // P3: cruscotto sul telefono (mini sito sulla rete di casa) e sua configurazione (scheda Cruscotto)
+            dash::set_config(load_dash_config(app.handle()));
             *shared.dash_url.lock().unwrap() = dash::start(shared.dash.clone());
             // P8.5: porta del mini sito per gli indirizzi delle grafiche OBS
             if let Some(port) = shared.dash_url.lock().unwrap().as_deref().and_then(|u| u.rsplit(':').next()).and_then(|p| p.parse().ok()) {

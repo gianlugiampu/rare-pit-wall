@@ -7,130 +7,405 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Rare Pit Wall · Cruscotto</title>
 <style>
+/* Cruscotto sul telefono (scheda Cruscotto, bozza approvata da Gianluca il 3/12/2026): 3 stili (Rare, Realistic,
+   Simple), caselle a scelta, pagine da scorrere, luci di cambiata e avvisi a tutto schermo. */
 @font-face { font-family: "Good Timing"; src: url("/font.woff2") format("woff2"); font-weight: 700; }
-:root { --main: #9600ff; --p300: #c78cff; --ink: #8a8296; --line: #1f1a26; --pb: #22c55e; --slow: #eab308; --bad: #ff3355; }
+:root { --main: #9600ff; --p200: #cf94ff; --p300: #b55cff; --ink: #8e86a0; --pb: #3ddc84; --slow: #ffc93c; --bad: #ff4d6a; }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-html, body { height: 100%; background: #000; color: #fff; overflow: hidden; -webkit-user-select: none; user-select: none; }
-body { font-family: Montserrat, "Segoe UI", system-ui, sans-serif; display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left)); }
-.d { font-family: "Good Timing", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-#lights { display: grid; grid-template-columns: repeat(10, 1fr); gap: 1.2vw; height: 4.5vh; min-height: 14px; }
-#lights i { border-radius: 99px; background: #15111b; transition: background .05s; }
-#lights i.g { background: var(--pb); } #lights i.y { background: var(--slow); } #lights i.r { background: var(--bad); }
-#lights.blink i { animation: bl .12s steps(1) infinite; background: var(--main); }
-@keyframes bl { 50% { background: #15111b; } }
-main { flex: 1; display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 2.5vw; align-items: center; margin-top: 2vh; }
-.col { display: flex; flex-direction: column; gap: 1.6vh; }
-.box { border: 1px solid var(--line); border-radius: 10px; padding: 1.2vh 1.6vw; background: #07050a; }
-.box p { font-size: clamp(9px, 1.6vw, 14px); text-transform: uppercase; letter-spacing: .12em; color: var(--ink); font-weight: 700; }
-.box b { display: block; font-size: clamp(18px, 4.6vw, 44px); line-height: 1.15; white-space: nowrap; }
-#delta { font-size: clamp(24px, 6.5vw, 64px); }
-.center { text-align: center; }
-#gear { font-size: clamp(90px, 46vh, 360px); line-height: .9; }
-#speed { font-size: clamp(20px, 5vw, 48px); margin-top: 1vh; }
-#speed small { font-size: .45em; color: var(--ink); }
-.pos small, .lapsleft small { font-size: .5em; color: var(--ink); }
-#best { color: var(--p300); }
-.pb { color: var(--pb); } .slow { color: var(--bad); }
-#wait { position: fixed; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 24px; }
+html, body { height: 100%; background: #000; color: #fff; overflow: hidden; -webkit-user-select: none; user-select: none; touch-action: pan-y; }
+body { font-family: Montserrat, "Segoe UI", system-ui, sans-serif; }
+#stage { position: fixed; inset: 0; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+.pb { color: var(--pb) !important; } .bad { color: var(--bad) !important; } .slow { color: var(--slow) !important; } .best { color: var(--p300) !important; }
+.slot.pick { outline: 2px solid #fff; outline-offset: -2px; }
+.edit .slot { cursor: pointer; }
+#dots { position: fixed; left: 50%; bottom: max(4px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; z-index: 3; }
+#dots i { width: 7px; height: 7px; border-radius: 50%; background: rgb(255 255 255 / .25); }
+#dots i.on { background: #fff; }
+
+/* luci di cambiata */
+.leds { display: flex; justify-content: center; gap: 1.2vw; height: 6vh; min-height: 12px; }
+.leds i { flex: 0 1 4.6vw; border-radius: 3px; background: rgb(255 255 255 / .08); transition: background .04s; }
+.leds.pallini i { flex: 0 0 auto; height: 100%; aspect-ratio: 1; border-radius: 50%; }
+.leds i.g { background: #19e05a; } .leds i.y { background: #ffd21a; } .leds i.r { background: #ff2a2a; } .leds i.b { background: #2a7bff; }
+.leds i.p { background: var(--p300); } .leds i.w { background: #fff; }
+.leds.blink i { animation: bl .12s steps(1) infinite; }
+@keyframes bl { 50% { background: rgb(255 255 255 / .08); } }
+#flash { position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: 0; transition: opacity .05s; }
+
+/* avvisi a tutto schermo */
+#alert { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; font: 700 9vw/1 "Good Timing", sans-serif; text-transform: uppercase; letter-spacing: .04em; text-align: center; }
+
+/* ——— SIMPLE (come prima) ——— */
+.s-simple { background: #0c0015; }
+.s-simple .body { position: absolute; inset: 11vh 2vw 3vh; display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 2vw; }
+.s-simple .col { display: grid; grid-template-rows: repeat(3, 1fr); gap: 1.6vh; }
+.s-simple .slot { background: #17101f; border: 1px solid #2a2236; border-radius: 10px; padding: 0 1.6vw; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.s-simple .slot i { font-style: normal; font-size: clamp(9px, 1.6vw, 14px); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-simple .slot b { font: 700 clamp(16px, 4.4vw, 42px)/1.15 "Good Timing"; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.s-simple .mid { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.s-simple .mid .gear { font: 700 clamp(80px, 44vh, 340px)/.9 "Good Timing"; }
+.s-simple .mid .sub { font: 700 clamp(18px, 4.6vw, 44px) "Good Timing"; color: #c9c2d4; }
+
+/* ——— RARE ——— */
+.s-rare { background: linear-gradient(180deg, #120020 0%, #0c0015 55%); }
+.s-rare .body { position: absolute; inset: 12vh 3vw 6vh; display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 3vw; align-items: center; }
+.s-rare .col { display: grid; grid-template-rows: repeat(3, 1fr); gap: 2.2vh; height: 100%; }
+.s-rare .slot { background: #170027; border: 1px solid #3d006b; border-radius: 12px; padding: 0 1.8vw; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.s-rare .slot i { font: 700 clamp(8px, 1.4vw, 12px) Montserrat, sans-serif; font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: var(--p200); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-rare .slot b { font: 700 clamp(16px, 4.2vw, 40px)/1.15 "Good Timing"; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.s-rare .ring { justify-self: center; width: min(100%, 66vh); aspect-ratio: 1; border-radius: 50%; --p: 0; background: radial-gradient(closest-side, #0e001a 91%, transparent 92%), conic-gradient(from 225deg, var(--main) calc(var(--p) * .75%), #2a1340 0 75%, transparent 0); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.s-rare .ring.max { background: radial-gradient(closest-side, #0e001a 91%, transparent 92%), conic-gradient(from 225deg, #fff 75%, transparent 0); }
+.s-rare .ring .gear { font: 700 clamp(70px, 36vh, 300px)/.95 "Good Timing"; }
+.s-rare .ring .sub { font: 700 clamp(12px, 2.8vw, 26px) "Good Timing"; color: var(--p200); letter-spacing: .05em; }
+.s-rare .logo { position: absolute; left: 50%; bottom: calc(1.5vh + 14px); transform: translateX(-50%); width: clamp(22px, 3.6vw, 38px); opacity: .8; }
+
+/* ——— REALISTIC (display GT3 / schermo del volante della formula, sempre a tutto schermo) ——— */
+.s-realistic { background: #000; font-family: "Share Tech Mono", ui-monospace, Consolas, monospace; }
+.s-realistic .leds { height: 8vh; }
+.s-realistic .screen { position: absolute; inset: 11vh 2vw 3vh; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: 1fr 3.2fr 1fr; gap: 1.2vh 1vw; }
+.s-realistic .slot { border: 1.5px solid #e9e9e9; border-radius: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; overflow: hidden; }
+.s-realistic .slot i { font-style: normal; font-size: clamp(8px, 1.5vw, 14px); color: #bdbdbd; line-height: 1; white-space: nowrap; }
+.s-realistic .slot b { font-size: clamp(14px, 3.6vw, 36px); line-height: 1.05; font-weight: 400; white-space: nowrap; }
+.s-realistic .side { display: grid; gap: 1.2vh; grid-row: 2; }
+.s-realistic .gearbox { grid-column: 2 / 5; grid-row: 2; border: 2px solid #e9e9e9; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.s-realistic .gearbox .gear { font-size: clamp(60px, 30vh, 260px); line-height: .9; text-align: center; padding: 0 4vw; }
+.s-realistic .gearbox .rpm { text-align: center; font-size: clamp(16px, 4vw, 40px); }
+.s-realistic .gearbox .rpm small, .s-realistic .gearbox .sp small { display: block; font-size: clamp(8px, 1.4vw, 13px); color: #bdbdbd; }
+.s-realistic .gearbox .sp { text-align: center; } .s-realistic .gearbox .sp b { font-size: clamp(22px, 5.5vw, 54px); font-weight: 400; background: #12b84a; color: #000; padding: 0 .3em; border-radius: 3px; }
+.s-realistic .gearbox .sp b.delta { background: transparent; color: #fff; }
+.s-realistic .bottom { grid-column: 1 / 6; grid-row: 3; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 1vw; }
+.s-realistic .top { grid-column: 1 / 6; grid-row: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1vw; }
+.s-realistic.formula .slot, .s-realistic.formula .gearbox { border-color: #8a8a8a; }
+
+/* attesa e avvio */
+#wait { position: fixed; inset: 0; z-index: 6; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 24px; }
 #wait img { width: 72px; }
-#wait h1 { font-size: 22px; text-transform: uppercase; }
+#wait h1 { font: 700 22px "Good Timing", sans-serif; text-transform: uppercase; }
 #wait p { color: var(--ink); font-size: 14px; max-width: 420px; }
 #wait button { margin-top: 8px; background: var(--main); color: #fff; border: 0; border-radius: 10px; padding: 12px 22px; font-weight: 700; font-size: 15px; }
+/* «Delta grande» al centro */
+.cd .mid .sub { font-size: clamp(28px, 8vw, 80px); }
+.cd .ring .sub { font-size: clamp(20px, 5vw, 48px); }
 #rotate { display: none; }
 @media (orientation: portrait) { #rotate { display: block; color: var(--slow); } }
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
 </head>
 <body>
-<div id="lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-<main>
-  <div class="col">
-    <div class="box"><p>Delta sul migliore</p><b class="d" id="delta">–</b></div>
-    <div class="box"><p>Ultimo giro</p><b class="d" id="last">–</b></div>
-    <div class="box"><p>Migliore</p><b class="d" id="best">–</b></div>
-  </div>
-  <div class="center">
-    <div class="d" id="gear">N</div>
-    <div class="d" id="speed">0 <small>km/h</small></div>
-  </div>
-  <div class="col">
-    <div class="box"><p>Benzina</p><b class="d" id="fuel">–</b></div>
-    <div class="box lapsleft"><p>Giri di benzina</p><b class="d" id="flaps">–</b></div>
-    <div class="box pos"><p>Posizione</p><b class="d" id="pos">–</b></div>
-  </div>
-</main>
+<div id="stage"></div>
+<div id="flash"></div>
+<div id="dots"></div>
+<div id="alert" hidden></div>
 <div id="wait">
   <img src="/logo.svg" alt="">
-  <h1 class="d">Rare Pit Wall</h1>
+  <h1>Rare Pit Wall</h1>
   <p id="wait-text">Collegamento al PC…</p>
   <p id="rotate">Gira il telefono in orizzontale.</p>
   <button id="go" hidden>Avvia il cruscotto</button>
 </div>
 <script>
 const $ = (id) => document.getElementById(id);
-const fmt = (x, d = 1) => x.toFixed(d).replace(".", ",");
-const lap = (s) => {
-  if (s == null || s <= 0) return "–";
+const q = new URLSearchParams(location.search);
+const PREVIEW = q.has("preview");
+const EDIT = q.has("edit");
+const CAT = q.get("cat");
+const num = (x, d = 1) => (x == null || !isFinite(x) ? "–" : x.toFixed(d));
+const lapT = (s) => {
+  if (s == null || !(s > 0)) return "–";
   const m = Math.floor(s / 60), r = s - m * 60;
   return `${m}:${r.toFixed(3).padStart(6, "0")}`;
 };
-const lights = [...document.querySelectorAll("#lights i")];
-const LCOL = ["g", "g", "g", "g", "y", "y", "y", "r", "r", "r"];
-let started = false, fails = 0;
+const secT = (s) => (s == null || !(s > 0) ? "–" : s.toFixed(1));
+const clock = (s) => {
+  if (s == null || !(s >= 0)) return "–";
+  const t = Math.floor(s), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), r = t % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${m}:${String(r).padStart(2, "0")}`;
+};
+const sgn = (x, d = 2) => (x == null ? "–" : `${x > 0 ? "+" : x < 0 ? "-" : ""}${Math.abs(x).toFixed(d)}`);
 
-function render(d) {
-  if (!d.connected) {
-    $("wait").hidden = false;
-    $("wait-text").textContent = "In attesa di iRacing: entra in una sessione sul PC.";
-    $("go").hidden = true;
-    return;
+// ——— tempi dei settori (calcolati qui dal punto nel giro) ———
+const sec = { n: 0, idx: -1, t0: 0, pp: 0, pc: 0, best: [], last: [] };
+function stepSectors(d) {
+  const st = d.sectors || [];
+  if (st.length < 2) return;
+  if (sec.n !== st.length) Object.assign(sec, { n: st.length, idx: -1, best: Array(st.length).fill(null), last: Array(st.length).fill(null) });
+  const wrapped = d.lapPct < sec.pp - 0.5;
+  let k = 0;
+  for (let j = 0; j < st.length; j++) if (d.lapPct >= st[j]) k = j;
+  if (sec.idx >= 0 && (k !== sec.idx || wrapped)) {
+    const t = (wrapped ? sec.pc : d.lapCur) - sec.t0;
+    if (t > 1 && !d.pitRoad) {
+      sec.last[sec.idx] = t;
+      if (sec.best[sec.idx] == null || t < sec.best[sec.idx]) sec.best[sec.idx] = t;
+    }
+    sec.t0 = wrapped ? 0 : d.lapCur;
   }
-  if (!started) {
-    $("wait").hidden = false;
-    $("wait-text").textContent = `${d.track || "iRacing"} · ${d.car || ""}`;
-    $("go").hidden = false;
-    return;
+  if (sec.idx < 0) sec.t0 = d.lapCur;
+  sec.idx = k;
+  sec.pp = d.lapPct;
+  sec.pc = d.lapCur;
+}
+const ideal = () => (sec.n && sec.best.every((x) => x != null) ? sec.best.reduce((a, b) => a + b, 0) : null);
+const secItem = (k) => () => {
+  const t = sec.last[k], b = sec.best[k];
+  return [secT(t), t == null ? "" : b != null && t <= b + 0.0005 ? "pb" : "slow"];
+};
+
+// ——— cosa può mostrare una casella: [nome, nome corto, valore] ———
+const ITEMS = {
+  delta: ["Delta", "DELTA", (d) => [sgn(d.delta), d.delta == null ? "" : d.delta <= 0 ? "pb" : "bad"]],
+  est: ["Stimato", "EST", (d) => [d.bestClean != null && d.delta != null ? lapT(d.bestClean + d.delta) : "–", ""]],
+  last: ["Ultimo", "LAST", (d) => [lapT(d.lastLap), ""]],
+  best: ["Migliore", "BEST", (d) => [lapT(d.bestClean ?? d.bestLap), "best"]],
+  ideal: ["Ideale", "IDEAL", () => [lapT(ideal()), ""]],
+  lapcur: ["Giro in corso", "LAP TIME", (d) => [lapT(d.lapCur), ""]],
+  s1: ["Settore 1", "S1", secItem(0)],
+  s2: ["Settore 2", "S2", secItem(1)],
+  s3: ["Settore 3", "S3", secItem(2)],
+  fuel: ["Benzina", "FUEL", (d) => [`${num(d.fuelL)} L`, ""]],
+  flaps: ["Giri benzina", "LAPS", (d) => [num(d.fuelLaps), d.fuelLaps != null && d.fuelLaps < 2 ? "bad" : ""]],
+  togo: ["Giri mancanti", "TO GO", (d) => [d.lapsTogo != null ? String(d.lapsTogo) : "–", ""]],
+  time: ["Tempo che resta", "TIME", (d) => [clock(d.timeRemain), ""]],
+  pos: ["Posizione", "POS", (d) => [d.position > 0 ? `P${d.position}` : "–", ""]],
+  ahead: ["Davanti", "GAP ▲", (d) => [d.gapAhead != null ? num(d.gapAhead) : "–", ""]],
+  behind: ["Dietro", "GAP ▼", (d) => [d.gapBehind != null ? num(d.gapBehind) : "–", ""]],
+  inc: ["Incidenti", "INC", (d) => [d.incLimit ? `${d.incidents}/${d.incLimit}` : `${d.incidents}x`, d.incLimit && d.incLimit - d.incidents <= 2 ? "bad" : ""]],
+  bias: ["Ripartizione", "BB", (d) => [d.bias != null ? num(d.bias) : "–", ""]],
+  tc: ["Controllo trazione", "TC", (d) => [d.tc != null ? String(Math.round(d.tc)) : "–", ""]],
+  abs: ["ABS", "ABS", (d) => [d.abs != null ? String(Math.round(d.abs)) : "–", ""]],
+  map: ["Mappa motore", "MAP", (d) => [d.map != null ? String(Math.round(d.map)) : "–", ""]],
+  track: ["Pista", "TRACK", (d) => [d.trackTemp != null ? `${num(d.trackTemp)}°` : "–", ""]],
+  air: ["Aria", "AIR", (d) => [d.airTemp != null ? `${num(d.airTemp)}°` : "–", ""]],
+  lap: ["Giro", "LAP", (d) => [d.lap > 0 ? String(d.lap) : "–", ""]],
+  vuota: ["", "", () => ["", ""]],
+};
+
+// ——— configurazione (dalla scheda Cruscotto) e pagine ———
+let cfg = null, rev = -1, cat = "gt", page = Number(q.get("page") || 0), built = "", pickSlot = -1;
+async function loadConfig() {
+  try {
+    const r = await fetch(`/config${CAT ? `?cat=${CAT}` : ""}`, { cache: "no-store" });
+    const j = await r.json();
+    if (j.rev !== rev || j.cat !== cat) {
+      rev = j.rev;
+      cat = j.cat;
+      cfg = j.cfg;
+      built = "";
+    }
+  } catch {}
+  setTimeout(loadConfig, PREVIEW ? 700 : 2000);
+}
+const pages = () => (cfg && cfg.pages && cfg.pages.length ? cfg.pages : [{ name: "Guida", slots: ["delta", "last", "best", "fuel", "flaps", "pos"] }]);
+// la pagina scelta resta anche se la configurazione nuova non è ancora arrivata
+const pgi = () => Math.max(0, Math.min(page, pages().length - 1));
+
+const slotHtml = (i) => `<div class="slot" data-i="${i}"><i></i><b>–</b></div>`;
+function build() {
+  const style = (cfg && cfg.style) || "simple";
+  const key = `${style}|${pgi()}|${rev}|${cat}|${pickSlot}`;
+  if (key === built) return;
+  built = key;
+  const leds = `<div class="leds ${(cfg && cfg.lights) || "barra"}">${"<i></i>".repeat(10)}</div>`;
+  const center = (cfg && cfg.center) || "speed";
+  let html = "";
+  if (style === "realistic") {
+    html = `${leds}<div class="screen"><div class="top">${[8, 9, 10, 11, 12].map(slotHtml).join("")}</div>
+      <div class="side" style="grid-column:1">${slotHtml(0)}${slotHtml(1)}</div>
+      <div class="gearbox"><div class="rpm"><small>RPM</small><span class="rpmv">0</span></div><div class="gear">N</div><div class="sp"><small>${center === "delta" ? "DELTA" : "KM/H"}</small><b class="spv${center === "delta" ? " delta" : ""}">0</b></div></div>
+      <div class="side" style="grid-column:5">${slotHtml(2)}${slotHtml(3)}</div>
+      <div class="bottom">${[4, 5, 6, 7].map(slotHtml).join("")}</div></div>`;
+  } else if (style === "rare") {
+    html = `${leds}<div class="body"><div class="col">${[0, 1, 2].map(slotHtml).join("")}</div>
+      <div class="ring"><span class="gear">N</span><span class="sub spv">0</span></div>
+      <div class="col">${[3, 4, 5].map(slotHtml).join("")}</div></div><img class="logo" src="/logo.svg" alt="">`;
+  } else {
+    html = `${leds}<div class="body"><div class="col">${[0, 1, 2].map(slotHtml).join("")}</div>
+      <div class="mid"><span class="gear">N</span><span class="sub spv">0</span></div>
+      <div class="col">${[3, 4, 5].map(slotHtml).join("")}</div></div>`;
   }
-  $("wait").hidden = true;
-  $("gear").textContent = d.gear === -1 ? "R" : d.gear === 0 ? "N" : String(d.gear);
-  $("speed").innerHTML = `${d.speedKmh} <small>km/h</small>`;
-  // Luci di cambiata: dalla prima luce al punto di cambiata; oltre il lampeggio tutte insieme
-  const first = d.slFirst, shift = d.slShift || d.slBlink, blink = d.slBlink || d.slShift;
-  const box = $("lights");
-  if (first > 0 && shift > first) {
-    box.style.visibility = "visible";
-    const n = Math.max(0, Math.min(10, Math.ceil(((d.rpm - first) / (shift - first)) * 10)));
-    box.classList.toggle("blink", blink > 0 && d.rpm >= blink);
-    lights.forEach((l, i) => (l.className = i < n ? LCOL[i] : ""));
-  } else box.style.visibility = "hidden";
-  const de = $("delta");
-  if (d.delta == null) { de.textContent = "–"; de.className = "d"; }
-  else { de.textContent = `${d.delta <= 0 ? "−" : "+"}${fmt(Math.abs(d.delta), 3)}`; de.className = `d ${d.delta <= 0 ? "pb" : "slow"}`; }
-  $("last").textContent = lap(d.lastLap);
-  $("best").textContent = lap(d.bestLap);
-  $("fuel").textContent = `${fmt(d.fuelL)} L`;
-  $("flaps").textContent = d.fuelLaps != null ? fmt(d.fuelLaps) : "–";
-  $("pos").innerHTML = d.position > 0 ? `P${d.position}${d.cars > 0 ? ` <small>/ ${d.cars}</small>` : ""}` : "–";
+  const stage = $("stage");
+  stage.className = `s-${style}${cat === "formula" ? " formula" : ""}${EDIT ? " edit" : ""}${center === "delta" ? " cd" : ""}`;
+  stage.innerHTML = html;
+  const slots = pages()[pgi()].slots || [];
+  stage.querySelectorAll(".slot").forEach((el) => {
+    const i = Number(el.dataset.i);
+    const it = ITEMS[slots[i]] || ITEMS.vuota;
+    el.querySelector("i").textContent = style === "realistic" ? it[1] : it[0];
+    el.classList.toggle("pick", i === pickSlot);
+    if (EDIT) el.addEventListener("click", () => parent.postMessage({ slot: i }, "*"));
+  });
+  $("dots").innerHTML = pages().length > 1 ? pages().map((_, i) => `<i class="${i === pgi() ? "on" : ""}"></i>`).join("") : "";
 }
 
+// ——— luci di cambiata ———
+const COLS = { contrasto: ["g", "g", "g", "g", "y", "y", "y", "r", "r", "b"], rare: ["p", "p", "p", "p", "p", "p", "p", "p", "w", "w"] };
+function lights(d) {
+  const box = document.querySelector("#stage .leds");
+  if (!box) return;
+  const first = d.slFirst, shift = d.slShift || d.slBlink, blink = d.slBlink || d.slShift;
+  const mode = (cfg && cfg.lights) || "barra";
+  const cols = COLS[(cfg && cfg.colors) || "contrasto"] || COLS.contrasto;
+  let n = 0, max = false;
+  if (first > 0 && shift > first) {
+    n = Math.max(0, Math.min(10, Math.ceil(((d.rpm - first) / (shift - first)) * 10)));
+    max = blink > 0 && d.rpm >= blink;
+  }
+  box.style.visibility = mode === "schermo" || !(first > 0) ? "hidden" : "visible";
+  box.classList.toggle("blink", max);
+  [...box.children].forEach((l, i) => (l.className = i < n ? `${cols[i]} on` : ""));
+  // schermo che lampeggia: tutto il telefono si colora vicino alla cambiata
+  const fl = $("flash");
+  if (mode === "schermo" && n >= 7) {
+    fl.style.background = max ? "#2a7bff" : n >= 9 ? "#ff2a2a" : "#ffd21a";
+    fl.style.opacity = max && Date.now() % 240 < 120 ? "0" : ".55";
+  } else fl.style.opacity = "0";
+  const ring = document.querySelector(".ring");
+  if (ring && first > 0 && shift > first) {
+    ring.style.setProperty("--p", String(Math.max(0, Math.min(100, ((d.rpm - first * 0.7) / (shift - first * 0.7)) * 100))));
+    ring.classList.toggle("max", max);
+  }
+}
+
+// ——— avvisi a tutto schermo: bandiere, limitatore, benzina ———
+let prevFlags = 0, alertUntil = 0, fuelSaid = false, limSaid = false;
+function alertShow(bg, fg, text) {
+  const a = $("alert");
+  a.style.background = bg;
+  a.style.color = fg;
+  a.textContent = text;
+  a.hidden = false;
+  alertUntil = Date.now() + 1600;
+}
+function alerts(d) {
+  // nell'anteprima della scheda Cruscotto niente avvisi: coprirebbero le caselle da scegliere
+  const al = EDIT ? {} : (cfg && cfg.alerts) || {};
+  const nw = d.flags & ~prevFlags;
+  prevFlags = d.flags;
+  if (al.flags) {
+    if (nw & 0x10000) alertShow("#000", "#fff", "Bandiera nera");
+    else if (nw & 0x20) alertShow("#2a7bff", "#fff", "Blu");
+    else if (nw & (0x8 | 0x100 | 0x4000 | 0x8000)) alertShow("#ffd21a", "#000", "Gialla");
+    else if (nw & 0x1) alertShow("repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 80px 80px", "#ff2a2a", "");
+    else if (nw & 0x2) alertShow("#fff", "#000", "Ultimo giro");
+    else if (nw & 0x4) alertShow("#19e05a", "#000", "Verde");
+  }
+  if (al.limiter) {
+    const forgot = d.pitRoad && !d.limiter && d.speedKmh > 30;
+    if (forgot && !limSaid) alertShow("#ff2a2a", "#fff", "Limitatore!");
+    limSaid = forgot;
+  }
+  if (al.fuel) {
+    const low = d.fuelLaps != null && d.fuelLaps < 1.5 && !d.pitRoad;
+    if (low && !fuelSaid) alertShow("#ff2a2a", "#fff", "Benzina!");
+    if (d.fuelLaps != null && d.fuelLaps > 2.5) fuelSaid = false;
+    else if (low) fuelSaid = true;
+  }
+  if (Date.now() > alertUntil) $("alert").hidden = true;
+}
+
+// ——— aggiornamento dei valori ———
+function render(d) {
+  build();
+  stepSectors(d);
+  const stage = $("stage");
+  const g = d.gear === -1 ? "R" : d.gear === 0 ? "N" : String(d.gear);
+  stage.querySelectorAll(".gear").forEach((x) => (x.textContent = g));
+  const center = (cfg && cfg.center) || "speed";
+  const style = (cfg && cfg.style) || "simple";
+  stage.querySelectorAll(".spv").forEach((x) => {
+    if (center === "delta") {
+      x.textContent = sgn(d.delta);
+      x.classList.toggle("pb", d.delta != null && d.delta <= 0);
+      x.classList.toggle("bad", d.delta != null && d.delta > 0);
+    } else x.textContent = style === "realistic" ? String(d.speedKmh) : `${d.speedKmh} ${style === "rare" ? "KM/H" : "km/h"}`;
+  });
+  stage.querySelectorAll(".rpmv").forEach((x) => (x.textContent = String(Math.round(d.rpm))));
+  const slots = pages()[pgi()].slots || [];
+  stage.querySelectorAll(".slot").forEach((el) => {
+    const it = ITEMS[slots[Number(el.dataset.i)]] || ITEMS.vuota;
+    const [txt, cls] = it[2](d);
+    const b = el.querySelector("b");
+    if (b.textContent !== txt) b.textContent = txt;
+    b.className = cls;
+  });
+  lights(d);
+  alerts(d);
+}
+
+// ——— dati di esempio per l'anteprima nella scheda Cruscotto ———
+function demo() {
+  const t = Date.now() / 1000;
+  const ph = (t % 6) / 6;
+  return {
+    connected: true, onTrack: true, gear: ph < 0.95 ? 4 : 5, speedKmh: Math.round(150 + 80 * ph), rpm: 5000 + 3200 * ph,
+    slFirst: 5600, slShift: 7900, slBlink: 8100, delta: -0.24 + Math.sin(t / 3) * 0.15, lastLap: 106.31, bestLap: 106.07, bestClean: 106.07,
+    fuelL: 22.4, fuelLaps: 8.6, position: 6, cars: 24, lap: 12, track: "Anteprima", car: "", lapCur: t % 106, lapPct: (t % 106) / 106,
+    sectors: [0, 0.34, 0.68], lapsTogo: 9, timeRemain: 760, gapAhead: 1.2, gapBehind: 0.8, incidents: 4, incLimit: 17, bias: 54.5, tc: 3, abs: 2, map: 1,
+    trackTemp: 31.2, airTemp: 22.4, flags: 0, pitRoad: false, limiter: false,
+  };
+}
+
+let started = PREVIEW, fails = 0;
 async function poll() {
   try {
     const r = await fetch("/dati", { cache: "no-store" });
-    render(await r.json());
+    let d = await r.json();
+    if (PREVIEW && !d.connected) d = demo();
     fails = 0;
+    if (!d.connected) {
+      $("wait").hidden = false;
+      $("wait-text").textContent = "In attesa di iRacing: entra in una sessione sul PC.";
+      $("go").hidden = true;
+    } else if (!started) {
+      $("wait").hidden = false;
+      $("wait-text").textContent = `${d.track || "iRacing"} · ${d.car || ""}`;
+      $("go").hidden = false;
+    } else {
+      $("wait").hidden = true;
+      render(d);
+    }
   } catch {
-    if (++fails > 10) { $("wait").hidden = false; $("wait-text").textContent = "PC non raggiungibile: telefono e PC devono essere sulla stessa Wi-Fi."; $("go").hidden = true; }
+    if (PREVIEW) {
+      $("wait").hidden = true;
+      render(demo());
+    } else if (++fails > 10) {
+      $("wait").hidden = false;
+      $("wait-text").textContent = "PC non raggiungibile: telefono e PC devono essere sulla stessa Wi-Fi.";
+      $("go").hidden = true;
+    }
   }
   setTimeout(poll, 66);
 }
 
-// Avvio con un tocco: schermo intero e schermo sempre acceso (dove il telefono lo permette)
+// pagine: scorri a destra o a sinistra
+let tx = null;
+document.addEventListener("touchstart", (e) => (tx = e.touches[0].clientX), { passive: true });
+document.addEventListener("touchend", (e) => {
+  if (tx == null) return;
+  const dx = e.changedTouches[0].clientX - tx;
+  tx = null;
+  if (Math.abs(dx) < 60) return;
+  const n = pages().length;
+  page = (pgi() + (dx < 0 ? 1 : -1) + n) % n;
+  built = "";
+});
+// anteprima: la scheda Cruscotto sceglie pagina e casella evidenziata
+addEventListener("message", (e) => {
+  if (typeof e.data?.page === "number") page = e.data.page;
+  if (typeof e.data?.pick === "number") pickSlot = e.data.pick;
+  built = "";
+});
+
+// avvio con un tocco: schermo intero e schermo sempre acceso (dove il telefono lo permette)
 $("go").addEventListener("click", async () => {
   started = true;
   try { await document.documentElement.requestFullscreen?.(); } catch {}
   try { await screen.orientation?.lock?.("landscape"); } catch {}
   try { await navigator.wakeLock?.request("screen"); } catch {}
 });
+if (PREVIEW) $("wait").hidden = true;
+loadConfig();
 poll();
 </script>
 </body>

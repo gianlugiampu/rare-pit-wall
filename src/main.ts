@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { initOverlaySettings } from "./overlay-settings";
 import { pickBest, renderHighlight } from "./highlight";
+import { initCruscotto } from "./cruscotto";
 
 const SITE = "https://rareprojectmotorsport.com";
 
@@ -89,6 +90,12 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.54.0": [
+    "Nuova scheda «Cruscotto»: scegli come appare il cruscotto sul telefono, con 3 stili (Rare, Realistic e Simple) e un'anteprima dal vivo.",
+    "Scegli cosa mostra ogni casella (delta, settori, benzina, distacchi, incidenti, ripartizione, TC, ABS, mappa…) e crea più pagine: sul telefono si cambiano scorrendo col dito.",
+    "Un cruscotto per le GT e uno per le Formula: il telefono usa da solo quello giusto per l'auto. Luci di cambiata a barra, a pallini o con tutto lo schermo che lampeggia.",
+    "Avvisi a tutto schermo sul telefono: bandiere, limitatore dimenticato in corsia box e benzina quasi finita. Il codice QR ora è in questa scheda.",
+  ],
   "0.53.0": [
     "In «Sposta», il pulsante «Copia da…»: la disposizione di un altro preset (overlay accesi, grandezze e posizioni) copiata in quello in uso, per esempio da Formula a GT3.",
     "In «Sposta», tasto destro su un overlay: compare un popup con le sue impostazioni, accanto all'overlay e sempre in primo piano.",
@@ -237,8 +244,10 @@ window.addEventListener("DOMContentLoaded", async () => {
   listen("last-session", showLast).catch(() => {});
   $("ver").textContent = `v${st.version}`;
   // Cruscotto sul telefono: QR code dell'indirizzo sulla rete di casa (SVG generato dal programma)
+  initCruscotto(st.dashUrl);
   if (st.dashUrl && st.dashQr) {
     $("dash").hidden = false;
+    $("dash-off").hidden = true;
     $("qr").innerHTML = st.dashQr;
     $("dash-url").textContent = st.dashUrl;
   }

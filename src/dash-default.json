@@ -1,0 +1,26 @@
+{
+  "gt": {
+    "style": "realistic",
+    "center": "speed",
+    "lights": "pallini",
+    "colors": "contrasto",
+    "alerts": { "flags": true, "limiter": true, "fuel": true },
+    "pages": [
+      { "name": "Guida", "slots": ["delta", "fuel", "flaps", "togo", "lapcur", "last", "best", "inc", "tc", "map", "bias", "abs", "pos"] },
+      { "name": "Tempi", "slots": ["s1", "s2", "s3", "ideal", "est", "last", "best", "delta", "lapcur", "lap", "pos", "togo", "inc"] },
+      { "name": "Strategia", "slots": ["fuel", "flaps", "ahead", "behind", "pos", "togo", "time", "inc", "track", "air", "bias", "lap", "delta"] }
+    ]
+  },
+  "formula": {
+    "style": "realistic",
+    "center": "speed",
+    "lights": "pallini",
+    "colors": "contrasto",
+    "alerts": { "flags": true, "limiter": true, "fuel": true },
+    "pages": [
+      { "name": "Guida", "slots": ["delta", "last", "best", "pos", "lapcur", "est", "ideal", "inc", "bias", "lap", "togo", "fuel", "flaps"] },
+      { "name": "Tempi", "slots": ["s1", "s2", "s3", "ideal", "est", "last", "best", "delta", "lapcur", "lap", "pos", "togo", "inc"] },
+      { "name": "Strategia", "slots": ["fuel", "flaps", "ahead", "behind", "pos", "togo", "time", "inc", "track", "air", "bias", "lap", "delta"] }
+    ]
+  }
+}

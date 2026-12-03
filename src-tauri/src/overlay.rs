@@ -265,6 +265,11 @@ fn store_active_preset(app: &AppHandle) {
 
 /// In iRacing: cambiata categoria d'auto → il preferito di quella categoria
 static CUR_CAT: Mutex<String> = Mutex::new(String::new());
+/// Categoria dell'auto in uso ("gt" o "formula"), anche per il cruscotto sul telefono
+pub fn current_cat() -> String {
+    let c = CUR_CAT.lock().unwrap().clone();
+    if c.is_empty() { "gt".into() } else { c }
+}
 fn apply_favorite(app: &AppHandle, cat: &str) {
     if *CUR_CAT.lock().unwrap() == cat {
         return;
