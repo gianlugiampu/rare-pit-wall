@@ -891,6 +891,43 @@ function carView(b: (it: Item) => CarView): (it: Item) => View {
   };
 }
 
+// ——— Cartello del box (idea 26, 3/12/2026): dopo il traguardo, posizione, distacchi e giri che mancano ———
+function buildCartello(it: Item): View {
+  const secs = Number(opt(it, "cartello", "secs")) || 4;
+  const when = String(opt(it, "cartello", "when"));
+  const el = document.createElement("div");
+  el.className = "panel cartello";
+  el.innerHTML = `<b class="cb-pos">P–</b><span class="cb-gap"><i>DAVANTI</i><b class="cb-a">–</b></span><span class="cb-gap"><i>DIETRO</i><b class="cb-b">–</b></span><span class="cb-gap"><i>GIRI</i><b class="cb-l">–</b></span>`;
+  const q = (c: string) => el.querySelector(c) as HTMLElement;
+  let prevPct = -1;
+  let until = 0;
+  const g1 = (x: number) => Math.abs(x).toFixed(1).replace(".", ",");
+  return {
+    el,
+    update(f, s) {
+      const sl = s ?? lastSlow;
+      if (prevPct > 0.9 && f.lapPct < 0.1) until = Date.now() + secs * 1000;
+      prevPct = f.lapPct;
+      const okSession = when === "sempre" || (sl?.session ?? "") === "Race";
+      const on = cfg.edit || (okSession && Date.now() < until);
+      el.hidden = !on;
+      if (!on || !sl) return;
+      const cars = lastCars ?? [];
+      const me = cars.find((c) => c.i === sl.me);
+      const L = sl.bestLap ?? sl.lastLap ?? 90;
+      const prog = (c: { lap: number; pct: number }) => c.lap + c.pct;
+      const pos = me ? me.pos : 0;
+      const ahead = me ? cars.find((c) => c.pos === me.pos - 1) : undefined;
+      const behind = me ? cars.find((c) => c.pos === me.pos + 1) : undefined;
+      q(".cb-pos").textContent = pos > 0 ? `P${pos}` : cfg.edit ? "P6" : "P–";
+      q(".cb-a").textContent = me && ahead ? g1((prog(ahead) - prog(me)) * L) : cfg.edit ? "1,2" : "–";
+      q(".cb-b").textContent = me && behind ? g1((prog(me) - prog(behind)) * L) : cfg.edit ? "0,8" : "–";
+      const toGo = lapsToGo(sl, f);
+      q(".cb-l").textContent = toGo != null ? String(Math.max(0, Math.ceil(toGo - 1))) : "–";
+    },
+  };
+}
+
 // ——— Tempo che resta (2/12/2026): conto alla rovescia grande della sessione ———
 function buildCountdown(it: Item): View {
   const when = String(opt(it, "countdown", "when"));
@@ -1196,7 +1233,7 @@ const BUILDERS: Record<string, (it: Item) => View> = {
   delta: buildDelta, sessione: buildSessione, benzina: buildBenzina, pedali: buildPedali,
   relative: carView(buildRelative), classifica: carView(buildClassifica),
   radar: buildRadar, box: buildBox, stratega: buildStratega, bandiere: buildBandiere,
-  frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar, tempi: buildTempi, benzinamini: buildBenzinaMini, countdown: buildCountdown,
+  frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar, tempi: buildTempi, benzinamini: buildBenzinaMini, countdown: buildCountdown, cartello: buildCartello,
   mappa: (it) => {
     const v = buildMappa(it);
     return {
@@ -1347,6 +1384,7 @@ function fit() {
 }
 new ResizeObserver(fit).observe($zoom);
 
+let straightSince = 0;
 let driversRev = -2;
 let mapRev = -2;
 let lastCars: Car[] | null = null;
@@ -1372,6 +1410,14 @@ function onFrame(fr: Frame) {
   const nightMode = String((cfg as Config & { night?: string }).night ?? "auto");
   document.body.classList.toggle("night", nightMode === "sempre" || (nightMode === "auto" && !!fr.fast.night));
   document.body.classList.toggle("neutro", (cfg as Config & { theme?: string }).theme === "neutro");
+  // idea 35 (3/12/2026): l'overlay si nasconde in curva e torna in rettilineo (casella «Nascondi in curva»)
+  if (opt(item(cfg, id), id, "hideCorner") && !cfg.edit) {
+    const c = coachOf(fr.fast);
+    const corner = (c?.cur ?? -1) >= 0 || Math.abs(fr.fast.steer) > 0.5 || fr.fast.brake > 0.2;
+    if (corner) straightSince = 0;
+    else if (!straightSince) straightSince = Date.now();
+    document.body.classList.toggle("corner-hide", corner || Date.now() - straightSince < 600);
+  } else document.body.classList.remove("corner-hide");
   view?.update(fr.fast, fr.slow ?? null, fr.cars ?? null);
 }
 

@@ -245,6 +245,16 @@ function renderDetail() {
   for (const r of d.ranges ?? []) {
     slider(r.label, r.min, r.max, r.step, Number(opt(i, sel, r.key)), r.unit, (v) => setItem(sel, (x) => (x.opts[r.key] = v)));
   }
+  // idea 35 (3/12/2026): per ogni overlay, nascondilo in curva
+  if (!d.noLook) {
+    const l = document.createElement("label");
+    l.className = "row";
+    l.innerHTML = `<input type="checkbox" /> Nascondi in curva (torna in rettilineo)`;
+    const cb = l.querySelector("input")!;
+    cb.checked = !!i.opts.hideCorner;
+    cb.addEventListener("change", () => setItem(sel, (x) => (x.opts.hideCorner = cb.checked)));
+    box.append(l);
+  }
 
   for (const c of d.choices ?? []) {
     const l = document.createElement("label");

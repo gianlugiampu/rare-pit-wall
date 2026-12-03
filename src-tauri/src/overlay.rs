@@ -41,6 +41,8 @@ pub const KINDS: &[Kind] = &[
     Kind { on: false, ..kind("tempi", "Tempi", (190.0, 200.0), (0.9, 0.42)) },
     Kind { on: false, ..kind("benzinamini", "Benzina mini", (120.0, 64.0), (0.94, 0.7)) },
     Kind { on: false, ..kind("countdown", "Tempo che resta", (150.0, 64.0), (0.5, 0.12)) },
+    // cartello del box (idea 26, 3/12/2026), spento di base
+    Kind { on: false, ..kind("cartello", "Cartello del box", (300.0, 70.0), (0.5, 0.3)) },
     kind("sessione", "Sessione", (350.0, 26.0), (0.5, 0.14)),
     kind("benzina", "Benzina", (190.0, 130.0), (0.88, 0.66)),
     kind("pedali", "Pedali", (340.0, 74.0), (0.66, 0.86)),
@@ -1443,7 +1445,7 @@ fn start_reader(app: AppHandle) {
             let director = STATE.lock().unwrap().settings.director && fast.connected && !fast.on_track;
             let need_cars = (bars_open && tick % 2 == 0)
                 || (director && tick % 60 == 0)
-                || (tick % 6 == 0 && (obs || ["relative", "classifica", "mappa", "stratega"].iter().any(|id| app.get_webview_window(&label(id)).is_some())));
+                || (tick % 6 == 0 && (obs || ["relative", "classifica", "mappa", "stratega", "cartello"].iter().any(|id| app.get_webview_window(&label(id)).is_some())));
             let mut cars: Vec<Car> = vec![];
             if let (true, Some(s)) = (need_cars && fast.connected, sdk.as_mut()) {
                 let gi = |s: &mut irsdk::Irsdk, k: &str, i: usize| s.get_at(k, i).map(|v| v.as_i32()).unwrap_or(0);

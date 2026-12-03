@@ -172,6 +172,16 @@ export const DEFS: Record<string, Def> = {
     ],
     choices: [{ key: "layout", label: "Disposizione", options: [["vert", "Verticale (colonna)"], ["oriz", "Orizzontale (striscia)"]], def: "vert" }],
   },
+  cartello: {
+    name: "Cartello del box",
+    desc: "Come il cartello del muretto: dopo il traguardo compare per qualche secondo con posizione, distacco da chi è davanti e da chi è dietro e giri che mancano.",
+    defOn: false,
+    fields: [],
+    choices: [
+      { key: "secs", label: "Resta a schermo", options: [["4", "4 secondi"], ["6", "6 secondi"], ["8", "8 secondi"]], def: "4" },
+      { key: "when", label: "Quando", options: [["gara", "Solo in gara"], ["sempre", "In tutte le sessioni"]], def: "gara" },
+    ],
+  },
   countdown: {
     name: "Tempo che resta",
     desc: "Il tempo che manca alla fine della sessione, grande. Giallo sotto i 5 minuti, rosso quando non c'è più tempo per un giro intero.",

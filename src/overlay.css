@@ -398,3 +398,14 @@ body.neutro #drag { background: rgb(255 255 255 / .05); }
 /* «Sposta»: gli overlay non selezionati si vedono come in gara, un clic li seleziona (3/12/2026) */
 #pick { position: absolute; inset: 0; z-index: 9; cursor: pointer; border-radius: 8px; }
 #pick:hover { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35); }
+
+/* Cartello del box (idea 26, 3/12/2026) */
+.cartello { display: flex; align-items: center; gap: 14px; padding: 6px 16px; width: max-content; border: 2px solid #fff; background: rgb(12 0 21 / var(--bg-a)); }
+.cartello .cb-pos { font: 700 30px "Good Timing", sans-serif; color: #fff; }
+.cartello .cb-gap { display: flex; flex-direction: column; align-items: center; }
+.cartello .cb-gap i { font-style: normal; font-size: 9px; letter-spacing: .1em; color: var(--ink-400); }
+.cartello .cb-gap b { font-size: 20px; color: #fff; font-variant-numeric: tabular-nums; }
+
+/* Nascondi in curva (idea 35, 3/12/2026) */
+#zoom { transition: opacity .25s; }
+body.corner-hide #zoom { opacity: 0; }
