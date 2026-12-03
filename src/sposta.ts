@@ -85,6 +85,26 @@ $("f-ok").addEventListener("click", async () => {
     await load();
   }
 });
+// «Copia da…»: la disposizione di un altro preset in quello in uso (3/12/2026)
+$("b-copy").addEventListener("click", () => {
+  const others = state.presets.filter((p) => p.name !== state.active);
+  if (!others.length) return say("Non ci sono altri preset da copiare");
+  $<HTMLSelectElement>("c-from").innerHTML = others.map((p) => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("");
+  $("form").hidden = true;
+  $("copy").hidden = false;
+});
+$("c-cancel").addEventListener("click", () => ($("copy").hidden = true));
+$("c-ok").addEventListener("click", async () => {
+  const from = $<HTMLSelectElement>("c-from").value;
+  const ok = await call("preset_copy_from", { from });
+  if (ok !== null || !IN_APP) {
+    $("copy").hidden = true;
+    $("msg").style.color = "#3ddc84";
+    say(`✓ Copiato «${from}» in «${active()?.name}»`);
+    setTimeout(() => ($("msg").style.color = ""), 4000);
+    await load();
+  }
+});
 $("b-fav").addEventListener("click", async () => {
   await call("preset_fav", { name: active()?.name });
   await load();

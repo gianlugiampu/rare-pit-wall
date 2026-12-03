@@ -750,6 +750,26 @@ pub async fn preset_delete(app: AppHandle, name: String) -> Result<(), String> {
     Ok(())
 }
 
+/// «Copia da…» (richiesta di Gianluca del 3/12/2026): overlay accesi, grandezze e posizioni di un altro preset
+/// nel preset in uso (foto di sfondo, Serena e preferito restano), e si vedono subito
+#[tauri::command]
+pub async fn preset_copy_from(app: AppHandle, from: String) -> Result<(), String> {
+    let active = {
+        let mut st = STATE.lock().unwrap();
+        let src = st.settings.presets.iter().find(|p| p.name == from).cloned().ok_or("Preset non trovato")?;
+        let active = st.settings.active_preset.clone();
+        if active == from {
+            return Err("È già il preset in uso".into());
+        }
+        let dst = st.settings.presets.iter_mut().find(|p| p.name == active).ok_or("Nessun preset in uso")?;
+        dst.items = src.items;
+        dst.layouts = src.layouts;
+        active
+    };
+    load_preset(&app, &active);
+    Ok(())
+}
+
 /// Salva nel preset in uso la disposizione di adesso (pulsante «Salva»)
 #[tauri::command]
 pub async fn preset_save(app: AppHandle) {

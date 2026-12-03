@@ -18,6 +18,7 @@
       <button type="button" id="b-ren">Rinomina</button>
       <button type="button" id="b-fav">★ Preferito</button>
       <button type="button" id="b-del">Elimina</button>
+      <button type="button" id="b-copy">Copia da…</button>
       <label class="file">Usa una tua foto<input type="file" id="b-photo" accept="image/*" /></label>
       <label class="chk"><input type="checkbox" id="b-mirror" /> Specchietto</label>
       <button type="button" id="b-save" class="main">Salva</button>
@@ -31,6 +32,12 @@
       </select>
       <button type="button" id="f-ok" class="main">Crea</button>
       <button type="button" id="f-cancel">Annulla</button>
+    </div>
+    <div id="copy" hidden>
+      <span>Copia nel preset in uso la disposizione di</span>
+      <select id="c-from"></select>
+      <button type="button" id="c-ok" class="main">Copia</button>
+      <button type="button" id="c-cancel">Annulla</button>
     </div>
     <p id="msg"></p>
     <p id="hint">Trascina gli overlay sopra la foto. Si agganciano ai bordi, al centro e agli altri overlay. Tasto destro su un overlay per le sue impostazioni. Poi premi «Salva».</p>
