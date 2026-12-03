@@ -122,9 +122,10 @@ $<HTMLInputElement>("b-photo").addEventListener("change", (e) => {
   r.readAsDataURL(file);
 });
 
-// specchietto virtuale di iRacing: area in alto al centro da non coprire (acceso e larghezza ricordati sul PC)
+// specchietto virtuale di iRacing (3/12/2026): area da non coprire, da mettere dove e grande come ce l'hai in iRacing
+// (Alt+K nel simulatore); si trascina e si ridimensiona, e il programma lo ricorda (in percentuale dello schermo)
 const mirrorOn = $<HTMLInputElement>("b-mirror");
-const mirrorW = $<HTMLInputElement>("b-mirror-w");
+const mirror = $("mirror");
 const store = (k: string, v: string) => {
   try {
     localStorage.setItem(k, v);
@@ -139,17 +140,47 @@ const read = (k: string, d: string) => {
     return d;
   }
 };
+type Box = { x: number; y: number; w: number; h: number };
+let box: Box = (() => {
+  try {
+    return { x: 32, y: 2, w: 36, h: 9, ...JSON.parse(read("mirrorBox", "{}")) } as Box;
+  } catch {
+    return { x: 32, y: 2, w: 36, h: 9 };
+  }
+})();
 mirrorOn.checked = read("mirror", "1") === "1";
-mirrorW.value = read("mirrorW", "36");
 const drawMirror = () => {
-  $("mirror").hidden = !mirrorOn.checked;
-  $("mirror").style.width = `${mirrorW.value}%`;
-  $("mirror").style.height = `${Math.round(Number(mirrorW.value) / 4)}%`;
+  mirror.hidden = !mirrorOn.checked;
+  Object.assign(mirror.style, { left: `${box.x}%`, top: `${box.y}%`, width: `${box.w}%`, height: `${box.h}%` });
   store("mirror", mirrorOn.checked ? "1" : "0");
-  store("mirrorW", mirrorW.value);
+  store("mirrorBox", JSON.stringify(box));
 };
 mirrorOn.addEventListener("change", drawMirror);
-mirrorW.addEventListener("input", drawMirror);
+// trascina (sul riquadro) o ridimensiona (sull'angolo)
+mirror.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  const resize = (e.target as HTMLElement).id === "mirror-grip";
+  const W = window.innerWidth, H = window.innerHeight;
+  const start = { ...box }, x0 = e.clientX, y0 = e.clientY;
+  mirror.setPointerCapture(e.pointerId);
+  const move = (ev: PointerEvent) => {
+    const dx = ((ev.clientX - x0) / W) * 100, dy = ((ev.clientY - y0) / H) * 100;
+    if (resize) {
+      box.w = Math.min(100 - start.x, Math.max(8, start.w + dx));
+      box.h = Math.min(100 - start.y, Math.max(3, start.h + dy));
+    } else {
+      box.x = Math.min(100 - start.w, Math.max(0, start.x + dx));
+      box.y = Math.min(100 - start.h, Math.max(0, start.y + dy));
+    }
+    drawMirror();
+  };
+  const up = () => {
+    mirror.removeEventListener("pointermove", move);
+    mirror.removeEventListener("pointerup", up);
+  };
+  mirror.addEventListener("pointermove", move);
+  mirror.addEventListener("pointerup", up);
+});
 drawMirror();
 
 // linee dello snap mentre si sposta un overlay

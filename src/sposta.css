@@ -6,7 +6,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #0c0015; f
 #bg { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 #guides { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #guides line { stroke: #3ddc84; stroke-width: 1.5; stroke-dasharray: 6 5; }
-#mirror { position: fixed; top: 2%; left: 50%; transform: translateX(-50%); width: 36%; height: 9%; border: 2px dashed #ffc93c; background: rgb(255 201 60 / .12); border-radius: 6px; display: grid; place-items: center; pointer-events: none; }
+#mirror { position: fixed; border: 2px dashed #ffc93c; background: rgb(255 201 60 / .12); border-radius: 6px; display: grid; place-items: center; cursor: move; }
+#mirror-grip { position: absolute; right: -2px; bottom: -2px; width: 16px; height: 16px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, #ffc93c 50%); border-radius: 0 0 6px 0; }
 #mirror span { font-weight: 700; font-size: 11px; color: #ffc93c; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 0 3px #000; }
 #bar, #form { position: fixed; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: rgb(12 0 21 / .92); border: 1px solid #5e00a1; border-radius: 10px; padding: 7px 10px; max-width: 96vw; }
 #bar { bottom: 16px; }
@@ -21,7 +22,6 @@ button:hover, .file:hover { background: rgb(255 255 255 / .08); }
 button.main { background: #9600ff; border-color: #9600ff; font-weight: 700; }
 .file input { display: none; }
 .chk { display: flex; align-items: center; gap: 4px; color: #ffc93c; }
-input[type="range"] { width: 90px; accent-color: #ffc93c; }
 #form input, #form select { background: #1a0d24; color: #fff; border: 1px solid #5e00a1; border-radius: 6px; padding: 4px 8px; font: inherit; }
 #form input { width: 240px; }
 #msg { position: fixed; bottom: 120px; left: 50%; transform: translateX(-50%); color: #ff4d6a; font-weight: 700; text-shadow: 0 0 4px #000; }

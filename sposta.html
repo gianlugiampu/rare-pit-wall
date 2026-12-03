@@ -9,7 +9,7 @@
   <body>
     <!-- «Sposta» fuori da iRacing (3/12/2026): foto di riferimento dietro gli overlay e barra dei preset -->
     <img id="bg" alt="" />
-    <div id="mirror" hidden><span>Specchietto virtuale</span></div>
+    <div id="mirror" hidden><span>Specchietto virtuale</span><i id="mirror-grip" title="Trascina per cambiare la grandezza"></i></div>
     <svg id="guides"></svg>
     <div id="bar">
       <div id="chips"></div>
@@ -20,7 +20,6 @@
       <button type="button" id="b-del">Elimina</button>
       <label class="file">Usa una tua foto<input type="file" id="b-photo" accept="image/*" /></label>
       <label class="chk"><input type="checkbox" id="b-mirror" /> Specchietto</label>
-      <input type="range" id="b-mirror-w" min="20" max="60" step="1" title="Larghezza dello specchietto" />
       <button type="button" id="b-save" class="main">Salva</button>
       <button type="button" id="b-close">Chiudi</button>
     </div>
