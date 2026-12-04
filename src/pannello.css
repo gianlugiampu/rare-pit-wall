@@ -13,3 +13,6 @@ html, body { background: transparent; font: 12px Montserrat, sans-serif; color: 
 #panel .v { width: 38px; text-align: right; color: #e6c7ff; }
 button { border: 1px solid rgb(255 255 255 / .25); border-radius: 6px; padding: 0 8px; color: #fff; background: transparent; cursor: pointer; font: inherit; }
 button:hover { background: rgb(255 255 255 / .1); }
+/* Guida (4/12/2026): «?» accanto alla × */
+.pn-btns { display: flex; gap: 6px; }
+.pn-q { border-color: #9600ff; color: #c78cff; font-weight: 700; }

@@ -166,3 +166,49 @@ body:has(#main:not([hidden])) { display: flex; flex-direction: column; overflow:
 .cr-slots.six { grid-template-rows: repeat(3, auto); grid-auto-flow: column; }
 .cr-slots label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--ink400); }
 .cr-slots label.pick select { border-color: var(--main); box-shadow: 0 0 0 1px var(--main); }
+
+/* scheda Guida (4/12/2026) */
+.pane.gd.sel { display: grid; grid-template-columns: 220px minmax(0, 1fr); padding: 0; height: 100%; }
+.gd-toc { border-right: 1px solid var(--line); padding: 14px 10px; overflow-y: auto; }
+.gd-search { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.gd-search:focus-within { border-color: var(--main); }
+.gd-search svg { width: 16px; height: 16px; stroke: var(--ink400); fill: none; stroke-width: 2; flex: none; }
+.gd-search input { flex: 1; min-width: 0; background: none; border: 0; color: #fff; font: inherit; outline: none; user-select: text; }
+.gd-grp { margin: 14px 4px 4px; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink600); font-weight: 700; }
+.gd-toc a { display: block; padding: 5px 10px; border-radius: 6px; color: #cfc8d8; font-size: 13px; cursor: pointer; }
+.gd-toc a:hover { background: rgba(150, 0, 255, .08); }
+.gd-toc a.sel { background: rgba(150, 0, 255, .18); color: #fff; font-weight: 700; }
+.gd-none { padding: 8px 10px; color: var(--ink400); font-size: 12px; }
+.gd-page { padding: 18px 24px 30px; overflow-y: auto; user-select: text; }
+.gd-crumb { font-size: 12px; color: var(--ink400); }
+.gd-page h2 { font-size: 22px; margin-top: 2px; }
+.gd-intro { margin-top: 6px; color: #e4dcef; max-width: 72ch; }
+.gd-note { margin-top: 10px; color: var(--ink400); font-size: 13px; }
+.gd-page a { color: var(--p300); cursor: pointer; }
+.gd-shot { margin: 14px 0 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; max-width: 720px; }
+.gd-shot img { display: block; width: 100%; }
+.gd-shot figcaption { padding: 5px 10px; font-size: 11px; color: var(--ink400); background: var(--card); }
+.gd-sec { margin-top: 18px; }
+.gd-sec h3 { font-size: 14px; }
+.gd-steps { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: s; max-width: 760px; }
+.gd-steps li { position: relative; padding: 6px 0 6px 32px; border-top: 1px solid var(--line); }
+.gd-steps li::before { counter-increment: s; content: counter(s); position: absolute; left: 0; top: 6px; width: 21px; height: 21px; border-radius: 50%; background: var(--main); color: #fff; font-weight: 700; font-size: 11px; display: grid; place-items: center; }
+.gd-steps b, .gd-kv b { color: #fff; }
+.gd-kv { margin-top: 8px; display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr); border-top: 1px solid var(--line); max-width: 760px; }
+.gd-kv > div { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+.gd-tip { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--p700); border-radius: 8px; background: rgba(150, 0, 255, .08); max-width: 760px; }
+.gd-tip b { color: var(--p300); }
+.gd-also { margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+.gd-also a { border: 1px solid var(--line); border-radius: 99px; padding: 4px 12px; color: #fff !important; font-size: 12px; }
+.gd-also a:hover { border-color: var(--main); }
+.gd-cmd { margin-top: 8px; border-top: 1px solid var(--line); max-width: 760px; }
+.gd-cmd > div { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.gd-cmd q { color: #fff; font-weight: 700; quotes: "«" "»"; }
+.gd-cmd em { display: block; font-style: normal; color: var(--ink400); font-size: 12px; margin-top: 2px; }
+.gd-auto { font: 400 11px Montserrat, sans-serif; color: var(--pb); text-transform: none; letter-spacing: 0; margin-left: 8px; }
+.gd-faq { margin-top: 12px; max-width: 760px; }
+.gd-faq details { border-top: 1px solid var(--line); padding: 9px 0; }
+.gd-faq summary { cursor: pointer; color: #fff; font-weight: 700; }
+.gd-faq details p { margin-top: 6px; }
+.help-q { margin-left: 10px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid var(--main); background: transparent; color: var(--p300); font: 700 12px Montserrat, sans-serif; vertical-align: middle; }
+.help-q:hover { background: var(--main); color: #fff; }

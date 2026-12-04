@@ -4,6 +4,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { initOverlaySettings } from "./overlay-settings";
 import { pickBest, renderHighlight } from "./highlight";
 import { initCruscotto } from "./cruscotto";
+import { initGuida } from "./guida";
 
 const SITE = "https://rareprojectmotorsport.com";
 
@@ -90,6 +91,11 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.55.0": [
+    "Nuova scheda «Guida»: la wiki del programma, con un'immagine e i passi per ogni scheda, ogni overlay e Serena, più le domande frequenti. Si cerca per parola.",
+    "Il pulsante «?» accanto al titolo di ogni scheda, nell'elenco degli overlay e nel popup del tasto destro apre la pagina giusta della Guida.",
+    "La pagina «Comandi a voce» mostra tutte le frasi che Serena capisce, sempre aggiornata.",
+  ],
   "0.54.0": [
     "Nuova scheda «Cruscotto»: scegli come appare il cruscotto sul telefono, con 3 stili (Rare, Realistic e Simple) e un'anteprima dal vivo.",
     "Scegli cosa mostra ogni casella (delta, settori, benzina, distacchi, incidenti, ripartizione, TC, ABS, mappa…) e crea più pagine: sul telefono si cambiano scorrendo col dito.",
@@ -245,6 +251,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   $("ver").textContent = `v${st.version}`;
   // Cruscotto sul telefono: QR code dell'indirizzo sulla rete di casa (SVG generato dal programma)
   initCruscotto(st.dashUrl);
+  initGuida();
   if (st.dashUrl && st.dashQr) {
     $("dash").hidden = false;
     $("dash-off").hidden = true;

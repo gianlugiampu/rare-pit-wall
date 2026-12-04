@@ -1,0 +1,377 @@
+// Scheda Guida (4/12/2026, bozza wiki-v1 approvata da Gianluca): la wiki del programma.
+// Argomenti brevi con immagine, passi e consigli; ricerca; «?» in ogni scheda e nel popup di ogni overlay.
+// Testi e immagini sono dentro il programma (funziona senza internet). Le pagine degli overlay prendono nome,
+// descrizione e impostazioni da overlay-defs.ts e i comandi di Serena dal programma (guide_voice): restano aggiornate da sole.
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { DEFS } from "./overlay-defs";
+
+const IMGS = import.meta.glob("./assets/guida/*.jpg", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const img = (name: string) => IMGS[`./assets/guida/${name}.jpg`];
+
+type Page = { id: string; group: string; title: string; words: string; body: () => string | Promise<string> };
+type VoiceCmd = { id: string; name: string; phrases: string[]; button: boolean };
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+// ——— pezzi delle pagine ———
+const shot = (name: string, cap: string) => (img(name) ? `<figure class="gd-shot"><img src="${img(name)}" alt=""><figcaption>${cap}</figcaption></figure>` : "");
+const steps = (title: string, list: string[]) => `<div class="gd-sec"><h3 class="d">${title}</h3><ol class="gd-steps">${list.map((x) => `<li>${x}</li>`).join("")}</ol></div>`;
+const kv = (title: string, rows: [string, string][]) =>
+  rows.length ? `<div class="gd-sec"><h3 class="d">${title}</h3><div class="gd-kv">${rows.map(([k, v]) => `<div><b>${k}</b></div><div>${v}</div>`).join("")}</div></div>` : "";
+const tip = (t: string) => `<div class="gd-tip"><b>Consiglio ·</b> ${t}</div>`;
+const also = (ids: string[]) => `<div class="gd-also">${ids.map((i) => `<a data-go="${i}">${esc(PAGES.find((p) => p.id === i)?.title ?? i)}</a>`).join("")}</div>`;
+const head = (group: string, title: string, intro: string) => `<p class="gd-crumb">${group}</p><h2 class="d">${title}</h2><p class="gd-intro">${intro}</p>`;
+const kbd = (t: string) => `<span class="kbd">${t}</span>`;
+
+// ——— overlay: consigli e collegamenti scritti a mano (il resto viene da overlay-defs.ts) ———
+const OV: Record<string, { tip?: string; also?: string[]; note?: string }> = {
+  relative: { tip: "Il colore del nome ti dice chi è un giro avanti (rosa) o doppiato (azzurro): con i doppiati non serve difendersi.", also: ["ov-classifica", "ov-radar"] },
+  classifica: { tip: "La freccia verde/rossa accanto alla posizione dice quante posizioni hai guadagnato o perso dal via.", also: ["ov-relative", "ov-stratega"] },
+  stratega: { tip: "Guarda «tra quanti giri vi prendete»: se è più dei giri che mancano, puoi gestire.", also: ["ov-classifica", "ov-benzina"], note: "Si vede solo in gara. L'immagine in pista arriverà con la prossima versione della Guida." },
+  bandiere: { tip: "Serena dice la bandiera a voce: l'overlay serve per vederla anche con la radio spenta.", also: ["ov-incidenti"] },
+  frenata: { tip: "Funziona meglio dopo qualche giro pulito: il riferimento è il tuo giro migliore o quello del compagno (scheda Voce → Coach).", also: ["ov-curva", "ov-tracce", "serena-coach"] },
+  tracce: { tip: "Se la tua linea del freno parte prima di quella tratteggiata, stai frenando troppo presto.", also: ["ov-frenata", "ov-pedali"] },
+  delta: { tip: "I giri con tagli o uscite di pista non contano come riferimento: il delta resta affidabile anche dopo un errore. Il riferimento si cambia anche a voce («delta migliore», «delta compagno»…).", also: ["ov-tempi", "ov-deltabar", "ov-lanciato"] },
+  box: { tip: "Il team scrive dal sito, nella pagina Live della gara. Il messaggio arriva anche in cuffia.", also: ["tab-pista"] },
+  radar: { tip: "Se usi lo spotter di Serena, spegni quello di iRacing per non sentire due voci.", also: ["ov-relative", "serena-spotter"] },
+  mappa: { tip: "I pallini viola sono le auto Rare: in gara vedi subito dove sono i compagni.", also: ["ov-relative"] },
+  meteo: { tip: "Si può scegliere in orizzontale o in verticale. La freccia del vento è girata rispetto alla tua auto: punta dove soffia.", also: ["ov-sessione"] },
+  cartello: { tip: "Compare da solo dopo il traguardo: non serve guardarlo in curva.", also: ["ov-stratega", "ov-classifica"] },
+  countdown: { tip: "Quando diventa rosso non c'è più tempo per un giro intero: quello che stai facendo potrebbe essere l'ultimo.", also: ["ov-sessione"] },
+  benzinamini: { tip: "La versione piccola dell'overlay Benzina: utile se vuoi solo il numero dei giri.", also: ["ov-benzina"] },
+  tempi: { tip: "Il giro ideale è la somma dei tuoi settori migliori: ti dice quanto potresti fare mettendo insieme il meglio.", also: ["ov-delta", "ov-lanciato"] },
+  lanciato: { tip: "Viola vuol dire che stai battendo il migliore della sessione: è il giro da non sbagliare.", also: ["ov-delta", "ov-tempi"] },
+  bias: { tip: "Compare solo quando cambi la ripartizione: il resto del tempo non occupa spazio.", also: ["ov-sessione"] },
+  deltabar: { tip: "Mettila in basso al centro: la vedi con la coda dell'occhio senza staccare lo sguardo dalla pista.", also: ["ov-delta"] },
+  curva: { tip: "Ottima per imparare una pista nuova insieme alla modalità Scoperta di Serena.", also: ["ov-frenata", "serena-coach"] },
+  incidenti: { tip: "Compare da solo quando ti avvicini al limite: se lo vedi, guida con prudenza.", also: ["ov-sessione", "ov-bandiere"] },
+  sessione: { tip: "Una riga sola con le cose che guardi spesso: puoi aggiungere temperature, bandiera e ora.", also: ["ov-meteo", "ov-incidenti"] },
+  benzina: { tip: "Servono 2–3 giri puliti per calcolare bene il consumo: nei primi giri i numeri si aggiustano.", also: ["ov-benzinamini", "tab-pista"] },
+  pedali: { tip: "Utile in allenamento per vedere se freni a fondo o se dai gas troppo presto in uscita.", also: ["ov-tracce"] },
+};
+
+function overlayPage(id: string): string {
+  const d = DEFS[id];
+  const x = OV[id] ?? {};
+  const fields: [string, string][] = d.fields.map((f) => [f.label, f.def ? "acceso di base" : "spento di base"]);
+  for (const c of d.choices ?? []) fields.unshift([c.label, c.options.map(([, l]) => l).join(" · ")]);
+  for (const r of d.ranges ?? []) fields.push([r.label, `da ${r.min} a ${r.max}${r.unit ? ` ${r.unit}` : ""}`]);
+  return (
+    head("Overlay", esc(d.name), esc(d.desc)) +
+    (x.note ? `<p class="gd-note">${x.note}</p>` : "") +
+    shot(`ov-${id}`, `${esc(d.name)} in pista (immagine con dati di esempio)`) +
+    steps("Come si usa", [
+      `Scheda <b>Overlay</b> → nell'elenco clicca <b>${esc(d.name)}</b> e accendilo.`,
+      `Premi <b>Sposta gli overlay</b> (o ${kbd("Ctrl+Maiusc+M")} dentro iRacing) e trascinalo dove vuoi; tira l'angolo viola per cambiare la grandezza.`,
+      `Con il <b>tasto destro</b> sull'overlay (in «Sposta») si apre il popup con le sue impostazioni, quelle qui sotto.`,
+    ]) +
+    kv("Cosa puoi cambiare", fields) +
+    (x.tip ? tip(x.tip) : "") +
+    also([...(x.also ?? []), "ov-sposta"])
+  );
+}
+
+// ——— Serena: comandi presi dal programma ———
+let voiceCache: VoiceCmd[] | null = null;
+const voice = async () => (voiceCache ??= await invoke<VoiceCmd[]>("guide_voice").catch(() => []));
+
+async function commandsPage(): Promise<string> {
+  const list = (await voice()).filter((c) => c.phrases.length);
+  const rows = list
+    .map((c) => `<div><q>${esc(c.phrases[0])}</q><span>${esc(c.name.replace(/^Chiedi: /, ""))}${c.phrases.length > 1 ? `<em>Anche: ${c.phrases.slice(1).map((p) => `«${esc(p)}»`).join(", ")}</em>` : ""}</span></div>`)
+    .join("");
+  return (
+    head("Serena", `Comandi a voce <span class="gd-auto">● sempre aggiornata dal programma</span>`, `Tieni premuto il tasto ${kbd("Tieni premuto e parla")}, dì una di queste frasi e lascia il tasto: Serena risponde in cuffia. Funziona senza internet.`) +
+    steps("Per iniziare", [
+      "Scheda <b>Voce</b> → <b>Comandi a voce</b> → <b>Scarica i comandi a voce</b> (65 MB, una volta sola).",
+      "Scegli il <b>microfono</b> (quello delle cuffie).",
+      "In <b>Comandi rapidi</b> assegna un tasto del volante a <b>Tieni premuto e parla</b>.",
+    ]) +
+    `<div class="gd-sec"><h3 class="d">Le frasi</h3><div class="gd-cmd">${rows || "<p>Elenco non disponibile.</p>"}</div></div>` +
+    tip("Parla dopo aver premuto il tasto e lascialo quando hai finito. Se Serena non capisce, prova una delle altre frasi dello stesso comando.") +
+    also(["serena-tasti", "tab-voce", "faq"])
+  );
+}
+
+async function buttonsPage(): Promise<string> {
+  const list = (await voice()).filter((c) => c.button);
+  return (
+    head("Serena", "Tasti sul volante", "Ogni comando si può mettere su un tasto del volante, della button box o della tastiera: Serena risponde subito, anche in gara.") +
+    steps("Come si assegna un tasto", [
+      "Scheda <b>Voce</b> → <b>Comandi rapidi</b>.",
+      "Accanto al comando premi <b>Assegna</b>, poi premi il tasto sul volante (o la combinazione sulla tastiera).",
+      "Prova con <b>Prova</b>: Serena deve rispondere in cuffia.",
+    ]) +
+    kv("Comandi che puoi mettere su un tasto", list.map((c) => [esc(c.name), c.id === "delta" ? "A ogni pressione cambia riferimento: tuo migliore → migliore della sessione → ultimo giro." : c.id === "parla" ? "Il tasto per i comandi a voce: tienilo premuto mentre parli." : ""])) +
+    tip("Se premi più tasti di fila, Serena dice solo l'ultima risposta: non si accumulano.") +
+    also(["serena-comandi", "tab-voce"])
+  );
+}
+
+// ——— tutte le pagine ———
+const PAGES: Page[] = [
+  {
+    id: "start", group: "Primi passi", title: "Collegare il programma", words: "codice collega account sito profilo avvio windows",
+    body: () =>
+      head("Primi passi", "Collegare il programma", "Rare Pit Wall si collega una volta sola al tuo account del sito: da lì manda giri, risultati e impostazioni.") +
+      steps("Come si collega", [
+        "Sul sito apri <b>Profilo</b> → <b>Rare Pit Wall</b> e premi per avere il <b>codice di 6 caratteri</b>.",
+        "Nel programma scrivi il codice e premi <b>Collega</b>.",
+        "Fatto: il programma resta vicino all'orologio di Windows anche quando chiudi la finestra.",
+      ]) +
+      tip("In <b>Collegamento</b> spunta «Parti con Windows»: così è sempre acceso quando entri in iRacing.") +
+      also(["tour", "prima-gara", "tab-coll"]),
+  },
+  {
+    id: "tour", group: "Primi passi", title: "Le schede in un minuto", words: "schede menu in pista overlay voce cruscotto replay collegamento",
+    body: () =>
+      head("Primi passi", "Le schede in un minuto", "La finestra ha una scheda per ogni cosa. Clicca un nome per aprire la sua pagina.") +
+      kv("Le schede", [
+        [`<a data-go="tab-pista">In pista</a>`, "Cosa succede adesso, ultima sessione, pit wall, box automatico, allenamento, controllo prima della gara."],
+        [`<a data-go="tab-overlay">Overlay</a>`, "Accendi, sposta e regola le grafiche sopra iRacing; grafiche per le dirette (OBS)."],
+        [`<a data-go="tab-voce">Voce</a>`, "Serena: cosa dice da sola, tasti del volante e comandi a voce."],
+        [`<a data-go="tab-cruscotto">Cruscotto</a>`, "Il telefono come cruscotto dell'auto, con il codice QR."],
+        [`<a data-go="tab-replay">Replay</a>`, "I momenti della gara, le clip video e gli highlight per i social."],
+        [`<a data-go="tab-coll">Collegamento</a>`, "Account, avvio con Windows, copia delle impostazioni, segnala un problema."],
+        [`<a data-go="faq">Guida</a>`, "Questa scheda: spiegazioni e domande frequenti."],
+      ]) +
+      also(["start", "prima-gara"]),
+  },
+  {
+    id: "prima-gara", group: "Primi passi", title: "Prima di una gara", words: "controlla gara pronto borderless finestra checklist",
+    body: () =>
+      head("Primi passi", "Prima di una gara", "Un minuto per essere sicuri che sia tutto pronto.") +
+      steps("La lista", [
+        "Scheda <b>In pista</b> → <b>Controlla</b>: verifica sito, iRacing, overlay, voce, microfono e volante. Le righe con ✗ dicono cosa sistemare.",
+        "In iRacing la grafica deve essere in <b>finestra a schermo intero</b> («Borderless»), altrimenti gli overlay non si vedono.",
+        "Scheda <b>Voce</b> → profilo <b>Gara</b>: Serena dice solo le cose importanti.",
+        "Se il team segue la gara dal sito, accendi <b>Pit wall in diretta</b> (o lascia «Accendi da solo nelle gare del calendario»).",
+      ]) +
+      tip("Se usi lo spotter di Serena, spegni quello di iRacing.") +
+      also(["tab-pista", "ov-sposta", "faq"]),
+  },
+  {
+    id: "tab-pista", group: "Schede", title: "In pista", words: "live giro posizione benzina pit wall diretta box automatico allenamento obiettivo frenata classifica controlla ultima sessione",
+    body: () =>
+      head("Schede", "In pista", "Quello che succede adesso, più gli strumenti per la gara e l'allenamento. Apri iRacing ed entra in una sessione: il resto parte da solo.") +
+      shot("tab-pista", "La scheda In pista") +
+      kv("Cosa trovi", [
+        ["Ultima sessione", "Giri, giri puliti, migliore, costanza e il consiglio del Coach della sessione appena finita."],
+        ["Pit wall in diretta", "Il team vede dal sito benzina, giri, posizione e distacchi e ti può scrivere (overlay Box e voce)."],
+        ["Box automatico", "In gara, entrando in corsia box, imposta da solo in iRacing la benzina per arrivare in fondo e le gomme. Serena dice cosa ha preparato."],
+        ["Allenamento", "Un obiettivo (giri puliti sotto un tempo, giri costanti) e l'allenamento di frenata su una curva. Classifica del team per pista e auto."],
+        ["Controllo prima della gara", "Un clic per vedere se è tutto pronto."],
+      ]) +
+      also(["prima-gara", "ov-box", "ov-benzina"]),
+  },
+  {
+    id: "tab-overlay", group: "Schede", title: "Overlay", words: "overlay attivi accendi grafiche obs diretta streaming leggera notte aspetto sfondo",
+    body: () =>
+      head("Schede", "Overlay", "Le grafiche sopra iRacing: delta, classifica, radar, benzina e tutte le altre. Ognuna ha la sua pagina in questa Guida.") +
+      shot("tab-overlay", "La scheda Overlay") +
+      kv("Le impostazioni generali", [
+        ["Quando si vedono", "Solo in macchina, con iRacing aperto (anche nei replay) o sempre."],
+        ["Ricorda per auto / per sessione", "Overlay accesi diversi per ogni auto o per prova, qualifica e gara."],
+        ["Modalità streaming", "Stratega, Benzina e Box non si vedono nella diretta (tu li vedi)."],
+        ["Modalità leggera", "Overlay più leggeri per i PC meno potenti."],
+        ["Aspetto e sfondo", "Rare (viola) o neutro (grigio), trasparenza di tutti gli sfondi, modalità notte."],
+        ["Per la diretta (OBS)", "Indirizzi da mettere in OBS come sorgente browser: torre, battaglia e altre grafiche."],
+      ]) +
+      also(["ov-sposta", "ov-delta", "ov-classifica"]),
+  },
+  {
+    id: "ov-sposta", group: "Overlay", title: "Spostare gli overlay e i preset", words: "sposta preset snap specchietto copia da tasto destro popup posizione grandezza gt formula preferito",
+    body: () =>
+      head("Overlay", "Spostare gli overlay e i preset", "Con «Sposta» metti ogni overlay dove vuoi e salvi disposizioni diverse per GT e Formula.") +
+      steps("Spostare", [
+        `Scheda <b>Overlay</b> → <b>Sposta gli overlay</b>, oppure ${kbd("Ctrl+Maiusc+M")} dentro iRacing.`,
+        "Clicca un overlay per selezionarlo, trascinalo; tira l'<b>angolo viola</b> per ingrandirlo. Si aggancia ai bordi, al centro e agli altri overlay.",
+        "<b>Tasto destro</b> su un overlay: popup con le sue impostazioni (acceso, sfondo, grandezza, cosa mostrare).",
+        "Premi <b>Blocca e salva</b>.",
+      ]) +
+      kv("Preset", [
+        ["Cosa sono", "Disposizioni con un nome (per esempio «GT3 gara»), per GT o per Formula."],
+        ["★ Preferito", "Il preset con la stella è quello usato da solo in iRacing quando guidi un'auto di quella categoria."],
+        ["Copia da…", "Copia la disposizione di un altro preset in quello in uso (per esempio da Formula a GT3)."],
+        ["Fuori da iRacing", "Si vede una foto di riferimento (abitacolo GT3 o Formula) e lo specchietto virtuale, per capire gli spazi."],
+      ]) +
+      tip(`${kbd("Ctrl+Maiusc+O")} mostra o nasconde tutti gli overlay dentro iRacing.`) +
+      also(["tab-overlay", "ov-delta"]),
+  },
+  ...Object.keys(DEFS)
+    .sort((a, b) => DEFS[a].name.localeCompare(DEFS[b].name, "it"))
+    .map((id): Page => ({ id: `ov-${id}`, group: "Overlay", title: DEFS[id].name, words: `${DEFS[id].desc} ${DEFS[id].fields.map((f) => f.label).join(" ")}`, body: () => overlayPage(id) })),
+  {
+    id: "tab-voce", group: "Schede", title: "Voce (Serena)", words: "serena voce volume velocità uscita audio cuffie profilo gara allenamento frasi corte",
+    body: () =>
+      head("Schede", "Voce (Serena)", "Serena è l'ingegnere in cuffia: dice da sola tempi, benzina, distacchi e bandiere, e risponde quando le chiedi qualcosa.") +
+      shot("tab-voce", "La scheda Voce") +
+      kv("Cosa trovi", [
+        ["Voce, volume, velocità", "Scarica la voce Serena la prima volta, poi regola volume e velocità. «Prova la voce» per sentirla."],
+        ["Uscita audio", "Cuffie o casse, per la voce e i bip."],
+        ["Profili veloci", "<b>Gara</b>: solo le cose importanti. <b>Allenamento</b>: tutto."],
+        ["Cosa dire", "Tempo di ogni giro, benzina, distacchi, bandiere, info gara, Stratega, Coach, bip di frenata, modalità Scoperta."],
+        ["Spotter Rare", "«Macchina a sinistra», «libero»… (spegni quello di iRacing)."],
+        ["Comandi", "Tasti del volante e comandi a voce: hanno le loro pagine."],
+      ]) +
+      also(["serena-comandi", "serena-tasti", "serena-coach", "serena-spotter"]),
+  },
+  { id: "serena-comandi", group: "Serena", title: "Comandi a voce", words: "comandi voce frasi microfono parla benzina distacchi delta gomme meteo ripeti silenzio riassunto", body: commandsPage },
+  { id: "serena-tasti", group: "Serena", title: "Tasti sul volante", words: "tasti volante pulsanti button box tastiera assegna comandi rapidi", body: buttonsPage },
+  {
+    id: "serena-coach", group: "Serena", title: "Coach, bip e Scoperta", words: "coach consiglio bip frenata 3 2 1 scoperta imparare pista curva riferimento",
+    body: () =>
+      head("Serena", "Coach, bip e Scoperta", "Gli aiuti per andare più forte, tutti nella scheda Voce.") +
+      kv("Cosa fanno", [
+        ["Coach", "In prova e qualifica, a fine giro ti dice la curva dove perdi di più rispetto al riferimento. Avvisa anche quando il passo cala."],
+        ["Riferimento", "Il tuo giro migliore della sessione o quello del compagno più veloce (stessa pista e auto, dal sito)."],
+        ["Bip di frenata", "Tre bip a 50, 33 e 17 metri, uno lungo quando frenare e uno doppio quando rilasciare. Si scelgono per prova, qualifica e gara."],
+        ["Modalità Scoperta", "Solo in prova: prima di ogni curva il verso, la marcia e se frenare. Per imparare una pista nuova."],
+      ]) +
+      tip("Per imparare una pista: Scoperta accesa, overlay «Prossima curva» e «Frenata», poi qualche giro tranquillo.") +
+      also(["ov-frenata", "ov-curva", "tab-voce"]),
+  },
+  {
+    id: "serena-spotter", group: "Serena", title: "Spotter", words: "spotter macchina sinistra destra libero affiancata",
+    body: () =>
+      head("Serena", "Spotter", "Serena ti avvisa delle auto affiancate: «macchina a sinistra», «due a destra», «libero».") +
+      steps("Come si usa", [
+        "Scheda <b>Voce</b> → spunta <b>Spotter Rare</b>.",
+        "Premi <b>Prova lo spotter</b> per sentire le frasi.",
+        "In iRacing spegni lo spotter di iRacing, così non senti due voci.",
+      ]) +
+      also(["ov-radar", "tab-voce"]),
+  },
+  {
+    id: "tab-cruscotto", group: "Schede", title: "Cruscotto sul telefono", words: "telefono qr cruscotto caselle pagine stile rare realistic simple luci cambiata avvisi limitatore benzina bandiere gt formula",
+    body: () =>
+      head("Schede", "Cruscotto sul telefono", "Il telefono diventa il cruscotto dell'auto: marcia, luci di cambiata e le caselle che scegli tu.") +
+      shot("tab-cruscotto", "La scheda Cruscotto con l'anteprima") +
+      steps("Collegare il telefono", [
+        "Telefono e PC sulla <b>stessa Wi-Fi</b>.",
+        "Inquadra il <b>codice QR</b> della scheda Cruscotto con la fotocamera del telefono e apri il link.",
+        "Gira il telefono in orizzontale e tocca <b>Avvia il cruscotto</b> (schermo intero e sempre acceso).",
+      ]) +
+      kv("Cosa puoi scegliere", [
+        ["GT e Formula", "Due cruscotti diversi: il telefono usa da solo quello della categoria dell'auto."],
+        ["Stile", "Rare, Realistic (display GT3 o volante Formula) o Simple."],
+        ["Caselle", "Clicca una casella nell'anteprima e scegli cosa mostra: delta, settori, benzina, distacchi, incidenti, ripartizione, TC, ABS, mappa…"],
+        ["Pagine", "Più pagine da scorrere col dito sul telefono. Doppio clic sul nome per cambiarlo."],
+        ["Luci di cambiata", "Barra, pallini o tutto lo schermo che lampeggia; colori Rare o alto contrasto."],
+        ["Avvisi a tutto schermo", "Bandiere, limitatore dimenticato in corsia box, benzina quasi finita."],
+      ]) +
+      tip("Si salva da solo: il telefono si aggiorna entro 2 secondi, anche in pista.") +
+      also(["faq"]),
+  },
+  {
+    id: "tab-replay", group: "Schede", title: "Replay e clip", words: "replay momenti clip video highlight social reel discord commento esporta",
+    body: () =>
+      head("Schede", "Replay e clip", "I momenti dell'ultima gara (sorpassi, giro veloce, incidenti…) per rivederli nel replay di iRacing e farne clip.") +
+      shot("tab-replay", "La scheda Replay") +
+      kv("Cosa trovi", [
+        ["Momenti", "Premi «Vai»: il replay di iRacing salta 5 secondi prima del momento e inquadra la tua auto."],
+        ["Clip video", "Spunta i momenti e premi «Esporta»: iRacing registra ogni momento. Si possono mandare sul canale Discord del team."],
+        ["Commento del replay", "Guardando un replay, Serena commenta giro per giro: tempo, curve dove hai guadagnato o perso."],
+        ["Highlight per i social", "Un video verticale 9:16 con le 3 clip migliori e la grafica Rare, pronto per Instagram e TikTok."],
+      ]) +
+      tip("Durante la gara puoi segnare un momento con il comando «segna questo momento» (a voce o con un tasto).") +
+      also(["serena-comandi"]),
+  },
+  {
+    id: "tab-coll", group: "Schede", title: "Collegamento", words: "account sito scollega windows copia sicurezza backup ripristina segnala problema",
+    body: () =>
+      head("Schede", "Collegamento", "Account, avvio con Windows, copia delle impostazioni e segnalazioni.") +
+      shot("tab-coll", "La scheda Collegamento") +
+      kv("Cosa trovi", [
+        ["Account", "Con chi è collegato il programma. «Scollega questo PC» per cambiare account."],
+        ["Parti con Windows", "Il programma si accende da solo e resta vicino all'orologio."],
+        ["Copia di sicurezza", "Overlay, posizioni, tasti, voce e microfono in un file in Documenti\\Rare Pit Wall. Utile se cambi PC."],
+        ["Segnala un problema", "Scrivi cosa è successo: arriva a Gianluca con le informazioni tecniche."],
+      ]) +
+      also(["start", "faq"]),
+  },
+  {
+    id: "faq", group: "Aiuto", title: "Domande frequenti", words: "problemi non funziona aiuto telefono serena overlay benzina microfono aggiornamento",
+    body: () =>
+      head("Aiuto", "Domande frequenti", "I problemi più comuni e come si risolvono.") +
+      `<div class="gd-faq">${[
+        ["Non vedo gli overlay in iRacing", "La grafica di iRacing deve essere in «finestra a schermo intero» (Borderless), non schermo intero esclusivo. Controlla anche «Quando si vedono» nella scheda Overlay e il tasto Ctrl+Maiusc+O (mostra/nasconde). In VR gli overlay non si vedono."],
+        ["Il telefono non si collega al cruscotto", "Telefono e PC devono essere sulla stessa rete. Se il PC è collegato col cavo, il telefono deve essere sulla Wi-Fi dello stesso router. Riprova inquadrando il QR nella scheda Cruscotto."],
+        ["Serena non parla", "Scheda Voce: controlla che «Serena parla da sola» sia acceso, l'uscita audio (cuffie o casse) e il volume. Premi «Prova la voce». Se hai detto «silenzio», dopo 5 minuti torna a parlare (o dì «parla di più»)."],
+        ["Serena non capisce i comandi a voce", "Controlla il microfono nella scheda Voce e tieni premuto il tasto mentre parli. Prova un'altra frase dello stesso comando (pagina Comandi a voce)."],
+        ["La benzina stimata è sbagliata", "Servono 2–3 giri puliti per calcolare il consumo: nei primi giri il numero si aggiusta."],
+        ["Il delta sembra strano", "Il riferimento è il tuo giro migliore pulito della sessione: all'inizio, senza giri puliti, non c'è riferimento. Controlla con quale giro confronti (overlay Delta → Confronta con)."],
+        ["Ho cambiato PC", "Nel vecchio PC: Collegamento → Salva una copia. Copia il file in Documenti\\Rare Pit Wall del nuovo PC e premi Ripristina la copia. Poi collega il programma col codice del sito."],
+        ["Come si aggiorna il programma?", "Da solo: quando esce una versione nuova il programma si aggiorna. Dopo l'aggiornamento compare «Cosa c'è di nuovo»."],
+      ]
+        .map(([q, a], i) => `<details${i === 0 ? " open" : ""}><summary>${q}</summary><p>${a}</p></details>`)
+        .join("")}</div>` +
+      `<p class="gd-note">Non trovi la risposta? Scheda <a data-go="tab-coll">Collegamento</a> → <b>Segnala un problema</b>.</p>`,
+  },
+];
+
+const GROUPS = ["Primi passi", "Schede", "Overlay", "Serena", "Aiuto"];
+
+let cur = "start";
+async function show(id: string) {
+  const p = PAGES.find((x) => x.id === id) ?? PAGES[0];
+  cur = p.id;
+  const page = $("gd-page");
+  page.innerHTML = await p.body();
+  page.scrollTop = 0;
+  drawToc();
+}
+
+function drawToc() {
+  const q = $<HTMLInputElement>("gd-q").value.trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+  const hit = (p: Page) => words.every((w) => `${p.title} ${p.words}`.toLowerCase().includes(w));
+  let html = "";
+  for (const g of GROUPS) {
+    const list = PAGES.filter((p) => p.group === g && hit(p));
+    if (!list.length) continue;
+    html += `<p class="gd-grp">${g}</p>` + list.map((p) => `<a data-go="${p.id}" class="${p.id === cur ? "sel" : ""}">${esc(p.title)}</a>`).join("");
+  }
+  $("gd-toc").innerHTML = html || `<p class="gd-none">Nessun argomento per «${esc(q)}».</p>`;
+}
+
+/** Apre la Guida su una pagina (dal «?» di una scheda o di un overlay) */
+export function openGuide(id: string) {
+  document.querySelector<HTMLElement>('.tab[data-tab="guida"]')?.click();
+  show(id);
+}
+
+export function initGuida() {
+  // i comandi a voce possono aggiungere frasi alla ricerca
+  voice().then((list) => {
+    const p = PAGES.find((x) => x.id === "serena-comandi");
+    if (p) p.words += " " + list.flatMap((c) => c.phrases).join(" ");
+  });
+  $("gd-q").addEventListener("input", drawToc);
+  $("gd-q").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") $("gd-toc").querySelector<HTMLElement>("[data-go]")?.click();
+  });
+  $("pane-guida").addEventListener("click", (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLElement>("[data-go]");
+    if (a) show(a.dataset.go!);
+  });
+  // «?» accanto al titolo di ogni scheda
+  const TAB_PAGE: Record<string, string> = { pista: "tab-pista", overlay: "tab-overlay", voce: "tab-voce", cruscotto: "tab-cruscotto", replay: "tab-replay", coll: "tab-coll" };
+  for (const [tab, page] of Object.entries(TAB_PAGE)) {
+    const h = document.querySelector(`#pane-${tab} > h2.d`);
+    if (!h) continue;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "help-q";
+    b.textContent = "?";
+    b.title = "Apri la Guida su questa scheda";
+    b.addEventListener("click", () => openGuide(page));
+    h.append(b);
+  }
+  // «?» degli overlay (scheda Overlay) e del popup del tasto destro
+  window.addEventListener("guida", (e) => openGuide((e as CustomEvent<string>).detail));
+  listen<string>("show-guide", (e) => openGuide(e.payload)).catch(() => {});
+  show("start");
+}

@@ -50,6 +50,9 @@
         <button type="button" class="tab" data-tab="coll">
           <svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1" /><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" /></svg>Collegamento
         </button>
+        <button type="button" class="tab" data-tab="guida">
+          <svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 19a2 2 0 0 0 2 2h13" /><path d="M9 8h6M9 12h4" /></svg>Guida
+        </button>
         <div class="foot">Ciao <b id="driver"></b><br />Chiudendo la finestra il programma resta vicino all'orologio.</div>
       </nav>
 
@@ -378,6 +381,15 @@
               <p id="cr-msg" class="small"></p>
             </div>
           </div>
+        </section>
+
+        <!-- GUIDA (4/12/2026): la wiki del programma -->
+        <section class="pane gd" id="pane-guida">
+          <div class="gd-toc">
+            <label class="gd-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg><input id="gd-q" placeholder="Cerca: delta, limitatore…" autocomplete="off" spellcheck="false" /></label>
+            <div id="gd-toc"></div>
+          </div>
+          <article class="gd-page" id="gd-page"></article>
         </section>
 
         <!-- COLLEGAMENTO -->

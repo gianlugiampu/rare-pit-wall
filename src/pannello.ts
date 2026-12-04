@@ -23,8 +23,10 @@ async function render() {
   panel.innerHTML = "";
   const h = document.createElement("h3");
   h.setAttribute("data-tauri-drag-region", "");
-  h.innerHTML = `<span data-tauri-drag-region>${esc(d.name)}</span><button type="button" title="Chiudi">×</button>`;
-  h.querySelector("button")!.addEventListener("click", () => (IN_APP ? invoke("popup_close") : null));
+  h.innerHTML = `<span data-tauri-drag-region>${esc(d.name)}</span><span class="pn-btns"><button type="button" class="pn-q" title="Apri la Guida su questo overlay">?</button><button type="button" class="pn-x" title="Chiudi">×</button></span>`;
+  h.querySelector(".pn-x")!.addEventListener("click", () => (IN_APP ? invoke("popup_close") : null));
+  // Guida (4/12/2026): «?» apre la finestra del programma sulla pagina di questo overlay
+  h.querySelector(".pn-q")!.addEventListener("click", () => (IN_APP ? invoke("guide_open", { page: `ov-${id}` }) : null));
   panel.append(h);
   const row = (html: string, cls = "") => {
     const l = document.createElement("label");

@@ -217,6 +217,15 @@ function renderDetail() {
   const h = document.createElement("h2");
   h.className = "d";
   h.textContent = d.name;
+  // Guida (4/12/2026): «?» apre la pagina di questo overlay
+  const q = document.createElement("button");
+  q.type = "button";
+  q.className = "help-q";
+  q.textContent = "?";
+  q.title = "Apri la Guida su questo overlay";
+  const id = sel;
+  q.addEventListener("click", () => window.dispatchEvent(new CustomEvent("guida", { detail: `ov-${id}` })));
+  h.append(q);
   const p = document.createElement("p");
   p.className = "small";
   p.textContent = d.desc;
