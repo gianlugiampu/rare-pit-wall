@@ -5,6 +5,8 @@ import { opt, type Item } from "./overlay-defs";
 export type Car = {
   i: number; pos: number; cpos: number; lap: number; lapc: number; pct: number; est: number; f2: number;
   last: number; best: number; pit: boolean; surf: number;
+  /** ultimo giro sporco (uscita di pista), cronometrato dal programma */
+  dirty?: boolean;
 };
 export type Driver = {
   idx: number; name: string; full: string; number: string; classId: number; className: string; classColor: string; classLap: number;
@@ -239,7 +241,7 @@ export function buildRelative(it: Item): CarView {
             ${compact ? "" : `${o("flag") ? flagHtml(d) : ""}<span class="name ${nameCls}">${esc(d?.name ?? "")}</span>${extra}${other && d ? `<span class="cls-tag" style="border-color:${d.classColor || "#888"}">${esc(d.className)}</span>` : ""}`}
             <span class="pit-slot">${c.pit ? `<span class="pit">PIT</span>` : ""}</span>
             ${!compact && o("lic") ? licChip(d) : ""}
-            ${!compact && o("last") ? `<span class="t-last">${lapTime(c.last)}</span>` : ""}
+            ${!compact && o("last") ? `<span class="t-last${c.dirty ? " bad" : ""}">${lapTime(c.last)}</span>` : ""}
             ${!compact && o("irDelta") ? `<span class="ird ${irCls(ird.get(c.i))}">${irText(ird.get(c.i))}</span>` : ""}
             ${o("trend") ? (isMe ? `<span class="trend"></span>` : trendOf(c.i, dt)) : ""}<span class="gap${isMe ? " mine" : ""}">${isMe ? "0.0" : `${dt > 0 ? "-" : "+"}${gapText(dt)}`}</span>
           </div>`;
@@ -334,7 +336,7 @@ export function buildClassifica(it: Item): CarView {
             ${o("pits") ? `<span class="pits">${pits.get(c.i) ?? 0}</span>` : ""}
             <span class="gap">${gapTo(c, leader)}</span>
             ${o("interval") ? `<span class="gap">${k > 0 ? gapTo(c, list[k - 1]) : dash}</span>` : ""}
-            ${o("last") ? `<span class="t-last">${lapTime(c.last)}</span>` : ""}
+            ${o("last") ? `<span class="t-last${c.dirty ? " bad" : ""}">${lapTime(c.last)}</span>` : ""}
             ${o("best") ? `<span class="t-best ${bestCls}">${lapTime(c.best)}</span>` : ""}
             ${o("irDelta") ? `<span class="ird ${irCls(ird.get(c.i))}">${irText(ird.get(c.i))}</span>` : ""}
           </div>`;

@@ -91,6 +91,9 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.59.0": [
+    "Classifica e Relative: ora c'è anche l'ultimo giro degli altri piloti quando è sporco (con un'uscita di pista). iRacing non dà quel tempo: lo cronometra il programma e lo mostra in rosso.",
+  ],
   "0.58.0": [
     "Mappa più precisa: le auto stanno al centro della pista e non più sul bordo esterno. Dopo il tuo primo giro pulito la mappa si tara sulla tua traiettoria e capisce da sola il verso di percorrenza; il giro va sul sito e i compagni hanno la mappa già tarata.",
     "Mappa più chiara: colori di classe, bordo giallo sul primo della tua classe, verde su chi ti precede e rosso su chi ti segue, auto ai box sbiadite, auto ferma o fuori pista che lampeggia in giallo.",

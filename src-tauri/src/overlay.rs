@@ -1215,6 +1215,57 @@ struct Car {
     pit: bool,
     /// -1 = non in pista (garage, disconnesso)
     surf: i32,
+    /// ultimo giro sporco (uscita di pista): tempo cronometrato dal programma, iRacing non lo dà (4/12/2026)
+    dirty: bool,
+}
+
+/// Cronometro dei giri di ogni auto (richiesta di Gianluca del 4/12/2026: in Classifica e Relative mancavano i giri
+/// sporchi, perché iRacing non dà il tempo dei giri con un'uscita di pista). Il passaggio sul traguardo si calcola
+/// tra due letture con la % del giro, così il tempo è preciso anche leggendo 10 volte al secondo.
+#[derive(Default, Clone)]
+struct LapClock {
+    prev_pct: f32,
+    prev_t: f64,
+    start: Option<f64>,
+    /// uscita di pista nel giro in corso
+    off: bool,
+    /// ultimo giro: (tempo, sporco, quando è finito, ultimo giro di iRacing in quel momento)
+    done: Option<(f32, bool, f64, f32)>,
+}
+
+impl LapClock {
+    /// Un passo: `t` = SessionTime, `surf` = CarIdxTrackSurface, `ir_last` = CarIdxLastLapTime.
+    /// Restituisce l'ultimo giro da mostrare e se è sporco (None = va bene quello di iRacing)
+    fn step(&mut self, t: f64, pct: f32, surf: i32, ir_last: f32) -> Option<(f32, bool)> {
+        if surf == 0 {
+            self.off = true;
+        }
+        if surf < 0 || pct < 0.0 || t < self.prev_t {
+            // fuori dal mondo (garage) o sessione ricominciata: si riparte dal prossimo traguardo
+            self.start = None;
+        } else if self.prev_pct > 0.9 && pct < 0.1 && t - self.prev_t < 2.0 {
+            let span = (pct + 1.0 - self.prev_pct).max(1e-6) as f64;
+            let cross = self.prev_t + (t - self.prev_t) * ((1.0 - self.prev_pct) as f64 / span);
+            if let Some(st) = self.start {
+                let lap = (cross - st) as f32;
+                if (20.0..1200.0).contains(&lap) {
+                    self.done = Some((lap, self.off, t, ir_last));
+                }
+            }
+            self.start = Some(cross);
+            self.off = false;
+        }
+        self.prev_pct = pct;
+        self.prev_t = t;
+        let (lap, off, at, ir_then) = self.done?;
+        let ir_new = ir_last > 0.0 && (ir_last - ir_then).abs() > 0.001;
+        if ir_new {
+            // iRacing ha il tempo di questo giro: si usa il suo, rosso se c'è stata un'uscita
+            return off.then_some((ir_last, true));
+        }
+        // dopo 2,5 secondi iRacing non l'ha dato: giro non valido, si mostra quello cronometrato
+        (t - at > 2.5).then_some((lap, true))
+    }
 }
 
 /// P8.3 · pilota dall'elenco della sessione
@@ -1457,6 +1508,9 @@ fn start_reader(app: AppHandle) {
         let mut dir_target: Option<usize> = None;
         let mut dir_since = std::time::Instant::now() - Duration::from_secs(60);
         let mut recorder = crate::trackmap::Recorder::default();
+        // cronometro dei giri di ogni auto, per i giri sporchi (4/12/2026)
+        let mut clocks: std::collections::HashMap<usize, LapClock> = Default::default();
+        let mut clock_session = -1;
         loop {
             if sdk.is_none() {
                 sdk = irsdk::Irsdk::open();
@@ -1700,11 +1754,23 @@ fn start_reader(app: AppHandle) {
                 let gf = |s: &mut irsdk::Irsdk, k: &str, i: usize| s.get_at(k, i).map(|v| v.as_f64() as f32).unwrap_or(0.0);
                 let idxs: Vec<usize> = DRIVERS.lock().unwrap().list.iter().map(|d| d.idx).collect();
                 let results = RESULTS.lock().unwrap().clone();
+                let now_t = s.get("SessionTime").map(|v| v.as_f64()).unwrap_or(0.0);
+                if clock_session != session_num {
+                    clock_session = session_num;
+                    clocks.clear();
+                }
                 for i in idxs {
                     let (r_best, r_last, r_pos) = results.get(&i).copied().unwrap_or((0.0, 0.0, 0));
                     let best = gf(s, "CarIdxBestLapTime", i);
                     let last = gf(s, "CarIdxLastLapTime", i);
                     let pos = gi(s, "CarIdxPosition", i);
+                    let pct = gf(s, "CarIdxLapDistPct", i);
+                    let surf = gi(s, "CarIdxTrackSurface", i);
+                    let mine = clocks.entry(i).or_default().step(now_t, pct, surf, last);
+                    let (last, dirty) = match mine {
+                        Some((t, d)) => (t, d),
+                        None => (if last > 0.0 { last } else { r_last }, false),
+                    };
                     cars.push(Car {
                         i,
                         // posizione e tempi: se la telemetria non li ha ancora, quelli ufficiali della sessione
@@ -1712,17 +1778,18 @@ fn start_reader(app: AppHandle) {
                         cpos: gi(s, "CarIdxClassPosition", i),
                         lap: gi(s, "CarIdxLap", i),
                         lapc: gi(s, "CarIdxLapCompleted", i),
-                        pct: gf(s, "CarIdxLapDistPct", i),
+                        pct,
                         est: gf(s, "CarIdxEstTime", i),
                         f2: gf(s, "CarIdxF2Time", i),
-                        last: if last > 0.0 { last } else { r_last },
+                        last,
+                        dirty,
                         best: match (best > 0.0, r_best > 0.0) {
                             (true, true) => best.min(r_best),
                             (true, false) => best,
                             _ => r_best,
                         },
                         pit: s.get_at("CarIdxOnPitRoad", i).map(|v| v.as_bool()).unwrap_or(false),
-                        surf: gi(s, "CarIdxTrackSurface", i),
+                        surf,
                     });
                 }
             }
@@ -2212,6 +2279,23 @@ mod tests_regia {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn giro_sporco_cronometrato() {
+        let mut c = LapClock::default();
+        // passaggio sul traguardo a t=10,05 (tra 0,95 e 0,05 in 0,1 s), giro di 90 s con un'uscita, iRacing non dà il tempo
+        assert!(c.step(10.0, 0.95, 3, -1.0).is_none());
+        assert!(c.step(10.1, 0.05, 3, -1.0).is_none());
+        c.step(50.0, 0.45, 0, -1.0);
+        c.step(100.0, 0.95, 3, -1.0);
+        assert!(c.step(100.1, 0.05, 3, -1.0).is_none()); // iRacing ha ancora tempo per darlo
+        let (t, dirty) = c.step(103.0, 0.08, 3, -1.0).expect("giro cronometrato");
+        assert!((t - 90.0).abs() < 0.01 && dirty, "{t}");
+        // giro dopo, pulito: iRacing dà il tempo e si usa il suo
+        c.step(190.0, 0.95, 3, -1.0);
+        c.step(190.1, 0.05, 3, -1.0);
+        assert!(c.step(191.0, 0.06, 3, 89.9).is_none());
+    }
+
     #[test]
     fn risultati_della_sessione() {
         let y = "SessionInfo:
