@@ -1247,6 +1247,80 @@ pub struct Drivers {
 
 static DRIVERS: LazyLock<Mutex<Drivers>> = LazyLock::new(Default::default);
 
+/// Tempi ufficiali della sessione in corso (SessionInfo → ResultsPositions): auto -> (migliore, ultimo, posizione).
+/// I tempi «CarIdx…» della telemetria partono solo da quando entri nella sessione; questi li tiene il server
+/// di iRacing per tutta la sessione (segnalazione di Gianluca del 4/12/2026: la classifica non aveva i giri già fatti).
+static RESULTS: LazyLock<Mutex<BTreeMap<usize, (f32, f32, i32)>>> = LazyLock::new(Default::default);
+
+fn parse_results(yaml: &str, num: i32) -> BTreeMap<usize, (f32, f32, i32)> {
+    let mut out = BTreeMap::new();
+    let Some(i) = yaml.find(&format!("- SessionNum: {num}
+")) else { return out };
+    let rest = &yaml[i + 3..];
+    let end = rest.find("- SessionNum: ").unwrap_or(rest.len());
+    let block = &yaml[i..i + 3 + end];
+    for r in entries(block, "ResultsPositions:", "Position") {
+        let fl = |k: &str| r.get(k).and_then(|v| v.parse::<f32>().ok()).filter(|t| *t > 0.0).unwrap_or(0.0);
+        let (Some(idx), Some(pos)) = (r.get("CarIdx").and_then(|v| v.parse::<usize>().ok()), r.get("Position").and_then(|v| v.parse::<i32>().ok())) else { continue };
+        out.insert(idx, (fl("FastestTime"), fl("LastTime"), pos));
+    }
+    out
+}
+
+/// Bandiere della sessione con la blu solo quando serve davvero (segnalazione di Gianluca del 4/12/2026):
+/// in gara iRacing accende a volte la blu alla partenza anche se nessuno ti sta doppiando.
+/// In gara la blu resta solo se dietro di te, entro un quinto di giro, c'è in pista un'auto con almeno
+/// mezzo giro in più o di una classe più veloce. Nelle altre sessioni resta com'è.
+pub fn session_flags(s: &mut irsdk::Irsdk) -> u32 {
+    let flags = s.get("SessionFlags").map(|v| v.as_i32() as u32).unwrap_or(0);
+    if flags & 0x20 == 0 || STATE_SESSION.lock().unwrap().as_str() != "Race" {
+        return flags;
+    }
+    if blue_is_real(s) { flags } else { flags & !0x20 }
+}
+
+fn blue_is_real(s: &mut irsdk::Irsdk) -> bool {
+    let me = s.get("PlayerCarIdx").map(|v| v.as_i32()).unwrap_or(-1);
+    if me < 0 {
+        return true;
+    }
+    let me = me as usize;
+    let at = |s: &mut irsdk::Irsdk, k: &str, i: usize| s.get_at(k, i).map(|v| v.as_f64()).unwrap_or(-1.0);
+    let my_pct = at(s, "CarIdxLapDistPct", me);
+    let my_lap = s.get_at("CarIdxLap", me).map(|v| v.as_i32()).unwrap_or(-1);
+    if my_pct < 0.0 || my_lap < 0 {
+        return true; // non si sa: meglio lasciarla
+    }
+    let my_total = my_lap as f64 + my_pct;
+    let my_class = car_brief(me).map(|c| (c.1, c.2));
+    for i in 0..64 {
+        if i == me {
+            continue;
+        }
+        let pct = at(s, "CarIdxLapDistPct", i);
+        let Some(lap) = s.get_at("CarIdxLap", i).map(|v| v.as_i32()) else { break };
+        if pct < 0.0 || lap < 0 || s.get_at("CarIdxOnPitRoad", i).map(|v| v.as_bool()).unwrap_or(false) {
+            continue;
+        }
+        let mut behind = my_pct - pct;
+        if behind < 0.0 {
+            behind += 1.0;
+        }
+        if behind > 0.2 {
+            continue;
+        }
+        if lap as f64 + pct - my_total > 0.5 {
+            return true; // ti sta doppiando
+        }
+        if let (Some((mc, ml)), Some((_, c, l, _))) = (my_class, car_brief(i)) {
+            if c != mc && l > 0.0 && ml > 0.0 && l < ml - 1.0 {
+                return true; // classe più veloce
+            }
+        }
+    }
+    false
+}
+
 /// Numero, classe, giro stimato della classe e se è del team, per l'auto `idx`
 pub fn car_brief(idx: usize) -> Option<(String, i32, f32, bool)> {
     DRIVERS.lock().unwrap().list.iter().find(|d| d.idx == idx).map(|d| (d.number.clone(), d.class_id, d.class_lap, d.rare))
@@ -1469,6 +1543,7 @@ fn start_reader(app: AppHandle) {
                         let pct = irsdk::yaml_value(&yaml, "DriverCarMaxFuelPct", None).and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0);
                         slow.fuel_max = max.map(|m| m * pct).filter(|m| *m > 0.0);
                         slow.sectors = sectors(&yaml);
+                        *RESULTS.lock().unwrap() = parse_results(&yaml, num);
                         // «TrackLength: 7.00 km»
                         slow.track_len_m = irsdk::yaml_value(&yaml, "TrackLength", None)
                             .and_then(|v| v.split_whitespace().next().and_then(|n| n.parse::<f32>().ok()))
@@ -1529,6 +1604,12 @@ fn start_reader(app: AppHandle) {
                                 best = t;
                             }
                         }
+                        // anche i giri fatti prima che tu entrassi (tempi ufficiali della sessione)
+                        for (b, _, _) in RESULTS.lock().unwrap().values() {
+                            if *b > 0.0 && *b < best {
+                                best = *b;
+                            }
+                        }
                         slow.session_best = (best < f32::MAX).then_some(best);
                         slow.fuel = f(s, "FuelLevel");
                         slow.incidents = s.get("PlayerCarMyIncidentCount").map(|v| v.as_i32()).unwrap_or(0);
@@ -1542,7 +1623,7 @@ fn start_reader(app: AppHandle) {
                         slow.wind_vel = s.get("WindVel").map(|v| v.as_f64() as f32);
                         slow.wind_dir = s.get("WindDir").map(|v| v.as_f64() as f32);
                         slow.humidity = s.get("RelativeHumidity").map(|v| v.as_f64() as f32);
-                        slow.flags = s.get("SessionFlags").map(|v| v.as_i32() as u32).unwrap_or(0);
+                        slow.flags = session_flags(s);
                         slow.session_state = s.get("SessionState").map(|v| v.as_i32()).unwrap_or(0);
                         slow.laps_total = s.get("SessionLapsTotal").map(|v| v.as_i32()).filter(|v| *v > 0 && *v < 32000);
                         slow.me = s.get("PlayerCarIdx").map(|v| v.as_i32()).unwrap_or(-1);
@@ -1593,18 +1674,28 @@ fn start_reader(app: AppHandle) {
                 let gi = |s: &mut irsdk::Irsdk, k: &str, i: usize| s.get_at(k, i).map(|v| v.as_i32()).unwrap_or(0);
                 let gf = |s: &mut irsdk::Irsdk, k: &str, i: usize| s.get_at(k, i).map(|v| v.as_f64() as f32).unwrap_or(0.0);
                 let idxs: Vec<usize> = DRIVERS.lock().unwrap().list.iter().map(|d| d.idx).collect();
+                let results = RESULTS.lock().unwrap().clone();
                 for i in idxs {
+                    let (r_best, r_last, r_pos) = results.get(&i).copied().unwrap_or((0.0, 0.0, 0));
+                    let best = gf(s, "CarIdxBestLapTime", i);
+                    let last = gf(s, "CarIdxLastLapTime", i);
+                    let pos = gi(s, "CarIdxPosition", i);
                     cars.push(Car {
                         i,
-                        pos: gi(s, "CarIdxPosition", i),
+                        // posizione e tempi: se la telemetria non li ha ancora, quelli ufficiali della sessione
+                        pos: if pos > 0 { pos } else { r_pos },
                         cpos: gi(s, "CarIdxClassPosition", i),
                         lap: gi(s, "CarIdxLap", i),
                         lapc: gi(s, "CarIdxLapCompleted", i),
                         pct: gf(s, "CarIdxLapDistPct", i),
                         est: gf(s, "CarIdxEstTime", i),
                         f2: gf(s, "CarIdxF2Time", i),
-                        last: gf(s, "CarIdxLastLapTime", i),
-                        best: gf(s, "CarIdxBestLapTime", i),
+                        last: if last > 0.0 { last } else { r_last },
+                        best: match (best > 0.0, r_best > 0.0) {
+                            (true, true) => best.min(r_best),
+                            (true, false) => best,
+                            _ => r_best,
+                        },
                         pit: s.get_at("CarIdxOnPitRoad", i).map(|v| v.as_bool()).unwrap_or(false),
                         surf: gi(s, "CarIdxTrackSurface", i),
                     });
@@ -2047,6 +2138,43 @@ mod tests_regia {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn risultati_della_sessione() {
+        let y = "SessionInfo:
+ Sessions:
+ - SessionNum: 0
+   SessionType: Practice
+   ResultsPositions:
+   - Position: 1
+     ClassPosition: 0
+     CarIdx: 7
+     FastestTime: 90.5
+     LastTime: 91.2
+   - Position: 2
+     ClassPosition: 1
+     CarIdx: 3
+     FastestTime: -1.0000
+     LastTime: 92.0
+ - SessionNum: 1
+   SessionType: Race
+   ResultsPositions:
+   - Position: 1
+     CarIdx: 9
+     FastestTime: 88.0
+     LastTime: 88.0
+WeekendInfo:
+ TrackName: x
+";
+        let r = parse_results(y, 0);
+        assert_eq!(r.len(), 2);
+        assert_eq!(r[&7], (90.5, 91.2, 1));
+        assert_eq!(r[&3], (0.0, 92.0, 2));
+        let r = parse_results(y, 1);
+        assert_eq!(r.len(), 1);
+        assert_eq!(r[&9].0, 88.0);
+        assert!(parse_results(y, 5).is_empty());
+    }
+
     #[test]
     fn settori() {
         let y = "WeekendInfo:\n TrackName: x\nSplitTimeInfo:\n Sectors:\n - SectorNum: 0\n   SectorStartPct: 0.000000\n - SectorNum: 1\n   SectorStartPct: 0.345000\n - SectorNum: 2\n   SectorStartPct: 0.700000\nCarSetup:\n Foo: 1\n";

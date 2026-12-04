@@ -854,7 +854,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         tc: s.get("dcTractionControl").map(|v| v.as_f64() as f32),
                         abs: s.get("dcABS").map(|v| v.as_f64() as f32),
                         map: s.get("dcFuelMixture").or_else(|| s.get("dcEnginePower")).or_else(|| s.get("dcThrottleShape")).map(|v| v.as_f64() as f32),
-                        flags: s.get("SessionFlags").map(|v| v.as_i32() as u32).unwrap_or(0),
+                        flags: overlay::session_flags(s),
                         pit_road: s.get("OnPitRoad").map(|v| v.as_bool()).unwrap_or(false),
                         limiter: s.get("EngineWarnings").map(|v| v.as_i32() & 0x10 != 0).unwrap_or(false),
                         cat: overlay::current_cat(),
@@ -997,7 +997,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         position: st.position,
                         laps_remain,
                         time_remain: if laps_remain.is_some() { None } else { time_remain },
-                        flags: s.get("SessionFlags").map(|v| v.as_i32() as u32).unwrap_or(0),
+                        flags: overlay::session_flags(s),
                         incidents: st.incidents,
                         inc_limit,
                         // CarLeftRight: 0 spento, 1 libero, 2+ auto affiancate

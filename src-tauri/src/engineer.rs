@@ -49,11 +49,13 @@ pub struct Settings {
     pub speed: u8,
     /// Frasi corte (2/12/2026): «P6, davanti 1 e 2» invece della frase intera; i tempi senza i minuti
     pub short: bool,
+    /// Quante informazioni dà Serena (richiesta di Gianluca del 4/12/2026): 1 poche, 2 normali, 3 tante
+    pub info: u8,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { enabled: true, voice: None, volume: 80, fuel: true, laptime: true, gaps: true, flags: true, race: true, strategy: true, coach: true, coach_ref: "mio".into(), beep: true, beep_practice: true, beep_quali: true, beep_race: false, auto_pit: false, auto_pit_tyres: "iracing".into(), auto_pit_margin: 1.0, discover: false, out_device: String::new(), spotter: false, speed: 100, short: false }
+        Settings { enabled: true, voice: None, volume: 80, fuel: true, laptime: true, gaps: true, flags: true, race: true, strategy: true, coach: true, coach_ref: "mio".into(), beep: true, beep_practice: true, beep_quali: true, beep_race: false, auto_pit: false, auto_pit_tyres: "iracing".into(), auto_pit_margin: 1.0, discover: false, out_device: String::new(), spotter: false, speed: 100, short: false, info: 2 }
     }
 }
 
@@ -1119,7 +1121,7 @@ impl Engineer {
         // fatto; «Giro migliore!» solo se è il tuo giro pulito più veloce della sessione
         if s.laptime && t.last_lap > 0.0 {
             // in gara, se la posizione è cambiata dall'ultima volta: «…, sei P6»
-            let pos = if race && t.position > 0 && t.position != self.pos_said {
+            let pos = if race && t.position > 0 && (t.position != self.pos_said || s.info >= 3) {
                 self.pos_said = t.position;
                 format!(", sei P{}", t.position)
             } else {
@@ -1142,6 +1144,15 @@ impl Engineer {
             } else if !clean && !pit {
                 // giro con un'uscita (richiesta di Gianluca del 2/12/2026): si sa subito che non conta
                 self.push(format!("{}, giro non valido{}", say_time(t.last_lap), pos), false);
+            } else if s.info <= 1 {
+                // poche informazioni: il giro normale non si dice, solo la posizione se è cambiata
+                if !pos.is_empty() {
+                    self.push(format!("Sei P{}", t.position), false);
+                }
+            } else if s.info >= 3 && clean && !pit && self.best_clean > 0.0 {
+                // tante informazioni: anche quanto manca al tuo migliore
+                let d = t.last_lap - self.best_clean;
+                self.push(format!("{}, {} dal migliore{}", say_time(t.last_lap), say_gap(d), pos), false);
             } else {
                 self.push(format!("{}{}", say_time(t.last_lap), pos), false);
             }
@@ -1163,7 +1174,8 @@ impl Engineer {
             }
         }
         // settore debole (2/12/2026): in gara ogni 5 giri, il settore dove perdi di più dal tuo migliore
-        if race && s.race && n > 0 && n % 5 == 0 {
+        let every = if s.info >= 3 { 3 } else { 5 };
+        if race && s.race && s.info >= 2 && n > 0 && n % every == 0 {
             if let Some(text) = weak_sector(&self.sec_laps) {
                 self.push(text, false);
             }
@@ -1193,7 +1205,7 @@ impl Engineer {
         // prova e qualifica: ogni 5 giri puliti la media e la costanza
         if !race && clean && t.last_lap > 0.0 {
             self.clean_laps.push(t.last_lap);
-            if self.clean_laps.len() % 5 == 0 {
+            if s.info >= 2 && self.clean_laps.len() % 5 == 0 {
                 let last5 = &self.clean_laps[self.clean_laps.len() - 5..];
                 let mean = last5.iter().sum::<f32>() / 5.0;
                 let sd = (last5.iter().map(|x| (x - mean).powi(2)).sum::<f32>() / 5.0).sqrt();
@@ -1210,7 +1222,7 @@ impl Engineer {
             return;
         }
         // Posizioni guadagnate o perse nel giro
-        if s.race && self.prev_pos > 0 && t.position > 0 && t.position != self.prev_pos {
+        if s.race && s.info >= 2 && self.prev_pos > 0 && t.position > 0 && t.position != self.prev_pos {
             let diff = self.prev_pos - t.position;
             let k = diff.abs();
             let text = match (diff > 0, k == 1) {
@@ -1227,8 +1239,9 @@ impl Engineer {
         if s.strategy {
             self.strategy_lap(t);
         }
-        // Distacchi ogni 3 giri (sfasati di un giro rispetto ai tempi)
-        if s.gaps && n % 3 == 1 && n > 1 {
+        // Distacchi ogni 3 giri (sfasati di un giro rispetto ai tempi); con poche informazioni ogni 5, con tante a ogni giro
+        let gap_every = match s.info { 0 | 1 => 5, 2 => 3, _ => 1 };
+        if s.gaps && n > 1 && (gap_every == 1 || n % gap_every == 1) {
             let mut parts = Vec::new();
             if let Some(a) = t.gap_ahead {
                 let trend = self.prev_gap_ahead.map(|p| p - a).filter(|d| d.abs() >= 0.2);

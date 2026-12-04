@@ -80,7 +80,7 @@ async function loadMoments() {
   }
 }
 
-type EngSettings = { enabled: boolean; voice: string | null; volume: number; fuel: boolean; laptime: boolean; gaps: boolean; flags: boolean; race: boolean; strategy: boolean; coach: boolean; coachRef: string; beep: boolean; beepPractice: boolean; beepQuali: boolean; beepRace: boolean; autoPit: boolean; autoPitTyres: string; autoPitMargin: number; discover: boolean; outDevice: string; spotter: boolean; speed: number; short: boolean };
+type EngSettings = { enabled: boolean; voice: string | null; volume: number; fuel: boolean; laptime: boolean; gaps: boolean; flags: boolean; race: boolean; strategy: boolean; coach: boolean; coachRef: string; beep: boolean; beepPractice: boolean; beepQuali: boolean; beepRace: boolean; autoPit: boolean; autoPitTyres: string; autoPitMargin: number; discover: boolean; outDevice: string; spotter: boolean; speed: number; short: boolean; info: number };
 type VoiceStatus = { state: string; percent: number; message: string };
 type EngState = { settings: EngSettings; voices: { id: string; name: string }[]; voiceStatus: VoiceStatus };
 const FLAGS = ["enabled", "laptime", "fuel", "gaps", "flags", "race", "strategy", "coach", "beep", "discover", "spotter", "short"] as const;
@@ -91,6 +91,11 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.57.0": [
+    "Classifica: quando entri in una sessione già iniziata vedi subito i tempi e le posizioni degli altri piloti, non solo quelli fatti da quando sei entrato.",
+    "Bandiera blu: in partenza e nei primi giri non compare più per sbaglio. Esce solo se dietro di te c'è davvero chi ti doppia o un'auto di una classe più veloce.",
+    "Scheda «Voce»: nuova scelta «Quanto parla Serena». Poco (solo le cose importanti), Normale, oppure Tanto, con i distacchi a ogni giro, lo scarto dal tuo giro migliore e i settori più spesso.",
+  ],
   "0.56.0": [
     "Scheda «Voce»: nel riquadro «Le tue frasi» scrivi come diresti tu un comando (es. «quanto carburante mi resta») e Serena lo capisce. Il programma controlla subito che le parole siano riconosciute.",
     "«Sposta» fuori da iRacing: il nuovo pulsante «+ Aggiungi overlay» apre la lista degli overlay con l'interruttore, per accendere anche quelli spenti senza tornare alla scheda Overlay.",
@@ -326,6 +331,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   outSel.addEventListener("focus", fillOut);
   for (const k of FLAGS) $<HTMLInputElement>(`e-${k}`).checked = eng.settings[k];
   $<HTMLSelectElement>("e-coach-ref").value = eng.settings.coachRef || "mio";
+  $<HTMLSelectElement>("e-info").value = String(eng.settings.info || 2);
   for (const [k, idEl] of BEEPS) $<HTMLInputElement>(idEl).checked = eng.settings[k];
   const saveEng = () => {
     const settings: EngSettings = {
@@ -334,6 +340,7 @@ window.addEventListener("DOMContentLoaded", async () => {
       volume: Number($<HTMLInputElement>("e-volume").value),
       speed: Number($<HTMLInputElement>("e-speed").value),
       coachRef: $<HTMLSelectElement>("e-coach-ref").value,
+      info: Number($<HTMLSelectElement>("e-info").value),
       outDevice: $<HTMLSelectElement>("e-out").value,
       autoPit: $<HTMLInputElement>("ap-on").checked,
       autoPitTyres: $<HTMLSelectElement>("ap-tyres").value,

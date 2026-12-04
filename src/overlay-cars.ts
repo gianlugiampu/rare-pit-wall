@@ -279,7 +279,10 @@ export function buildClassifica(it: Item): CarView {
       const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
       h.right.textContent = s.lapsTotal ? `giro ${Math.max(s.lap, 0)} / ${s.lapsTotal} · ${hhmm}` : hhmm;
       const ird = o("irDelta") ? irFor(cars, s, s.me) : new Map<number, number>();
-      const sortCls = (l: Car[]) => l.sort((x, y) => (x.cpos > 0 ? x.cpos : 999) - (y.cpos > 0 ? y.cpos : 999) || (x.best > 0 ? x.best : 1e9) - (y.best > 0 ? y.best : 1e9));
+      // in gara conta la posizione; in prova e qualifica il giro migliore (4/12/2026: entrando in una sessione già
+      // iniziata la telemetria non ha ancora le posizioni degli altri, i tempi ufficiali sì)
+      const byBest = (x: Car, y: Car) => (x.best > 0 ? x.best : 1e9) - (y.best > 0 ? y.best : 1e9);
+      const sortCls = (l: Car[]) => l.sort((x, y) => (race ? (x.cpos > 0 ? x.cpos : 999) - (y.cpos > 0 ? y.cpos : 999) || byBest(x, y) : byBest(x, y) || (x.cpos > 0 ? x.cpos : 999) - (y.cpos > 0 ? y.cpos : 999)));
       // una classe: tutta, oppure primi 3 + intorno a te (per le altre classi solo i primi 3)
       const renderClass = (list: Car[], withMe: boolean) => {
         const leader = list[0];
