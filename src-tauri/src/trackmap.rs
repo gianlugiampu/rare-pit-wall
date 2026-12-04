@@ -24,6 +24,9 @@ pub struct TrackMap {
     pub points: Vec<[f32; 2]>,
     #[serde(default)]
     pub svg: Option<SvgMap>,
+    /// M1 (4/12/2026): con il disegno di iRacing, il giro pulito del pilota (400 punti) per tararlo; anche dal sito
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lap: Vec<[f32; 2]>,
 }
 
 /// Disegno ufficiale di iRacing

@@ -140,6 +140,9 @@ pub struct Tele {
     pub traffic_ahead_s: Option<f32>,
     /// nome breve della pista
     pub track_short: String,
+    /// Momenti di chi ti precede e ti segue (idea di Gianluca del 4/12/2026): penalità, avvertimenti, uscite di pista.
+    /// (frase, importante, è un'uscita di pista)
+    pub rival_news: Vec<(String, bool, bool)>,
 }
 
 /// P13 · rientro dopo una sosta fatta adesso
@@ -878,6 +881,15 @@ impl Engineer {
                         let mins = (at.elapsed().as_secs() / 60) as i32;
                         self.push(format!("Pista {} di {} gradi negli ultimi {mins} minuti", if d > 0.0 { "più calda" } else { "più fresca" }, d.abs().round() as i32), false);
                     }
+                }
+            }
+        }
+
+        // ——— Chi ti precede e chi ti segue (4/12/2026): penalità sempre, uscite di pista se non scegli «Poco» ———
+        if race && s.race {
+            for (text, important, off) in &t.rival_news {
+                if !*off || s.info >= 2 {
+                    self.push(text.clone(), *important);
                 }
             }
         }

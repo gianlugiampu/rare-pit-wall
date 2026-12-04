@@ -25,6 +25,8 @@ type Slow = {
   wetness?: number; declaredWet?: boolean; precip?: number | null; skies?: number; windVel?: number | null; windDir?: number | null; humidity?: number | null; sectors: number[]; trackLenM?: number | null;
   trackUsage?: string;
   sessionState: number; lapsTotal: number | null; me: number; driversRev: number; mapRev: number; mapProgress: number | null;
+  /** M4: secondi persi con una sosta */
+  pitLoss?: number | null;
 };
 type Frame = { fast: Fast; slow?: Slow; cars?: Car[] };
 type View = { el: HTMLElement; update: (f: Fast, s: Slow | null, cars?: Car[] | null) => void };
@@ -1240,7 +1242,12 @@ const BUILDERS: Record<string, (it: Item) => View> = {
       el: v.el,
       update: (f, s, cars) => {
         const c = coachOf(f);
-        v.update(cars ?? null, { me: (s ?? lastSlow)?.me ?? -1, progress: (s ?? lastSlow)?.mapProgress ?? null, pct: f.lapPct, yaw: f.yaw, onTrack: f.onTrack && live, zones: c?.zones, loss: c?.loss });
+        const sl = s ?? lastSlow;
+        v.update(cars ?? null, {
+          me: sl?.me ?? -1, progress: sl?.mapProgress ?? null, pct: f.lapPct, yaw: f.yaw, onTrack: f.onTrack && live, zones: c?.zones, loss: c?.loss,
+          lapCur: f.lapCur, trackLenM: sl?.trackLenM, sectors: sl?.sectors, race: sl?.session === "Race", pitLoss: sl?.pitLoss,
+          refLap: sl?.bestLap || sl?.lastLap || f.cleanLap || null,
+        });
       },
     };
   },
@@ -1261,7 +1268,7 @@ function demo(t: number): Frame {
     slow: {
       session: "Race", lap: 14, lapsRemain: 6, timeRemain: 640, lastLap: 105.6, bestLap: 105.39, sessionBest: 105.21,
       fuel: 22.4, fuelMax: 45, fuelAvg: 2.61, fuelLast: 2.58, incidents: 4, incLimit: 17, trackTemp: 31.2, airTemp: 22.4, brakeBias: 54.5, flags: 0x20, wetness: 2, declaredWet: false, precip: 0.1, skies: 2, windVel: 4.2, windDir: 1.2, humidity: 0.62, trackUsage: "moderate usage",
-      sectors: [0, 0.33, 0.66], sessionState: 4, lapsTotal: 20, me: 5, driversRev: -1, mapRev: -1, mapProgress: null,
+      sectors: [0, 0.33, 0.66], sessionState: 4, lapsTotal: 20, me: 5, driversRev: -1, mapRev: -1, mapProgress: null, pitLoss: 24,
     },
     cars: demoCars(t),
   };
@@ -1274,8 +1281,12 @@ side = Number(params.get("side") ?? (params.get("id") === "radar" ? 0 : -1));
 let cfg: Config = { edit: params.has("edit"), items: {} };
 // solo anteprima nel browser: ?scala=150&opts=pct,clutch per provare grandezza e caselle
 if (params.has("scala") || params.has("opts")) {
-  const o: Record<string, boolean> = {};
-  for (const k of (params.get("opts") ?? "").split(",").filter(Boolean)) o[k] = true;
+  const o: Record<string, boolean | string> = {};
+  // «opts=sectors,view:segue»: caselle accese e scelte (chiave:valore)
+  for (const k of (params.get("opts") ?? "").split(",").filter(Boolean)) {
+    const [key, val] = k.split(":");
+    o[key] = val ?? true;
+  }
   cfg.items[params.get("id") ?? "delta"] = { on: true, opacity: 86, scale: Number(params.get("scala") ?? 100), opts: o };
 }
 let view: View | null = null;

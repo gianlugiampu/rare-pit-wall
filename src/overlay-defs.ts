@@ -143,13 +143,24 @@ export const DEFS: Record<string, Def> = {
   },
   mappa: {
     name: "Mappa",
-    desc: "Il tracciato con le auto come pallini, dal disegno ufficiale di iRacing (scaricato e aggiornato da solo). Se una pista non si trova, si disegna dal tuo primo giro pulito.",
+    desc: "Il tracciato con le auto come pallini, dal disegno ufficiale di iRacing (scaricato e aggiornato da solo). Dopo il tuo primo giro pulito il disegno si tara sulla tua traiettoria: auto al punto giusto e verso di percorrenza capito da solo. Se una pista non si trova, si disegna dal tuo primo giro pulito.",
     fields: [
       { key: "finish", label: "Linea del traguardo", def: true },
       { key: "corners", label: "Numeri delle curve (gli stessi del Coach e di Serena)", def: true },
       { key: "loss", label: "Tratti colorati: dove guadagni (verde) e perdi (rosso) sul riferimento del Coach", def: false },
+      // M3–M5 (richiesta di Gianluca del 4/12/2026, spunti da RaceLab)
+      { key: "classColor", label: "Colore di classe (gare multiclasse)", def: true },
+      { key: "leader", label: "Segno sul primo della tua classe", def: true },
+      { key: "near", label: "In gara: chi ti precede (verde) e chi ti segue (rosso) in classifica", def: true },
+      { key: "pitFade", label: "Auto ai box sbiadite", def: true },
+      { key: "warn", label: "Auto ferma o fuori pista in giallo", def: true },
+      { key: "rejoin", label: "In gara: dove rientri se ti fermi adesso al box", def: true },
+      { key: "sectors", label: "Settori: linee e colore del tuo ultimo giro (verde tuo migliore, giallo più lento)", def: false },
     ],
     choices: [
+      { key: "view", label: "Vista", options: [["intera", "Pista intera"], ["segue", "Mini mappa che ti segue"]], def: "intera" },
+      { key: "zoom", label: "Mini mappa: zoom", options: [["2", "2×"], ["3", "3×"], ["4", "4×"], ["6", "6×"]], def: "3" },
+      { key: "size", label: "Pallini e pista", options: [["auto", "Da soli (più sottili sulle piste lunghe)"], ["small", "Piccoli"], ["normal", "Normali"], ["big", "Grandi"]], def: "auto" },
       { key: "direction", label: "Verso di percorrenza", options: [["auto", "Lo capisce da solo"], ["normale", "Normale"], ["invertito", "Invertito"]], def: "auto" },
       { key: "label", label: "Nel pallino", options: [["pos", "La posizione"], ["num", "Il numero di gara"]], def: "pos" },
       { key: "cars", label: "Auto", options: [["all", "Tutte"], ["mine", "Solo la tua classe"]], def: "all" },

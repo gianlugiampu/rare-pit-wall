@@ -91,6 +91,12 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.58.0": [
+    "Mappa più precisa: le auto stanno al centro della pista e non più sul bordo esterno. Dopo il tuo primo giro pulito la mappa si tara sulla tua traiettoria e capisce da sola il verso di percorrenza; il giro va sul sito e i compagni hanno la mappa già tarata.",
+    "Mappa più chiara: colori di classe, bordo giallo sul primo della tua classe, verde su chi ti precede e rosso su chi ti segue, auto ai box sbiadite, auto ferma o fuori pista che lampeggia in giallo.",
+    "Mappa: in gara il cerchio «BOX» mostra dove rientreresti fermandoti adesso; settori colorati del tuo ultimo giro; pallini più piccoli sulle piste lunghe; nuova vista «Mini mappa che ti segue» con lo zoom.",
+    "Serena in gara: ti dice se chi ti precede o chi ti segue prende una penalità, un avvertimento o ha danni, e se va fuori pista (in quale curva).",
+  ],
   "0.57.0": [
     "Classifica: quando entri in una sessione già iniziata vedi subito i tempi e le posizioni degli altri piloti, non solo quelli fatti da quando sei entrato.",
     "Bandiera blu: in partenza e nei primi giri non compare più per sbaglio. Esce solo se dietro di te c'è davvero chi ti doppia o un'auto di una classe più veloce.",

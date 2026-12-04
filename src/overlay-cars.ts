@@ -402,10 +402,12 @@ export type TrackMap = {
   points: [number, number][];
   /** disegno ufficiale di iRacing (prima scelta) */
   svg?: { active: string; finish: string; reversed: boolean | null } | null;
+  /** M1 · giro pulito del pilota (dalla velocità e dalla direzione dell'auto) per tarare il disegno di iRacing */
+  lap?: [number, number][];
 };
 let trackMap: TrackMap | null = null;
 /** con il disegno di iRacing: i punti nei due versi di percorrenza (dal traguardo) */
-let svgDirs: { fwd: [number, number][]; rev: [number, number][]; cw: boolean } | null = null;
+let svgDirs: SvgDirs | null = null;
 let mapVersion = 0;
 
 /** Senso di marcia vero delle piste (cercato online il 26/11/2026), per numero iRacing della pista: true = orario.
@@ -432,9 +434,17 @@ const KNOWN_CW: Record<number, boolean> = {
 };
 
 /** Punti del disegno di iRacing, partenza dal traguardo, y verso l'alto.
- *  Molti disegni sono una «striscia» piena: due bordi (esterno e interno) in versi opposti nello stesso tracciato.
- *  Si prende un bordo solo, il più lungo (0.35: prima si usavano tutti e due e metà delle auto andava al contrario). */
-function svgToDirs(active: string, finish: string): { fwd: [number, number][]; rev: [number, number][]; cw: boolean } | null {
+ *  Molti disegni sono una «striscia» piena: due bordi (esterno e interno), nello stesso tracciato o in due tracciati.
+ *  0.35: si prendeva un bordo solo (il più lungo, cioè l'esterno), ma nelle curve il bordo esterno è più lungo del
+ *  centro e le auto sembravano più avanti o più indietro. M1 (4/12/2026): se c'è anche l'altro bordo si usa la linea
+ *  al centro tra i due. `fineF`/`fineR`: lo stesso giro con 2000 punti, per la taratura sul giro del pilota. */
+type SvgDirs = {
+  fwd: [number, number][]; rev: [number, number][]; cw: boolean;
+  fineF: [number, number][]; fineR: [number, number][];
+  /** disegno tarato sul giro del pilota, per il verso che è risultato giusto */
+  cal?: { rev: boolean; points: [number, number][] } | null;
+};
+function svgToDirs(active: string, finish: string): SvgDirs | null {
   const mount = (text: string) => {
     const host = document.createElement("div");
     host.style.cssText = "position:absolute;left:-99999px;top:0;width:1920px;height:1080px;visibility:hidden;pointer-events:none";
@@ -446,33 +456,56 @@ function svgToDirs(active: string, finish: string): { fwd: [number, number][]; r
     [...host.querySelectorAll("path,polyline,polygon,line,rect,circle,ellipse")].filter((e) => !e.closest("defs")) as SVGGeometryElement[];
   const a = mount(active), f = mount(finish || "<svg></svg>");
   try {
-    let line: SVGGeometryElement | null = null, L = 0;
-    for (const e of shapes(a)) {
-      const l = e.getTotalLength?.() ?? 0;
-      if (l > L) { L = l; line = e; }
-    }
-    if (!line || L < 50) return null;
-    const ctm = line.getCTM();
-    const K = 4000, step = L / K;
-    const raw: [number, number][] = Array.from({ length: K }, (_, k) => {
-      let p = line!.getPointAtLength(k * step);
-      if (ctm) p = p.matrixTransform(ctm);
-      return [p.x, p.y];
-    });
-    // pezzi continui: un salto grande tra due punti vicini = inizio di un altro bordo
     const dist = (p: [number, number], q: [number, number]) => Math.hypot(p[0] - q[0], p[1] - q[1]);
-    const jump = step * 6 * Math.abs(ctm?.a || 1) + 1;
-    const chunks: [number, number][][] = [];
-    let cur: [number, number][] = [raw[0]];
-    for (let k = 1; k < K; k++) {
-      if (dist(raw[k - 1], raw[k]) > jump) { chunks.push(cur); cur = []; }
-      cur.push(raw[k]);
-    }
-    chunks.push(cur);
     const lenOf = (c: [number, number][]) => c.reduce((acc, p, i) => acc + (i ? dist(c[i - 1], p) : 0), 0);
-    const loop = chunks.reduce((best, c) => (lenOf(c) > lenOf(best) ? c : best));
+    // pezzi continui dei 3 tracciati più lunghi: un salto grande tra due punti vicini = inizio di un altro bordo
+    const geo = shapes(a).map((e) => ({ e, l: e.getTotalLength?.() ?? 0 })).filter((x) => x.l >= 50).sort((x, y) => y.l - x.l).slice(0, 3);
+    if (!geo.length) return null;
+    const chunks: [number, number][][] = [];
+    for (const { e, l } of geo) {
+      const ctm = e.getCTM();
+      const K = Math.max(1000, Math.round((4000 * l) / geo[0].l)), step = l / K;
+      const raw: [number, number][] = Array.from({ length: K }, (_, k) => {
+        let p = e.getPointAtLength(k * step);
+        if (ctm) p = p.matrixTransform(ctm);
+        return [p.x, p.y];
+      });
+      const jump = step * 6 * Math.abs(ctm?.a || 1) + 1;
+      let cur: [number, number][] = [raw[0]];
+      for (let k = 1; k < K; k++) {
+        if (dist(raw[k - 1], raw[k]) > jump) { chunks.push(cur); cur = []; }
+        cur.push(raw[k]);
+      }
+      chunks.push(cur);
+    }
+    const byLen = chunks.map((c) => ({ c, l: lenOf(c) })).sort((x, y) => y.l - x.l);
+    let loop = byLen[0].c;
     if (loop.length < 20) return null;
-    // traguardo: punto del bordo più vicino al centro del disegno della linea
+    // M1 · l'altro bordo: lungo almeno il 60% e vicino (entro il 5% della grandezza del disegno) → linea al centro
+    const other = byLen.slice(1).find((x) => x.l > byLen[0].l * 0.6 && x.c.length >= 20)?.c;
+    if (other) {
+      const every = Math.max(1, Math.floor(other.length / 1500));
+      const sub = other.filter((_, i) => i % every === 0);
+      const near = loop.map((p) => {
+        let best = sub[0], bd = Infinity;
+        for (const q of sub) { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2; if (d < bd) { bd = d; best = q; } }
+        return best;
+      });
+      const xs = loop.map((p) => p[0]), ys = loop.map((p) => p[1]);
+      const size = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+      const ds = loop.map((p, i) => dist(p, near[i])).sort((x, y) => x - y);
+      if (ds[Math.floor(ds.length / 2)] < size * 0.05) {
+        const mid = loop.map((p, i): [number, number] => [(p[0] + near[i][0]) / 2, (p[1] + near[i][1]) / 2]);
+        // un po' di levigatura: nelle curve strette il punto più vicino può saltare da un lato all'altro
+        const W = 4, n = mid.length;
+        loop = mid.map((_, i) => {
+          let sx = 0, sy = 0;
+          for (let k = -W; k <= W; k++) { const q = mid[(i + k + n) % n]; sx += q[0]; sy += q[1]; }
+          return [sx / (2 * W + 1), sy / (2 * W + 1)];
+        });
+      }
+    }
+    // traguardo: punto della linea più vicino al centro del disegno della linea del traguardo
     let s0 = 0;
     const fin = shapes(f)[0];
     if (fin) {
@@ -493,17 +526,78 @@ function svgToDirs(active: string, finish: string): { fwd: [number, number][]; r
       const p = loop[lo], q = loop[(lo + 1) % loop.length], t = (d - cum[lo]) / Math.max(cum[lo + 1] - cum[lo], 1e-9);
       return [p[0] + (q[0] - p[0]) * t, -(p[1] + (q[1] - p[1]) * t)];
     };
-    const N = 400;
-    const pts = (dir: number) => Array.from({ length: N }, (_, k) => pointAt(cum[s0] + dir * (k / N) * T));
-    const fwd = pts(1);
+    const pts = (dir: number, N: number) => Array.from({ length: N }, (_, k) => pointAt(cum[s0] + dir * (k / N) * T));
+    const fwd = pts(1, 400);
     // verso del disegno: area con segno (y verso l'alto) negativa = orario
     let area = 0;
-    for (let i = 0; i < N; i++) { const p = fwd[i], q = fwd[(i + 1) % N]; area += p[0] * q[1] - q[0] * p[1]; }
-    return { fwd, rev: pts(-1), cw: area < 0 };
+    for (let i = 0; i < 400; i++) { const p = fwd[i], q = fwd[(i + 1) % 400]; area += p[0] * q[1] - q[0] * p[1]; }
+    return { fwd, rev: pts(-1, 400), cw: area < 0, fineF: pts(1, 2000), fineR: pts(-1, 2000) };
   } finally {
     a.remove();
     f.remove();
   }
+}
+
+/** Similitudine (scala, rotazione, spostamento) che porta i punti `P` il più vicino possibile ai punti `Q` (stesso ordine) */
+function similarity(P: [number, number][], Q: [number, number][]): (p: [number, number]) => [number, number] {
+  const n = P.length;
+  let px = 0, py = 0, qx = 0, qy = 0;
+  for (let i = 0; i < n; i++) { px += P[i][0]; py += P[i][1]; qx += Q[i][0]; qy += Q[i][1]; }
+  px /= n; py /= n; qx /= n; qy /= n;
+  let a = 0, b = 0, nn = 0;
+  for (let i = 0; i < n; i++) {
+    const x = P[i][0] - px, y = P[i][1] - py, u = Q[i][0] - qx, v = Q[i][1] - qy;
+    a += x * u + y * v;
+    b += x * v - y * u;
+    nn += x * x + y * y;
+  }
+  const s = Math.hypot(a, b) / Math.max(nn, 1e-9), c = (a / Math.hypot(a, b || 1e-9)) * s, sn = (b / Math.hypot(a, b || 1e-9)) * s;
+  return (p) => { const x = p[0] - px, y = p[1] - py; return [c * x - sn * y + qx, sn * x + c * y + qy]; };
+}
+
+/** M1 · taratura (4/12/2026): il giro pulito del pilota (400 punti, uno per ogni 1/400 di giro, dalla velocità e
+ *  dalla direzione dell'auto) si sovrappone al disegno di iRacing (2000 punti dal traguardo, in un verso).
+ *  Per ogni punto del giro si cerca il punto del disegno più vicino andando sempre avanti: così ogni % del giro ha il
+ *  suo posto vero sul disegno, anche dove il disegno non è proporzionale alla pista. Errore = distanza media in
+ *  rapporto alla grandezza del disegno (sotto il 4% la taratura è buona). Si prova anche il giro specchiato, perché
+ *  il segno della direzione di iRacing può essere opposto a quello del disegno. */
+export function calibrate(lap: [number, number][], fine: [number, number][]): { points: [number, number][]; err: number } | null {
+  const n = lap.length, M = fine.length;
+  if (n < 50 || M < 200) return null;
+  const xs = fine.map((p) => p[0]), ys = fine.map((p) => p[1]);
+  const size = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) || 1;
+  const at = (j: number) => fine[((j % M) + M) % M];
+  let best: { points: [number, number][]; err: number } | null = null;
+  for (const mirror of [1, -1]) {
+    const src = lap.map((p): [number, number] => [p[0] * mirror, p[1]]);
+    let j = src.map((_, k) => Math.round((k * M) / n));
+    let T = similarity(src, j.map(at));
+    for (let it = 0; it < 6; it++) {
+      T = similarity(src, j.map(at));
+      const nj: number[] = [];
+      const step = Math.ceil(M / n);
+      for (let k = 0; k < n; k++) {
+        const q = T(src[k]);
+        const [lo, hi] = k === 0 ? [-Math.round(M / 20), Math.round(M / 20)] : [nj[k - 1], nj[k - 1] + step * 5];
+        let bj = lo, bd = Infinity;
+        for (let x = lo; x <= hi; x++) { const p = at(x); const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2; if (d < bd) { bd = d; bj = x; } }
+        nj.push(bj);
+      }
+      j = nj;
+    }
+    const span = j[n - 1] - j[0];
+    if (span < M * 0.85 || span > M * 1.05) continue; // non ha fatto il giro intero: taratura sbagliata
+    const err = src.reduce((acc, p, k) => { const q = T(p), t = at(j[k]); return acc + Math.hypot(q[0] - t[0], q[1] - t[1]); }, 0) / n / size;
+    // levigatura dei passi (sempre in avanti)
+    const W = 3;
+    const js = j.map((_, k) => { let s = 0, c = 0; for (let d = -W; d <= W; d++) if (k + d >= 0 && k + d < n) { s += j[k + d]; c++; } return s / c; });
+    const points = js.map((x): [number, number] => {
+      const i = Math.floor(x), t = x - i, p = at(i), q = at(i + 1);
+      return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+    });
+    if (!best || err < best.err) best = { points, err };
+  }
+  return best;
 }
 
 export function setMap(m: TrackMap | null) {
@@ -512,15 +606,32 @@ export function setMap(m: TrackMap | null) {
   if (m?.svg?.active) {
     svgDirs = svgToDirs(m.svg.active, m.svg.finish);
     if (svgDirs) {
-      // pista con il senso di marcia conosciuto: niente da indovinare
       const known = KNOWN_CW[parseInt(m.key, 10)];
-      const reversed = known != null ? svgDirs.cw !== known : m.svg.reversed;
-      m = { ...m, points: reversed ? svgDirs.rev : svgDirs.fwd, svg: { ...m.svg, reversed: reversed ?? null } };
+      let reversed: boolean | null | undefined = known != null ? svgDirs.cw !== known : m.svg.reversed;
+      // M1/M2 · con il giro del pilota: taratura nei due versi; vince il verso che combacia meglio (se netto)
+      if (m.lap && m.lap.length >= 50) {
+        const cf = calibrate(m.lap, svgDirs.fineF), cr = calibrate(m.lap, svgDirs.fineR);
+        const ok = (c: typeof cf) => !!c && c.err < 0.04;
+        let rev: boolean | null = null;
+        if (known != null) rev = svgDirs.cw !== known;
+        else if (ok(cf) && (!cr || cf!.err * 1.5 < cr.err)) rev = false;
+        else if (ok(cr) && (!cf || cr!.err * 1.5 < cf.err)) rev = true;
+        const c = rev == null ? null : rev ? cr : cf;
+        if (rev != null && ok(c)) {
+          svgDirs.cal = { rev, points: c!.points };
+          reversed = rev;
+        }
+      }
+      const pts = svgDirs.cal && svgDirs.cal.rev === reversed ? svgDirs.cal.points : reversed ? svgDirs.rev : svgDirs.fwd;
+      m = { ...m, points: pts, svg: { ...m.svg, reversed: reversed ?? null } };
     }
   }
   trackMap = m && m.points?.length > 10 ? m : null;
   mapVersion++;
 }
+
+/** Punti del disegno per un verso: tarati sul giro del pilota se la taratura è di quel verso */
+const dirPoints = (rev: boolean) => (svgDirs?.cal && svgDirs.cal.rev === rev ? svgDirs.cal.points : rev ? svgDirs!.rev : svgDirs!.fwd);
 
 // ——— Verso di percorrenza del disegno di iRacing: si capisce dalla tua auto ———
 // Mentre guidi si segna quanto ha girato l'auto (Yaw) lungo un terzo di giro. Lo stesso andamento si calcola sul
@@ -564,7 +675,7 @@ function learnDirection(pct: number, yaw: number, onTrack: boolean, setting: str
   if (!trackMap?.svg || !svgDirs) return;
   // scelta a mano nelle impostazioni
   if (setting === "normale" || setting === "invertito") {
-    const want = setting === "invertito" ? svgDirs.rev : svgDirs.fwd;
+    const want = dirPoints(setting === "invertito");
     if (trackMap.points !== want) { trackMap = { ...trackMap, points: want }; mapVersion++; }
     return;
   }
@@ -586,7 +697,7 @@ function learnDirection(pct: number, yaw: number, onTrack: boolean, setting: str
   const rev = pickDirection(svgDirs.fwd, svgDirs.rev, dirTrack.p0, dirTrack.samples);
   dirTrack = null;
   if (rev == null) return; // non è chiaro: si riprova dal punto in cui sei
-  trackMap = { ...trackMap, points: rev ? svgDirs.rev : svgDirs.fwd, svg: { ...trackMap.svg, reversed: rev } };
+  trackMap = { ...trackMap, points: dirPoints(rev), svg: { ...trackMap.svg, reversed: rev } };
   mapVersion++;
   onDirection?.(rev);
 }
@@ -605,34 +716,48 @@ export function demoMap(): TrackMap {
   return { key: "demo", points };
 }
 
-export type MapInfo = { me: number; progress: number | null; pct: number; yaw: number; onTrack: boolean; zones?: [number, number][]; loss?: (number | null)[] };
+export type MapInfo = {
+  me: number; progress: number | null; pct: number; yaw: number; onTrack: boolean; zones?: [number, number][]; loss?: (number | null)[];
+  /** M4–M6 (4/12/2026): tempo del giro in corso, lunghezza della pista, settori, gara, secondi persi con una sosta, tempo di riferimento del giro */
+  lapCur?: number; trackLenM?: number | null; sectors?: number[]; race?: boolean; pitLoss?: number | null; refLap?: number | null;
+};
 
+/** Mappa. 4/12/2026 (richiesta di Gianluca, spunti da RaceLab): colori di classe, leader, chi ti precede e ti segue,
+ *  auto ai box sbiadite, auto ferma o fuori pista in giallo (M3); dove rientri dopo il box (M4); settori (M5);
+ *  pallini più piccoli sulle piste lunghe (M6); mini mappa che ti segue con lo zoom (M7). */
 export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | null, info: MapInfo) => void } {
   const o = (k: string) => opt(it, "mappa", k);
   const el = document.createElement("div");
   el.className = "panel mappa";
   const NS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(NS, "svg");
-  const track = document.createElementNS(NS, "path");
-  track.setAttribute("class", "track");
-  const finish = document.createElementNS(NS, "line");
-  finish.setAttribute("class", "finish");
-  const dotsG = document.createElementNS(NS, "g");
-  // D5: tratti colorati dove guadagni o perdi sul riferimento del Coach
-  const lossG = document.createElementNS(NS, "g");
-  lossG.setAttribute("class", "lossg");
-  let lossKey = "";
-  // numeri delle curve (gli stessi del Coach, del Delta e della modalità Scoperta)
-  const numG = document.createElementNS(NS, "g");
-  numG.setAttribute("class", "nums");
-  let numKey = "";
-  svg.append(track, lossG, finish, numG, dotsG);
+  const mk = <K extends keyof SVGElementTagNameMap>(tag: K, cls = "") => {
+    const e = document.createElementNS(NS, tag);
+    if (cls) e.setAttribute("class", cls);
+    return e;
+  };
+  const svg = mk("svg");
+  const track = mk("path", "track");
+  const finish = mk("line", "finish");
+  const secG = mk("g", "secg"); // M5: tratti dei settori colorati
+  const secLines = mk("g", "seclines");
+  const lossG = mk("g", "lossg"); // D5: dove guadagni e perdi sul riferimento del Coach
+  const numG = mk("g", "nums"); // numeri delle curve (gli stessi del Coach, del Delta e della modalità Scoperta)
+  const rejoin = mk("g", "rejoin"); // M4: dove rientri dopo il box
+  rejoin.innerHTML = `<circle r="7"></circle><text text-anchor="middle" dy="-10">BOX</text>`;
+  const dotsG = mk("g");
+  for (const e of [track, secG, lossG]) e.setAttribute("vector-effect", "non-scaling-stroke");
+  svg.append(track, secG, lossG, secLines, finish, numG, rejoin, dotsG);
   const msg = document.createElement("div");
   msg.className = "msg";
   el.append(svg, msg);
-  let drawnKey = "";
+  let drawnKey = "", lossKey = "", numKey = "", secKey = "";
   let tf: (p: [number, number]) => [number, number] = (p) => p;
   const W = 230;
+  let H = 170;
+  // M6: grandezza di pallini e pista (sulle piste lunghe più piccoli, se scelto «da soli»)
+  let sz = 1;
+  // M7: zoom della mini mappa (1 = pista intera)
+  let zoom = 1;
 
   /** Il disegno: ruotato/specchiato come scelto, adattato alla larghezza dell'overlay */
   function draw(m: TrackMap) {
@@ -647,24 +772,26 @@ export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | 
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const pad = 12;
     const k = (W - pad * 2) / Math.max(x1 - x0, 1);
-    const H = Math.min(320, Math.max(90, (y1 - y0) * k + pad * 2));
+    H = zoom > 1 ? 170 : Math.min(320, Math.max(90, (y1 - y0) * k + pad * 2));
     const ky = Math.min(k, (H - pad * 2) / Math.max(y1 - y0, 1));
     const ox = pad + ((W - pad * 2) - (x1 - x0) * ky) / 2, oy = pad + ((H - pad * 2) - (y1 - y0) * ky) / 2;
     tf = (p) => { const r = raw(p); return [ox + (r[0] - x0) * ky, oy + (r[1] - y0) * ky]; };
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.setAttribute("width", String(W));
     svg.setAttribute("height", String(Math.round(H)));
-    track.setAttribute("d", m.points.map((p, i) => { const [x, y] = tf(p); return `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`; }).join("") + "Z");
+    track.setAttribute("d", pathOf(m, 0, m.points.length) + "Z");
+    track.style.strokeWidth = String(3 * sz);
     // linea del traguardo: perpendicolare alla pista nel punto 0
     const [ax, ay] = tf(m.points[0]), [bx, by] = tf(m.points[2]);
-    const len = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / len * 6, ny = (bx - ax) / len * 6;
+    const len = Math.hypot(bx - ax, by - ay) || 1, nx = (-(by - ay) / len) * 6 * sz / zoom, ny = ((bx - ax) / len) * 6 * sz / zoom;
     finish.setAttribute("x1", String(ax - nx)); finish.setAttribute("y1", String(ay - ny));
     finish.setAttribute("x2", String(ax + nx)); finish.setAttribute("y2", String(ay + ny));
     finish.style.display = o("finish") ? "" : "none";
     dotsG.innerHTML = "";
-    lossKey = "";
-    numKey = "";
+    lossKey = numKey = secKey = "";
   }
+  const pathOf = (m: TrackMap, a: number, b: number) =>
+    m.points.slice(a, b + 1).map((p, k) => { const [x, y] = tf(p); return `${k ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`; }).join("");
 
   const at = (m: TrackMap, pct: number): [number, number] => {
     const n = m.points.length, f = (((pct % 1) + 1) % 1) * n, i = Math.floor(f) % n, j = (i + 1) % n, t = f - Math.floor(f);
@@ -673,12 +800,19 @@ export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | 
   const dots = new Map<number, SVGGElement>();
   // movimento fluido: per ogni auto ultima posizione nota (% del giro), quando, e velocità stimata (% al ms)
   const motion = new Map<number, { pct: number; t: number; v: number }>();
+  // M3: da quando un'auto è ferma in pista
+  const stopped = new Map<number, number>();
   let myId = -1, myPct = -1, myT = 0;
+  let rejoinLaps: number | null = null; // M4: quanto indietro (in giri) rientreresti
   let curMap: TrackMap | null = null;
   const frame = () => {
     const m = curMap;
     if (m && el.isConnected) {
       const now = performance.now();
+      const inv = zoom > 1 ? ` scale(${(1 / zoom).toFixed(3)})` : "";
+      // la tua posizione: dati a 60 Hz se sei in pista, altrimenti quella stimata dall'elenco delle auto
+      const ms = motion.get(myId);
+      const mine = myPct >= 0 && now - myT < 500 ? myPct : ms ? ms.pct + ms.v * Math.min(now - ms.t, 400) : -1;
       for (const [i, g] of dots) {
         let pct: number;
         if (i === myId && myPct >= 0 && now - myT < 500) pct = myPct; // la tua auto: dati a 60 Hz
@@ -688,12 +822,48 @@ export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | 
           pct = s.pct + s.v * Math.min(now - s.t, 400); // stima fino a 0,4 s avanti
         }
         const [x, y] = at(m, pct);
-        g.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        g.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)${inv}`;
+      }
+      // M4: segno del rientro dal box
+      if (rejoinLaps != null && mine >= 0) {
+        const [x, y] = at(m, mine - rejoinLaps);
+        rejoin.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)${inv}`;
+        rejoin.style.display = "";
+      } else rejoin.style.display = "none";
+      // M7: mini mappa centrata sulla tua auto
+      if (zoom > 1 && mine >= 0) {
+        const [x, y] = at(m, mine);
+        const w = W / zoom, h = H / zoom;
+        svg.setAttribute("viewBox", `${(x - w / 2).toFixed(1)} ${(y - h / 2).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
       }
     }
     if (el.isConnected) requestAnimationFrame(frame); // si ferma quando l'overlay viene ridisegnato
   };
   requestAnimationFrame(frame);
+
+  // M5: tempi dei settori del tuo giro (verde = tuo migliore, giallo = più lento)
+  let sIdx = -1, sT0 = 0, prevPct = 0, prevCur = 0;
+  let bestSec: (number | null)[] = [];
+  let secState: ("g" | "y" | null)[] = [];
+  const sectorStep = (info: MapInfo) => {
+    const starts = info.sectors ?? [];
+    if (starts.length < 2 || info.lapCur == null) return;
+    if (secState.length !== starts.length) { secState = Array(starts.length).fill(null); bestSec = Array(starts.length).fill(null); sIdx = -1; }
+    const wrapped = info.pct < prevPct - 0.5;
+    let k = 0;
+    for (let j = 0; j < starts.length; j++) if (info.pct >= starts[j]) k = j;
+    if (sIdx >= 0 && (k !== sIdx || wrapped)) {
+      const t = (wrapped ? prevCur : info.lapCur) - sT0;
+      if (t > 1 && info.onTrack) {
+        const pb = bestSec[sIdx] == null || t < bestSec[sIdx]! - 0.0005;
+        if (pb) bestSec[sIdx] = t;
+        secState[sIdx] = pb ? "g" : "y";
+      }
+    }
+    if (sIdx < 0 || k !== sIdx || wrapped) { sIdx = k; sT0 = info.lapCur; }
+    prevPct = info.pct;
+    prevCur = info.lapCur;
+  };
 
   return {
     el,
@@ -708,34 +878,73 @@ export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | 
           : "La mappa si disegna da sola al tuo primo giro pulito (anche in prova): esci dai box e fai un giro completo.";
         return;
       }
+      // M6/M7: grandezza e zoom; se cambiano si ridisegna
+      const sizeOpt = String(o("size"));
+      const L = info.trackLenM ?? 0;
+      sz = sizeOpt === "small" ? 0.7 : sizeOpt === "big" ? 1.3 : sizeOpt === "normal" ? 1 : L > 10000 ? 0.65 : L > 6500 ? 0.85 : 1;
+      zoom = o("view") === "segue" ? Number(o("zoom")) || 3 : 1;
+      const dk = `${m.key}#${mapVersion}#${sz}#${zoom}`;
+      if (dk !== drawnKey) {
+        drawnKey = dk;
+        dots.clear();
+        motion.clear();
+        draw(m);
+      }
+      const n = m.points.length;
       // D5: tratti colorati (si ridisegnano solo quando cambiano)
-      const lk = o("loss") && info.zones && info.loss ? JSON.stringify([m.key, mapVersion, info.zones, info.loss]) : "";
+      const lk = o("loss") && info.zones && info.loss ? JSON.stringify([drawnKey, info.zones, info.loss]) : "";
       if (lk !== lossKey) {
         lossKey = lk;
         lossG.innerHTML = "";
         if (lk && info.zones && info.loss) {
-          const n = m.points.length;
           info.zones.forEach(([s, e], i) => {
             const l = info.loss![i];
             if (l == null) return;
-            const a = Math.floor(s * n), b = Math.min(n - 1, Math.ceil(e * n));
-            const d = m.points.slice(a, b + 1).map((p, k) => { const [x, y] = tf(p); return `${k ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`; }).join("");
-            const path = document.createElementNS(NS, "path");
-            path.setAttribute("d", d);
-            path.setAttribute("class", l < 0 ? "gain" : "lose");
+            const path = mk("path", l < 0 ? "gain" : "lose");
+            path.setAttribute("d", pathOf(m, Math.floor(s * n), Math.min(n - 1, Math.ceil(e * n))));
+            path.setAttribute("vector-effect", "non-scaling-stroke");
             lossG.append(path);
           });
         }
       }
+      // M5: settori (linee e colori del tuo ultimo giro)
+      sectorStep(info);
+      const starts = info.sectors ?? [];
+      const sk = o("sectors") && starts.length > 1 ? JSON.stringify([drawnKey, starts, secState]) : "";
+      if (sk !== secKey) {
+        secKey = sk;
+        secG.innerHTML = "";
+        secLines.innerHTML = "";
+        if (sk) {
+          starts.forEach((s, i) => {
+            const e = i + 1 < starts.length ? starts[i + 1] : 1;
+            const st = secState[i];
+            if (st) {
+              const path = mk("path", st === "g" ? "sec-g" : "sec-y");
+              path.setAttribute("d", pathOf(m, Math.floor(s * n), Math.min(n - 1, Math.ceil(e * n))));
+              path.setAttribute("vector-effect", "non-scaling-stroke");
+              secG.append(path);
+            }
+            if (i === 0) return; // il primo settore parte dal traguardo
+            const k = Math.floor(s * n) % n;
+            const [x, y] = tf(m.points[k]), [x2, y2] = tf(m.points[(k + 2) % n]);
+            const len = Math.hypot(x2 - x, y2 - y) || 1, nx = (-(y2 - y) / len) * 5 * sz / zoom, ny = ((x2 - x) / len) * 5 * sz / zoom;
+            const line = mk("line");
+            line.setAttribute("x1", String(x - nx)); line.setAttribute("y1", String(y - ny));
+            line.setAttribute("x2", String(x + nx)); line.setAttribute("y2", String(y + ny));
+            secLines.append(line);
+          });
+        }
+      }
       // numeri delle curve, accanto alla pista dal lato interno
-      const nk = o("corners") && info.zones?.length ? JSON.stringify([m.key, mapVersion, drawnKey, info.zones]) : "";
+      const nk = o("corners") && info.zones?.length ? JSON.stringify([drawnKey, info.zones]) : "";
       if (nk !== numKey) {
         numKey = nk;
         numG.innerHTML = "";
         if (nk && info.zones) {
-          const n = m.points.length;
           const all = m.points.map((p) => tf(p));
           const cx = all.reduce((a, p) => a + p[0], 0) / n, cy = all.reduce((a, p) => a + p[1], 0) / n;
+          const off = (11 * sz) / zoom;
           info.zones.forEach(([s, e], i) => {
             const k = Math.min(n - 1, Math.floor(((s + e) / 2) * n));
             const [x, y] = all[k], [x2, y2] = all[(k + 2) % n];
@@ -745,19 +954,14 @@ export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | 
             ny /= len;
             // verso l'interno del disegno: così i numeri non escono dal riquadro
             if ((x + nx - cx) ** 2 + (y + ny - cy) ** 2 > (x - cx) ** 2 + (y - cy) ** 2) { nx = -nx; ny = -ny; }
-            const t = document.createElementNS(NS, "text");
-            t.setAttribute("x", (x + nx * 11).toFixed(1));
-            t.setAttribute("y", (y + ny * 11 + 3).toFixed(1));
+            const t = mk("text");
+            t.setAttribute("x", (x + nx * off).toFixed(1));
+            t.setAttribute("y", (y + ny * off + (3 * sz) / zoom).toFixed(1));
             t.textContent = String(i + 1);
+            t.style.fontSize = `${(9 * sz) / zoom}px`;
             numG.append(t);
           });
         }
-      }
-      if (`${m.key}#${mapVersion}` !== drawnKey) {
-        drawnKey = `${m.key}#${mapVersion}`;
-        dots.clear();
-        motion.clear();
-        draw(m);
       }
       curMap = m;
       myId = info.me;
@@ -765,6 +969,8 @@ export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | 
         myPct = info.pct;
         myT = performance.now();
       }
+      // M4: rientro dal box, in giri dietro di te (solo in gara, con il tempo di riferimento del giro)
+      rejoinLaps = o("rejoin") && info.race && info.pitLoss && info.refLap && info.refLap > 20 ? info.pitLoss / info.refLap : null;
       if (!cars) return;
       // nuove posizioni: velocità stimata dalla differenza con la precedente (gestendo il passaggio sul traguardo)
       const now = performance.now();
@@ -779,31 +985,55 @@ export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | 
         const dt = now - prev.t;
         const v = d >= 0 && d < 0.05 && dt > 0 ? prev.v * 0.5 + (d / dt) * 0.5 : 0;
         motion.set(c.i, { pct: c.pct, t: now, v });
+        // M3: ferma in pista (sotto un decimo del passo di un giro da 2 minuti) da più di un secondo e mezzo
+        const still = c.surf === 3 && !c.pit && v < 1 / 120000 / 10;
+        if (!still) stopped.delete(c.i);
+        else if (!stopped.has(c.i)) stopped.set(c.i, now);
       }
       const me = cars.find((c) => c.i === info.me);
       const myProg = me ? me.lap + me.pct : 0;
       const myClass = drivers.get(info.me)?.classId;
+      const multi = new Set([...drivers.values()].map((d) => d.classId)).size > 1;
       const seen = new Set<number>();
       // la tua auto per ultima, così resta sopra le altre
       const list = cars
         .filter((c) => c.surf !== -1 && c.lap >= 0 && (o("cars") !== "mine" || drivers.get(c.i)?.classId === myClass))
         .sort((a, b) => (a.i === info.me ? 1 : 0) - (b.i === info.me ? 1 : 0));
+      const r = 7 * sz;
       for (const c of list) {
         seen.add(c.i);
         const d = drivers.get(c.i);
         let g = dots.get(c.i);
         if (!g) {
-          g = document.createElementNS(NS, "g") as SVGGElement;
-          g.innerHTML = `<circle r="7"></circle><text text-anchor="middle" dy="3"></text>`;
+          g = mk("g") as SVGGElement;
+          g.innerHTML = `<circle></circle><text text-anchor="middle"></text>`;
           dots.set(c.i, g);
         }
         dotsG.append(g); // l'ordine decide chi sta sopra
         const isMe = c.i === info.me;
+        const sameClass = d?.classId === myClass;
         const lapped = me && !isMe && myProg - (c.lap + c.pct) > 0.5;
-        g.setAttribute("class", `car${isMe ? " me" : d?.rare ? " rare" : lapped ? " lapped" : ""}`);
-        (g.lastElementChild as SVGTextElement).textContent = o("label") === "num" ? d?.number ?? "" : String(c.cpos || c.pos || "");
+        const cls = ["car"];
+        if (isMe) cls.push("me");
+        else if (d?.rare) cls.push("rare");
+        else if (lapped && !(multi && o("classColor"))) cls.push("lapped");
+        if (!isMe && o("leader") && c.cpos === 1 && (sameClass || multi)) cls.push("leader");
+        if (!isMe && o("near") && info.race && me && me.cpos > 0 && sameClass) {
+          if (c.cpos === me.cpos - 1) cls.push("ahead");
+          else if (c.cpos === me.cpos + 1) cls.push("behind");
+        }
+        if (!isMe && o("pitFade") && (c.pit || c.surf === 1 || c.surf === 2)) cls.push("inpit");
+        if (!isMe && o("warn") && !c.pit && (c.surf === 0 || now - (stopped.get(c.i) ?? now) > 1500)) cls.push("warn");
+        g.setAttribute("class", cls.join(" "));
+        const circle = g.firstElementChild as SVGCircleElement;
+        circle.setAttribute("r", String(isMe ? r * 1.3 : r));
+        circle.style.fill = !isMe && !d?.rare && multi && o("classColor") && d?.classColor ? d.classColor : "";
+        const text = g.lastElementChild as SVGTextElement;
+        text.setAttribute("dy", String(3 * sz));
+        text.style.fontSize = `${(isMe ? 9 : 8) * sz}px`;
+        text.textContent = o("label") === "num" ? d?.number ?? "" : String(c.cpos || c.pos || "");
       }
-      for (const [i, g] of dots) if (!seen.has(i)) { g.remove(); dots.delete(i); }
+      for (const [i, g] of dots) if (!seen.has(i)) { g.remove(); dots.delete(i); stopped.delete(i); }
     },
   };
 }

@@ -645,6 +645,8 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
         // F15: replay commentato (giro che si sta guardando, frasi, prossima frase, ultimo punto del giro)
         let mut comment: (i32, Vec<(f64, String)>, usize, f64) = (-1, vec![], 0, 0.0);
         let mut pct_hist: std::collections::VecDeque<Vec<f32>> = Default::default();
+        // momenti di chi ti precede e ti segue (4/12/2026): auto → (bandiere, superficie, ultima uscita detta)
+        let mut rival_seen: std::collections::HashMap<usize, (u32, i32, Option<std::time::Instant>)> = Default::default();
         let (mut subsession, mut session_num, mut official) = (String::new(), 0, false);
         // numero della sessione di gara del weekend (dallo YAML) e se la sessione in corso è quella: più sicuro del
         // nome della sessione, che durante la gara poteva cambiare (Spa 27/11: momenti cercati solo per 14 letture)
@@ -894,6 +896,57 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                             }
                         }
                     }
+                    // Momenti di chi ti precede e ti segue (idea di Gianluca del 4/12/2026), solo in gara
+                    let mut rival_news: Vec<(String, bool, bool)> = vec![];
+                    if session == "Race" {
+                        for (idx, ahead) in [(ahead_idx, true), (behind_idx, false)] {
+                            if idx < 0 {
+                                continue;
+                            }
+                            let i = idx as usize;
+                            let flags = s.get_at("CarIdxSessionFlags", i).map(|v| v.as_i32() as u32).unwrap_or(0);
+                            let surf = s.get_at("CarIdxTrackSurface", i).map(|v| v.as_i32()).unwrap_or(-1);
+                            let Some(prev) = rival_seen.get(&i).copied() else {
+                                // auto appena arrivata davanti o dietro: si parte da come è adesso
+                                rival_seen.insert(i, (flags, surf, None));
+                                continue;
+                            };
+                            let num = overlay::car_brief(i).map(|c| c.0).unwrap_or_default();
+                            let who = match (num.is_empty(), ahead) {
+                                (true, true) => "Chi ti precede".to_string(),
+                                (true, false) => "Chi ti segue".to_string(),
+                                (false, true) => format!("Il {num} davanti"),
+                                (false, false) => format!("Il {num} dietro"),
+                            };
+                            let new = flags & !prev.0;
+                            if new & 0x20000 != 0 {
+                                rival_news.push((format!("{who} è squalificato"), true, false));
+                            } else if new & 0x10000 != 0 {
+                                rival_news.push((format!("{who} ha una penalità: deve passare dai box"), true, false));
+                            } else if new & 0x100000 != 0 {
+                                rival_news.push((format!("{who} ha danni: deve fermarsi ai box"), true, false));
+                            } else if new & 0x80000 != 0 {
+                                rival_news.push((format!("{who} ha un avvertimento della direzione gara"), false, false));
+                            }
+                            let mut said = prev.2;
+                            // uscita di pista: da pista (3) a fuori (0), al massimo una frase ogni 20 secondi per auto
+                            if prev.1 == 3 && surf == 0 && said.map_or(true, |t| t.elapsed() > Duration::from_secs(20)) {
+                                said = Some(std::time::Instant::now());
+                                let pct = s.get_at("CarIdxLapDistPct", i).map(|v| v.as_f64()).unwrap_or(-1.0);
+                                let corner = crate::coach::current_plan().and_then(|plan| {
+                                    plan.zones.iter().position(|z| pct >= z.s - 0.01 && pct <= z.e + 0.02).or_else(|| plan.zones.iter().rposition(|z| z.s <= pct))
+                                });
+                                let text = match corner {
+                                    Some(c) => format!("{who} è andato fuori in curva {}", c + 1),
+                                    None => format!("{who} è andato fuori pista"),
+                                };
+                                rival_news.push((text, false, true));
+                            }
+                            rival_seen.insert(i, (flags, surf, said));
+                        }
+                    } else {
+                        rival_seen.clear();
+                    }
                     // P13: auto ferma o lentissima in pista davanti (entro 800 m), dalle posizioni di un secondo fa
                     let mut slow_ahead_m: Option<f32> = None;
                     let mut faster_behind: Option<f32> = None;
@@ -1014,6 +1067,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         slow_ahead_m,
                         traffic_ahead_s,
                         track_short: TRACK_SHORT.lock().unwrap().clone(),
+                        rival_news,
                         ahead_idx,
                         behind_idx,
                         mate_gap,
@@ -1068,6 +1122,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                             .flatten(),
                         rejoin: (session == "Race" && st.position > 0).then(|| {
                             let (loss, learned) = pit_learn.loss().map(|l| (l, true)).unwrap_or((25.0, false));
+                            *overlay::PIT_LOSS.lock().unwrap() = Some(loss);
                             let (pos, ahead, behind) = strategia::rejoin(my_f2_all, loss, &others);
                             engineer::Rejoin { pos, ahead, behind, loss, learned }
                         }),

@@ -1192,7 +1192,12 @@ struct Slow {
     map_progress: Option<f32>,
     /// lunghezza della pista in metri (radar a barre)
     track_len_m: Option<f32>,
+    /// M4 (4/12/2026): secondi persi con una sosta (imparati dalle soste viste, altrimenti stima), per la Mappa
+    pit_loss: Option<f32>,
 }
+
+/// M4 · secondi persi con una sosta, dal calcolo del rientro dello Stratega (thread di Serena)
+pub static PIT_LOSS: Mutex<Option<f32>> = Mutex::new(None);
 
 /// P8.3 · un'auto in pista (10 volte al secondo, solo con Relative o Classifica aperti)
 #[derive(Serialize, Default)]
@@ -1506,8 +1511,13 @@ fn start_reader(app: AppHandle) {
                     }
                     fast.car_lr = s.get("CarLeftRight").map(|v| v.as_i32()).unwrap_or(0);
                     fast.cam = s.get("CamCarIdx").map(|v| v.as_i32()).unwrap_or(-1);
-                    // P8.6: con la Mappa aperta e la pista non ancora disegnata, si registra il giro
-                    if !map_key.is_empty() && MAP.lock().unwrap().is_none() && app.get_webview_window(&label("mappa")).is_some() {
+                    // P8.6: con la Mappa aperta e la pista non ancora disegnata, si registra il giro.
+                    // M1 (4/12/2026): anche con il disegno di iRacing, finché non c'è il giro per tararlo
+                    let need_lap = match MAP.lock().unwrap().as_ref() {
+                        None => true,
+                        Some(m) => m.svg.is_some() && m.lap.is_empty(),
+                    };
+                    if !map_key.is_empty() && need_lap && app.get_webview_window(&label("mappa")).is_some() {
                         let sample = crate::trackmap::Sample {
                             t: s.get("SessionTime").map(|v| v.as_f64()).unwrap_or(0.0),
                             pct: fast.lap_pct,
@@ -1517,9 +1527,21 @@ fn start_reader(app: AppHandle) {
                             clean: game.on_track && !ok(s, "OnPitRoad") && s.get("PlayerTrackSurface").map(|v| v.as_i32()).unwrap_or(-1) == 3,
                         };
                         if let Some(points) = recorder.step(&sample) {
-                            let m = crate::trackmap::TrackMap { key: map_key.clone(), points, svg: None };
-                            crate::trackmap::save(&map_dir, &m);
-                            *MAP.lock().unwrap() = Some(m);
+                            let mut cur = MAP.lock().unwrap();
+                            match cur.as_mut().filter(|m| m.svg.is_some()) {
+                                // M1: giro per tarare il disegno di iRacing; si manda anche al sito per il team
+                                Some(m) => {
+                                    m.lap = points.clone();
+                                    crate::trackmap::save(&map_dir, m);
+                                    share_lap(&app, &map_key, points);
+                                }
+                                None => {
+                                    let m = crate::trackmap::TrackMap { key: map_key.clone(), points, svg: None, lap: vec![] };
+                                    crate::trackmap::save(&map_dir, &m);
+                                    *cur = Some(m);
+                                }
+                            }
+                            drop(cur);
                             bump_map();
                         }
                         slow.map_progress = recorder.progress();
@@ -1527,6 +1549,7 @@ fn start_reader(app: AppHandle) {
                         slow.map_progress = None;
                     }
                     slow.map_rev = MAP_REV.load(std::sync::atomic::Ordering::Relaxed);
+                    slow.pit_loss = *PIT_LOSS.lock().unwrap();
                     if s.session_info_update() != info_rev {
                         info_rev = s.session_info_update();
                         let yaml = s.session_info();
@@ -1579,8 +1602,10 @@ fn start_reader(app: AppHandle) {
                             let id = irsdk::yaml_value(&yaml, "TrackID", None).unwrap_or_default();
                             let name = irsdk::yaml_value(&yaml, "TrackName", None).unwrap_or_default();
                             if let Some(base) = crate::trackmap::iracing_base(&id, &name) {
-                                fetch_iracing_map(map_dir.clone(), key, base);
+                                fetch_iracing_map(map_dir.clone(), key.clone(), base);
                             }
+                            // M2: giro di taratura già fatto da un compagno (dal sito), se qui non c'è
+                            fetch_team_lap(&app, map_dir.clone(), key);
                         }
                         if num != session_num {
                             session_num = num;
@@ -2049,7 +2074,9 @@ pub fn prefetch_maps(list: Vec<(String, String, String)>) {
 
 fn fetch_iracing_map(dir: std::path::PathBuf, key: String, base: String) {
     tauri::async_runtime::spawn(async move {
-        let saved = crate::trackmap::load(&dir, &key).and_then(|m| m.svg).filter(|s| s.base == base);
+        let saved_map = crate::trackmap::load(&dir, &key);
+        let lap = saved_map.as_ref().map(|m| m.lap.clone()).unwrap_or_default();
+        let saved = saved_map.and_then(|m| m.svg).filter(|s| s.base == base);
         let mut req = crate::http().get(format!("{base}active.svg"));
         if let Some(tag) = saved.as_ref().and_then(|s| s.etag.clone()) {
             req = req.header("If-None-Match", tag);
@@ -2073,6 +2100,7 @@ fn fetch_iracing_map(dir: std::path::PathBuf, key: String, base: String) {
             key: key.clone(),
             points: vec![],
             svg: Some(crate::trackmap::SvgMap { base, active, finish, etag, reversed, dir_v }),
+            lap,
         };
         crate::trackmap::save(&dir, &m);
         if STATE_TRACK.lock().unwrap().as_str() == key {
@@ -2082,6 +2110,52 @@ fn fetch_iracing_map(dir: std::path::PathBuf, key: String, base: String) {
     });
 }
 static MAP_DIR: Mutex<Option<std::path::PathBuf>> = Mutex::new(None);
+
+/// M2 (4/12/2026) · il giro di taratura va sul sito: i compagni hanno la mappa tarata (e il verso giusto) senza girare
+fn share_lap(app: &AppHandle, key: &str, points: Vec<[f32; 2]>) {
+    let Some(token) = crate::load_config(app).token else { return };
+    let Some(id) = key.split('-').next().and_then(|x| x.parse::<i64>().ok()) else { return };
+    tauri::async_runtime::spawn(async move {
+        let body = serde_json::json!({ "iracingTrackId": id, "points": points });
+        let _ = crate::http().post(format!("{}/api/pitwall/track-map", crate::SITE)).bearer_auth(token).json(&body).timeout(Duration::from_secs(30)).send().await;
+    });
+}
+
+/// M2 · giro di taratura dal sito, se sul PC c'è il disegno di iRacing ma non ancora il giro
+fn fetch_team_lap(app: &AppHandle, dir: std::path::PathBuf, key: String) {
+    let Some(token) = crate::load_config(app).token else { return };
+    let Some(id) = key.split('-').next().and_then(|x| x.parse::<i64>().ok()) else { return };
+    tauri::async_runtime::spawn(async move {
+        // il disegno di iRacing può arrivare qualche secondo dopo
+        for _ in 0..6 {
+            tokio_sleep(5).await;
+            let has_svg = MAP.lock().unwrap().as_ref().is_some_and(|m| m.key == key && m.svg.is_some());
+            if has_svg {
+                break;
+            }
+        }
+        if MAP.lock().unwrap().as_ref().map_or(true, |m| m.key != key || m.svg.is_none() || !m.lap.is_empty()) {
+            return;
+        }
+        let Ok(r) = crate::http().get(format!("{}/api/pitwall/track-map?id={id}", crate::SITE)).bearer_auth(token).timeout(Duration::from_secs(30)).send().await else { return };
+        let Ok(v) = r.json::<serde_json::Value>().await else { return };
+        let Some(points) = v["points"].as_array().map(|a| a.iter().filter_map(|p| Some([p[0].as_f64()? as f32, p[1].as_f64()? as f32])).collect::<Vec<_>>()) else { return };
+        if points.len() < 100 {
+            return;
+        }
+        let mut cur = MAP.lock().unwrap();
+        if let Some(m) = cur.as_mut().filter(|m| m.key == key && m.svg.is_some() && m.lap.is_empty()) {
+            m.lap = points;
+            crate::trackmap::save(&dir, m);
+            drop(cur);
+            bump_map();
+        }
+    });
+}
+
+async fn tokio_sleep(secs: u64) {
+    let _ = tauri::async_runtime::spawn_blocking(move || std::thread::sleep(Duration::from_secs(secs))).await;
+}
 
 /// P8.6 · la pagina della Mappa ha capito il verso di percorrenza del disegno di iRacing: si salva per quella pista
 #[tauri::command]

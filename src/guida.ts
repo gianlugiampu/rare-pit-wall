@@ -36,7 +36,7 @@ const OV: Record<string, { tip?: string; also?: string[]; note?: string }> = {
   delta: { tip: "I giri con tagli o uscite di pista non contano come riferimento: il delta resta affidabile anche dopo un errore. Il riferimento si cambia anche a voce («delta migliore», «delta compagno»…).", also: ["ov-tempi", "ov-deltabar", "ov-lanciato"] },
   box: { tip: "Il team scrive dal sito, nella pagina Live della gara. Il messaggio arriva anche in cuffia.", also: ["tab-pista"] },
   radar: { tip: "Se usi lo spotter di Serena, spegni quello di iRacing per non sentire due voci.", also: ["ov-relative", "serena-spotter"] },
-  mappa: { tip: "I pallini viola sono le auto Rare: in gara vedi subito dove sono i compagni.", also: ["ov-relative"] },
+  mappa: { tip: "I pallini viola sono le auto Rare. Bordo giallo = primo della tua classe, verde = chi ti precede, rosso = chi ti segue; il cerchio tratteggiato «BOX» è dove rientreresti fermandoti adesso. Dopo il tuo primo giro pulito la mappa si tara da sola sulla tua traiettoria.", also: ["ov-relative"] },
   meteo: { tip: "Si può scegliere in orizzontale o in verticale. La freccia del vento è girata rispetto alla tua auto: punta dove soffia.", also: ["ov-sessione"] },
   cartello: { tip: "Compare da solo dopo il traguardo: non serve guardarlo in curva.", also: ["ov-stratega", "ov-classifica"] },
   countdown: { tip: "Quando diventa rosso non c'è più tempo per un giro intero: quello che stai facendo potrebbe essere l'ultimo.", also: ["ov-sessione"] },
