@@ -212,3 +212,13 @@ body:has(#main:not([hidden])) { display: flex; flex-direction: column; overflow:
 .gd-faq details p { margin-top: 6px; }
 .help-q { margin-left: 10px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid var(--main); background: transparent; color: var(--p300); font: 700 12px Montserrat, sans-serif; vertical-align: middle; }
 .help-q:hover { background: var(--main); color: #fff; }
+
+/* 0.56 · frasi a voce del pilota */
+.vc-mine { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.vc-add { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.vc-add select { max-width: 260px; }
+.vc-add input { flex: 1; min-width: 200px; }
+.vc-list { list-style: none; padding: 0; margin: 6px 0 0; }
+.vc-list li { display: flex; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.vc-list li span:first-child { flex: 1; }
+.vc-list li .ghost { margin: 0; padding: 2px 8px; }

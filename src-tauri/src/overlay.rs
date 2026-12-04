@@ -895,6 +895,41 @@ pub async fn overlay_set_item(app: AppHandle, id: String, item: Item) {
     sync(&app);
 }
 
+/// «Sposta» (0.56): la lista degli overlay con acceso/spento, per aggiungerne uno senza tornare alla scheda Overlay
+#[tauri::command]
+pub fn overlay_list() -> Vec<serde_json::Value> {
+    let st = STATE.lock().unwrap();
+    items()
+        .into_iter()
+        .map(|id| {
+            let name = KINDS.iter().find(|k| k.item == id).map(|k| k.name).unwrap_or(id);
+            serde_json::json!({ "id": id, "name": name, "on": st.settings.item(id).on })
+        })
+        .collect()
+}
+
+/// «Sposta» (0.56): accende o spegne un overlay; la finestra si apre (o chiude) subito
+#[tauri::command]
+pub async fn overlay_toggle(app: AppHandle, id: String, on: bool) {
+    let s = {
+        let mut st = STATE.lock().unwrap();
+        let mut it = st.settings.item(&id);
+        it.on = on;
+        st.settings.items.insert(id, it);
+        // come nella scheda Overlay: gli accesi si ricordano per l'auto e/o la sessione in uso
+        let car = CUR_CAR.lock().unwrap().clone();
+        let session = STATE_SESSION.lock().unwrap().clone();
+        if let Some(key) = layout_key(&st.settings, &car, &session) {
+            let map = items_on(&st.settings);
+            st.settings.cars.insert(key, map);
+        }
+        st.settings.clone()
+    };
+    save(&app, &s);
+    crate::push_settings(&app);
+    sync(&app);
+}
+
 #[tauri::command]
 pub async fn sposta_close(app: AppHandle) {
     set_edit(&app, false);

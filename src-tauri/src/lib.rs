@@ -391,6 +391,65 @@ fn fetch_reference(app: &AppHandle, key: String) {
 }
 
 /// Messaggio nel registro di diagnosi del sito (se il PC è abbinato): così si vede cosa succede senza screenshot
+/// Frasi a voce scritte dal pilota (4/12/2026): salvate in frasi.json
+fn custom_phrases_path(app: &AppHandle) -> Option<std::path::PathBuf> {
+    app.path().app_config_dir().ok().map(|d| d.join("frasi.json"))
+}
+fn load_custom_phrases(app: &AppHandle) {
+    let v: Vec<(String, String)> = custom_phrases_path(app).and_then(|p| std::fs::read_to_string(p).ok()).and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+    ascolto::set_custom(v);
+}
+fn save_custom_phrases(app: &AppHandle, v: Vec<(String, String)>) -> Result<(), String> {
+    if let Some(p) = custom_phrases_path(app) {
+        if let Some(d) = p.parent() {
+            let _ = std::fs::create_dir_all(d);
+        }
+        std::fs::write(p, serde_json::to_string(&v).unwrap_or_default()).map_err(|e| e.to_string())?;
+    }
+    ascolto::set_custom(v);
+    Ok(())
+}
+#[tauri::command]
+fn voice_custom_get() -> Vec<(String, String)> {
+    ascolto::custom()
+}
+/// Aggiunge una frase del pilota: niente doppioni e solo parole che il riconoscimento conosce
+#[tauri::command]
+async fn voice_custom_add(app: AppHandle, phrase: String, action: String) -> Result<String, String> {
+    let f = ascolto::normalize(&phrase);
+    if f.is_empty() {
+        return Err("Scrivi la frase.".into());
+    }
+    if f.split_whitespace().count() > 8 {
+        return Err("Frase troppo lunga: al massimo 8 parole.".into());
+    }
+    if !controls::ACTIONS.iter().any(|(a, _)| *a == action) && !ascolto::FRASI.iter().any(|(_, a)| *a == action) {
+        return Err("Comando non valido.".into());
+    }
+    if let Some(a) = ascolto::action_of(&f) {
+        let name = guide_voice().into_iter().find(|c| c["id"] == a).and_then(|c| c["name"].as_str().map(|s| s.to_string())).unwrap_or(a);
+        return Err(format!("«{f}» c'è già: fa «{name}»."));
+    }
+    let g = f.clone();
+    let unknown = tauri::async_runtime::spawn_blocking(move || ascolto::unknown_words(&g)).await.map_err(|e| e.to_string())??;
+    if !unknown.is_empty() {
+        return Err(format!(
+            "Il riconoscimento non conosce {}: {}. Prova con altre parole.",
+            if unknown.len() == 1 { "questa parola" } else { "queste parole" },
+            unknown.iter().map(|w| format!("«{w}»")).collect::<Vec<_>>().join(", ")
+        ));
+    }
+    let mut v = ascolto::custom();
+    v.push((f.clone(), action));
+    save_custom_phrases(&app, v)?;
+    Ok(f)
+}
+#[tauri::command]
+fn voice_custom_remove(app: AppHandle, phrase: String) -> Result<(), String> {
+    let v: Vec<(String, String)> = ascolto::custom().into_iter().filter(|(f, _)| *f != phrase).collect();
+    save_custom_phrases(&app, v)
+}
+
 /// Scheda Guida (4/12/2026): i comandi di Serena presi dal programma, così la pagina della Guida è sempre aggiornata.
 /// Per ogni comando: nome, frasi a voce e se si può mettere su un tasto del volante.
 #[tauri::command]
@@ -420,7 +479,9 @@ fn guide_voice() -> Vec<serde_json::Value> {
             let button = controls::ACTIONS.iter().find(|(a, _)| *a == k);
             let name = button.map(|(_, n)| *n).or_else(|| EXTRA.iter().find(|(a, _)| *a == k).map(|(_, n)| *n)).unwrap_or(k);
             let phrases: Vec<&str> = ascolto::FRASI.iter().filter(|(_, a)| *a == k).map(|(f, _)| *f).collect();
-            serde_json::json!({ "id": k, "name": name, "phrases": phrases, "button": button.is_some() })
+            // frasi scritte dal pilota (si vedono a parte)
+            let mine: Vec<String> = ascolto::custom().into_iter().filter(|(_, a)| a == k).map(|(f, _)| f).collect();
+            serde_json::json!({ "id": k, "name": name, "phrases": phrases, "mine": mine, "button": button.is_some() })
         })
         .collect()
 }
@@ -1634,6 +1695,7 @@ fn settings_backup(app: AppHandle) -> Result<String, String> {
         "comandi": controls::export_bindings(),
         "ingegnere": c.engineer,
         "microfono": c.mic,
+        "frasi": ascolto::custom(),
         "pitwallAutomatico": !c.pitwall_auto_off,
     });
     if let Some(d) = p.parent() {
@@ -1653,6 +1715,9 @@ fn settings_restore(app: AppHandle, shared: tauri::State<Arc<Shared>>) -> Result
     }
     if let Some(b) = v.get("comandi") {
         controls::import_bindings(&app, b.clone());
+    }
+    if let Some(f) = v.get("frasi").and_then(|f| serde_json::from_value::<Vec<(String, String)>>(f.clone()).ok()) {
+        let _ = save_custom_phrases(&app, f);
     }
     let mut c = load_config(&app);
     if let Some(e) = v.get("ingegnere").and_then(|e| serde_json::from_value::<engineer::Settings>(e.clone()).ok()) {
@@ -1826,8 +1891,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shared.clone())
-        .invoke_handler(tauri::generate_handler![get_state, pair, unpair, check_pairing, get_engineer, set_engineer, test_voice, say_phrase, last_session, dash_config_get, dash_config_set, dash_config_default, guide_voice, guide_open, install_voice, set_live_manual, set_live_auto, get_moments, jump_to_moment, export_clips, clip_status, cancel_clips, open_videos, clip_files, send_clip, make_highlight,
-            overlay::overlay_state, overlay::overlay_save, overlay::overlay_edit, overlay::overlay_set_scale, overlay::presets_get, overlay::preset_copy_from, overlay::preset_use, overlay::preset_new, overlay::preset_rename, overlay::preset_fav, overlay::preset_delete, overlay::preset_save, overlay::preset_set_bg, overlay::preset_bg, overlay::sposta_close, overlay::overlay_snap, overlay::overlay_select, overlay::overlay_context, overlay::overlay_set_item, overlay::popup_close, audio_outputs, overlay::overlay_reset, overlay::overlay_open_settings, overlay::overlay_hello, overlay::overlay_drivers, overlay::overlay_map, overlay::overlay_map_dir, overlay::overlay_coach_ref,
+        .invoke_handler(tauri::generate_handler![get_state, pair, unpair, check_pairing, get_engineer, set_engineer, test_voice, say_phrase, last_session, dash_config_get, dash_config_set, dash_config_default, guide_voice, guide_open, voice_custom_get, voice_custom_add, voice_custom_remove, install_voice, set_live_manual, set_live_auto, get_moments, jump_to_moment, export_clips, clip_status, cancel_clips, open_videos, clip_files, send_clip, make_highlight,
+            overlay::overlay_state, overlay::overlay_save, overlay::overlay_edit, overlay::overlay_set_scale, overlay::presets_get, overlay::preset_copy_from, overlay::preset_use, overlay::preset_new, overlay::preset_rename, overlay::preset_fav, overlay::preset_delete, overlay::preset_save, overlay::preset_set_bg, overlay::preset_bg, overlay::sposta_close, overlay::overlay_list, overlay::overlay_toggle, overlay::overlay_snap, overlay::overlay_select, overlay::overlay_context, overlay::overlay_set_item, overlay::popup_close, audio_outputs, overlay::overlay_reset, overlay::overlay_open_settings, overlay::overlay_hello, overlay::overlay_drivers, overlay::overlay_map, overlay::overlay_map_dir, overlay::overlay_coach_ref,
             listen_state, listen_install, listen_set_mic, get_autostart, set_autostart, settings_backup, settings_restore, goal_state, goal_set, train_set, set_commentary, report_error, send_bug,
             controls::controls_state, controls::controls_assign_button, controls::controls_set_key, controls::controls_clear_button, controls::controls_test])
         .setup(move |app| {
@@ -1884,6 +1949,7 @@ pub fn run() {
             settings_watch(app.handle().clone());
             // P9: comandi a voce (Vosk, scaricato la prima volta nella cartella della voce)
             ascolto::init(voice_dir(app.handle()), load_config(app.handle()).mic);
+            load_custom_phrases(app.handle());
             // P4: impostazioni dell'ingegnere salvate sul PC
             let eng_settings = load_config(app.handle()).engineer;
             // voce Serena: si scarica da sola la prima volta (se l'ingegnere è acceso e Serena è la voce scelta)

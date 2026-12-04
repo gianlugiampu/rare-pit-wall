@@ -215,6 +215,33 @@ static WORKER: LazyLock<Mutex<Option<Sender<Cmd>>>> = LazyLock::new(|| Mutex::ne
 enum Cmd {
     Start,
     Stop,
+    /// frasi del pilota: quali parole il riconoscimento non conosce
+    Check(String, Sender<Result<Vec<String>, String>>),
+}
+
+// ——— Frasi scritte dal pilota (4/12/2026, richiesta di Gianluca) ———
+/// (frase, azione): si aggiungono a quelle di FRASI, salvate in frasi.json
+static CUSTOM: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+/// le frasi sono cambiate: il riconoscimento si ricarica con l'elenco nuovo
+static RELOAD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn custom() -> Vec<(String, String)> {
+    CUSTOM.lock().unwrap().clone()
+}
+pub fn set_custom(v: Vec<(String, String)>) {
+    *CUSTOM.lock().unwrap() = v;
+    RELOAD.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+/// minuscole, senza punteggiatura, spazi singoli («Quanta benzina, ho?» → «quanta benzina ho»)
+pub fn normalize(s: &str) -> String {
+    let t: String = s.to_lowercase().chars().map(|c| if c.is_alphabetic() || c == '\'' { c } else { ' ' }).collect();
+    t.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+/// Parole della frase che il riconoscimento non conosce (vuoto = tutte note). Errore se i comandi a voce non sono scaricati.
+pub fn unknown_words(phrase: &str) -> Result<Vec<String>, String> {
+    let (tx, rx) = channel();
+    worker().ok_or("ascolto non disponibile")?.send(Cmd::Check(phrase.to_string(), tx)).map_err(|e| e.to_string())?;
+    rx.recv_timeout(std::time::Duration::from_secs(60)).map_err(|_| "controllo delle parole non riuscito".to_string())?
 }
 
 fn lib_path(dir: &Path) -> PathBuf {
@@ -300,9 +327,12 @@ pub fn stop() {
 }
 
 /// Frase riconosciuta → azione
-pub fn action_of(text: &str) -> Option<&'static str> {
+pub fn action_of(text: &str) -> Option<String> {
     let t = text.trim();
-    FRASI.iter().find(|(f, _)| *f == t).map(|(_, a)| *a)
+    if t.is_empty() {
+        return None;
+    }
+    FRASI.iter().find(|(f, _)| *f == t).map(|(_, a)| a.to_string()).or_else(|| CUSTOM.lock().unwrap().iter().find(|(f, _)| f == t).map(|(_, a)| a.clone()))
 }
 
 // ——— Microfono (cpal, WASAPI) ———
@@ -346,8 +376,30 @@ fn worker() -> Option<Sender<Cmd>> {
                             }
                         }
                     }
+                    Cmd::Check(phrase, reply) => {
+                        if engine.is_none() || RELOAD.swap(false, std::sync::atomic::Ordering::Relaxed) {
+                            engine = None;
+                            let dir = DIR.lock().unwrap().clone().unwrap_or_default();
+                            if !installed(&dir) {
+                                let _ = reply.send(Err("Prima scarica i comandi a voce (qui sopra).".into()));
+                                continue;
+                            }
+                            match Engine::load(&dir) {
+                                Ok(e) => engine = Some(e),
+                                Err(e) => {
+                                    let _ = reply.send(Err(format!("Riconoscimento non partito: {e}")));
+                                    continue;
+                                }
+                            }
+                        }
+                        let e = engine.as_ref().unwrap();
+                        let _ = reply.send(Ok(phrase.split_whitespace().filter(|w| !e.knows(w)).map(|w| w.to_string()).collect()));
+                    }
                     Cmd::Stop => {
                         let Some((stream, buf, rate)) = rec.take() else { continue };
+                        if RELOAD.swap(false, std::sync::atomic::Ordering::Relaxed) {
+                            engine = None; // frasi del pilota cambiate: si ricarica l'elenco
+                        }
                         drop(stream);
                         LISTENING.store(false, std::sync::atomic::Ordering::Relaxed);
                         let audio = resample(&buf.lock().unwrap(), rate);
@@ -369,7 +421,7 @@ fn worker() -> Option<Sender<Cmd>> {
                             Some(a) => {
                                 *LAST.lock().unwrap() = format!("«{text}» → {a}");
                                 if let Some(app) = crate::APP.get() {
-                                    crate::controls::run(app, a);
+                                    crate::controls::run(app, &a);
                                 }
                             }
                             None => {
@@ -460,6 +512,7 @@ type Accept = unsafe extern "C" fn(*mut c_void, *const c_short, c_int) -> c_int;
 type Final = unsafe extern "C" fn(*mut c_void) -> *const c_char;
 type RecFree = unsafe extern "C" fn(*mut c_void);
 type LogLevel = unsafe extern "C" fn(c_int);
+type FindWord = unsafe extern "C" fn(*mut c_void, *const c_char) -> c_int;
 
 pub struct Engine {
     _lib: libloading::Library,
@@ -469,6 +522,7 @@ pub struct Engine {
     accept: Accept,
     fin: Final,
     free: RecFree,
+    find: FindWord,
     grammar: CString,
 }
 // il modello si usa da un solo thread alla volta (quello dell'ascolto)
@@ -492,16 +546,30 @@ impl Engine {
             let accept = *lib.get::<Accept>(b"vosk_recognizer_accept_waveform_s\0").map_err(|e| e.to_string())?;
             let fin = *lib.get::<Final>(b"vosk_recognizer_final_result\0").map_err(|e| e.to_string())?;
             let free = *lib.get::<RecFree>(b"vosk_recognizer_free\0").map_err(|e| e.to_string())?;
+            let find = *lib.get::<FindWord>(b"vosk_model_find_word\0").map_err(|e| e.to_string())?;
             let path = CString::new(model_path(dir).to_string_lossy().as_bytes()).map_err(|e| e.to_string())?;
             let model = model_new(path.as_ptr());
             if model.is_null() {
                 return Err("modello italiano non caricato".into());
             }
+            let custom = custom();
             let mut words: Vec<&str> = FRASI.iter().map(|(f, _)| *f).collect();
+            // frasi del pilota: solo quelle con parole che il modello conosce
+            for (f, _) in &custom {
+                let ok = f.split_whitespace().all(|w| CString::new(w).map(|c| find(model, c.as_ptr()) >= 0).unwrap_or(false));
+                if ok && !words.contains(&f.as_str()) {
+                    words.push(f);
+                }
+            }
             words.push("[unk]");
             let grammar = CString::new(serde_json::to_string(&words).unwrap_or_default()).unwrap_or_default();
-            Ok(Engine { _lib: lib, model, rec_new, rec_free_text, accept, fin, free, grammar })
+            Ok(Engine { _lib: lib, model, rec_new, rec_free_text, accept, fin, free, find, grammar })
         }
+    }
+
+    /// Il modello italiano conosce questa parola?
+    pub fn knows(&self, word: &str) -> bool {
+        CString::new(word).map(|c| unsafe { (self.find)(self.model, c.as_ptr()) } >= 0).unwrap_or(false)
     }
 
     /// Testo riconosciuto (una delle frasi, o vuoto)
@@ -543,13 +611,18 @@ mod tests {
 
     #[test]
     fn frasi() {
-        assert_eq!(action_of("quanta benzina ho"), Some("benzina"));
-        assert_eq!(action_of("chi ho dietro"), Some("distacchi"));
-        assert_eq!(action_of("cambia delta"), Some("delta"));
-        assert_eq!(action_of("delta compagno"), Some("delta_mate"));
-        assert_eq!(action_of("delta di sempre"), Some("delta_alltime"));
-        assert_eq!(action_of("delta ultimo giro"), Some("delta_last"));
+        assert_eq!(action_of("quanta benzina ho").as_deref(), Some("benzina"));
+        assert_eq!(action_of("chi ho dietro").as_deref(), Some("distacchi"));
+        assert_eq!(action_of("cambia delta").as_deref(), Some("delta"));
+        assert_eq!(action_of("delta compagno").as_deref(), Some("delta_mate"));
+        assert_eq!(action_of("delta di sempre").as_deref(), Some("delta_alltime"));
+        assert_eq!(action_of("delta ultimo giro").as_deref(), Some("delta_last"));
         assert_eq!(action_of("pizza"), None);
+        set_custom(vec![("dimmi la benzina".into(), "benzina".into())]);
+        assert_eq!(action_of("dimmi la benzina").as_deref(), Some("benzina"));
+        set_custom(vec![]);
+        assert_eq!(normalize("  Quanta BENZINA, ho? "), "quanta benzina ho");
+        assert_eq!(normalize("chi è davanti"), "chi è davanti");
         assert_eq!(resample(&[0.0; 48_000], 48_000).len(), 16_000);
     }
 
@@ -566,6 +639,21 @@ mod tests {
             assert!(!rec.is_null());
             (e.free)(rec);
         }
+    }
+
+    /// Prova vera: il modello conosce le parole italiane e non quelle inventate (frasi del pilota)
+    #[test]
+    #[ignore]
+    fn conosce_parole() {
+        let dir = PathBuf::from(std::env::var("VOSK_DIR").unwrap());
+        let e = Engine::load(&dir).unwrap();
+        for w in ["benzina", "quanto", "carburante", "gomme", "davanti"] {
+            assert!(e.knows(w), "{w}");
+        }
+        for w in ["xqzt", "lupinazzo"] {
+            assert!(!e.knows(w), "{w}");
+        }
+        println!("box: {} pit: {} stint: {}", e.knows("box"), e.knows("pit"), e.knows("stint"));
     }
 
     /// Prova vera con Vosk: VOSK_DIR = cartella con vosk-win64-0.3.45 e il modello, VOSK_WAV = frase registrata a 16 kHz mono

@@ -213,3 +213,38 @@ if (IN_APP) {
   listen("presets-changed", () => load());
 }
 load();
+
+// «+ Aggiungi overlay» (0.56, richiesta di Gianluca del 4/12/2026): la lista dei nomi con l'interruttore,
+// per accendere qui anche gli overlay spenti
+type OvItem = { id: string; name: string; on: boolean };
+const DEMO_OV: OvItem[] = [
+  { id: "relative", name: "Relative", on: true }, { id: "classifica", name: "Classifica", on: false }, { id: "delta", name: "Delta", on: true },
+];
+async function drawOvs() {
+  const list = (await call<OvItem[]>("overlay_list")) ?? DEMO_OV;
+  const box = $("ovs-list");
+  box.innerHTML = "";
+  for (const o of list) {
+    const row = document.createElement("label");
+    row.className = "ovs-row";
+    row.innerHTML = `<span>${esc(o.name)}</span><input type="checkbox" class="sw"${o.on ? " checked" : ""} />`;
+    const cb = row.querySelector("input")!;
+    cb.addEventListener("change", async () => {
+      await call("overlay_toggle", { id: o.id, on: cb.checked });
+      if (!IN_APP) o.on = cb.checked;
+    });
+    box.appendChild(row);
+  }
+}
+$("b-add").addEventListener("click", async () => {
+  const ovs = $("ovs");
+  ovs.hidden = !ovs.hidden;
+  if (!ovs.hidden) {
+    // sopra la barra, anche quando la barra va su due righe
+    ovs.style.bottom = `${$("bar").offsetHeight + 24}px`;
+    $("form").hidden = true;
+    $("copy").hidden = true;
+    await drawOvs();
+  }
+});
+$("ovs-x").addEventListener("click", () => ($("ovs").hidden = true));

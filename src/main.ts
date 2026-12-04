@@ -91,6 +91,10 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.56.0": [
+    "Scheda «Voce»: nel riquadro «Le tue frasi» scrivi come diresti tu un comando (es. «quanto carburante mi resta») e Serena lo capisce. Il programma controlla subito che le parole siano riconosciute.",
+    "«Sposta» fuori da iRacing: il nuovo pulsante «+ Aggiungi overlay» apre la lista degli overlay con l'interruttore, per accendere anche quelli spenti senza tornare alla scheda Overlay.",
+  ],
   "0.55.0": [
     "Nuova scheda «Guida»: la wiki del programma, con un'immagine e i passi per ogni scheda, ogni overlay e Serena, più le domande frequenti. Si cerca per parola.",
     "Il pulsante «?» accanto al titolo di ogni scheda, nell'elenco degli overlay e nel popup del tasto destro apre la pagina giusta della Guida.",
@@ -398,6 +402,60 @@ window.addEventListener("DOMContentLoaded", async () => {
     setTimeout(showListen, 300);
   });
   mic.addEventListener("change", () => invoke("listen_set_mic", { mic: mic.value }));
+  // 0.56 · frasi scritte dal pilota per i comandi che esistono già
+  type Cmd = { id: string; name: string; phrases: string[]; mine: string[] };
+  let cmds: Cmd[] = [];
+  const act = $<HTMLSelectElement>("vc-act");
+  const vcMsg = (t: string, ok = false) => {
+    $("vc-msg").textContent = t;
+    $("vc-msg").style.color = ok ? "var(--pb)" : "var(--live)";
+  };
+  const drawMine = async () => {
+    cmds = (await invoke<Cmd[]>("guide_voice").catch(() => [])).filter((c) => c.id !== "parla");
+    if (!act.options.length) for (const c of cmds) act.add(new Option(c.name.replace(/^Chiedi: /, ""), c.id));
+    const c = cmds.find((x) => x.id === act.value);
+    $("vc-hint").textContent = c?.phrases.length ? `Serena capisce già: ${c.phrases.map((f) => `«${f}»`).join(", ")}` : "";
+    const ul = $("vc-list");
+    ul.innerHTML = "";
+    for (const x of cmds)
+      for (const f of x.mine) {
+        const li = document.createElement("li");
+        li.innerHTML = `<span>«${f}»</span><span class="small">${x.name}</span>`;
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "ghost";
+        del.textContent = "✕";
+        del.title = "Togli questa frase";
+        del.addEventListener("click", async () => {
+          await invoke("voice_custom_remove", { phrase: f }).catch(() => {});
+          vcMsg("");
+          drawMine();
+        });
+        li.appendChild(del);
+        ul.appendChild(li);
+      }
+  };
+  act.addEventListener("change", drawMine);
+  const addPhrase = async () => {
+    const inp = $<HTMLInputElement>("vc-phrase");
+    if (!inp.value.trim()) return;
+    $<HTMLButtonElement>("vc-add").disabled = true;
+    vcMsg("Controllo le parole…", true);
+    try {
+      const f = await invoke<string>("voice_custom_add", { phrase: inp.value, action: act.value });
+      inp.value = "";
+      vcMsg(`✓ Aggiunta: «${f}». Vale dalla prossima volta che parli.`, true);
+      drawMine();
+    } catch (e) {
+      vcMsg(String(e));
+    }
+    $<HTMLButtonElement>("vc-add").disabled = false;
+  };
+  $("vc-add").addEventListener("click", addPhrase);
+  $("vc-phrase").addEventListener("keydown", (e) => {
+    if ((e as KeyboardEvent).key === "Enter") addPhrase();
+  });
+  drawMine();
   // F15 · commento del replay
   $("rp-comment").addEventListener("change", (e) => invoke("set_commentary", { on: (e.target as HTMLInputElement).checked }));
   // F8 · highlight 9:16

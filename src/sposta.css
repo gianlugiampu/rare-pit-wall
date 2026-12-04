@@ -28,3 +28,14 @@ button.main { background: #9600ff; border-color: #9600ff; font-weight: 700; }
 #hint { position: fixed; top: 14%; left: 50%; transform: translateX(-50%); background: rgb(12 0 21 / .8); padding: 4px 12px; border-radius: 6px; color: #e6c7ff; pointer-events: none; }
 
 #copy select { background: #1a0d24; color: #fff; border: 1px solid #5e00a1; border-radius: 6px; padding: 4px 8px; font: inherit; }
+
+/* «+ Aggiungi overlay» (0.56): lista dei nomi con l'interruttore */
+#ovs { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); width: 300px; max-height: 60vh; display: flex; flex-direction: column; background: rgb(12 0 21 / .95); border: 1px solid #5e00a1; border-radius: 10px; padding: 8px 10px; }
+.ovs-head { display: flex; align-items: center; justify-content: space-between; color: #b55cff; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding-bottom: 6px; }
+.ovs-head button { padding: 1px 7px; }
+#ovs-list { overflow-y: auto; }
+.ovs-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 2px; border-top: 1px solid rgb(255 255 255 / .07); cursor: pointer; }
+.sw { appearance: none; width: 34px; height: 18px; border-radius: 99px; background: #3a2d48; position: relative; cursor: pointer; transition: background .15s; flex: none; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+.sw:checked { background: #9600ff; }
+.sw:checked::after { left: 18px; }
