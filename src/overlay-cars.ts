@@ -126,6 +126,12 @@ function esc(t: string) {
   return t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string);
 }
 
+/** Posizione di classe. In gara, prima del via, la telemetria dà 0 per tutti: si usa la griglia
+ *  (5/12/2026: al via Gianluca era P13 e la Classifica diceva P18, cioè l ordine interno delle auto) */
+function clsPos(c: Car, race: boolean): number {
+  return c.cpos > 0 ? c.cpos : race ? startPos.get(c.i) ?? 0 : 0;
+}
+
 function posPill(p: number): string {
   return p > 0 ? `<span class="pill${p === 1 ? " p1" : ""}">P${p}</span>` : `<span class="pill">${dash}</span>`;
 }
@@ -236,7 +242,7 @@ export function buildRelative(it: Item): CarView {
           const other = !!(o("otherClass") && meD && d && d.classId !== meD.classId);
           return `<div class="row${isMe ? " mine" : d?.rare ? " mate" : ""}${other ? " other-cls" : ""}">
             ${o("classColor") ? `<span class="cls" style="background:${d?.classColor || "transparent"}"></span>` : ""}
-            ${posPill(c.cpos || c.pos)}
+            ${posPill(clsPos(c, s.session === "Race") || c.pos)}
             <span class="num d">${esc(d?.number ?? "")}</span>
             ${compact ? "" : `${o("flag") ? flagHtml(d) : ""}<span class="name ${nameCls}">${esc(d?.name ?? "")}</span>${extra}${other && d ? `<span class="cls-tag" style="border-color:${d.classColor || "#888"}">${esc(d.className)}</span>` : ""}`}
             <span class="pit-slot">${c.pit ? `<span class="pit">PIT</span>` : ""}</span>
@@ -284,7 +290,7 @@ export function buildClassifica(it: Item): CarView {
       // in gara conta la posizione; in prova e qualifica il giro migliore (4/12/2026: entrando in una sessione già
       // iniziata la telemetria non ha ancora le posizioni degli altri, i tempi ufficiali sì)
       const byBest = (x: Car, y: Car) => (x.best > 0 ? x.best : 1e9) - (y.best > 0 ? y.best : 1e9);
-      const sortCls = (l: Car[]) => l.sort((x, y) => (race ? (x.cpos > 0 ? x.cpos : 999) - (y.cpos > 0 ? y.cpos : 999) || byBest(x, y) : byBest(x, y) || (x.cpos > 0 ? x.cpos : 999) - (y.cpos > 0 ? y.cpos : 999)));
+      const sortCls = (l: Car[]) => l.sort((x, y) => (race ? (clsPos(x, true) || 999) - (clsPos(y, true) || 999) || byBest(x, y) : byBest(x, y) || (x.cpos > 0 ? x.cpos : 999) - (y.cpos > 0 ? y.cpos : 999)));
       // una classe: tutta, oppure primi 3 + intorno a te (per le altre classi solo i primi 3)
       const renderClass = (list: Car[], withMe: boolean) => {
         const leader = list[0];
@@ -327,7 +333,7 @@ export function buildClassifica(it: Item): CarView {
             const bestCls = c.best > 0 && c.best === fastest ? "best" : isMe ? "pb" : "muted";
             return `<div class="row${isMe ? " mine" : d?.rare ? " mate" : ""}">
             ${o("classColor") ? `<span class="cls" style="background:${d?.classColor || "transparent"}"></span>` : ""}
-            ${posPill(c.cpos || k + 1)}
+            ${posPill(clsPos(c, race) || k + 1)}
             ${o("chg") ? `<span class="chg ${chg > 0 ? "pb" : "bad"}">${chg ? `${chg > 0 ? "▲" : "▼"}${Math.abs(chg)}` : ""}</span>` : ""}
             <span class="num d">${esc(d?.number ?? "")}</span>
             ${o("flag") ? flagHtml(d) : ""}<span class="name ${isMe ? "me" : d?.rare ? "rare" : ""}">${esc(d?.name ?? "")}</span>
@@ -1033,7 +1039,7 @@ export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | 
         const text = g.lastElementChild as SVGTextElement;
         text.setAttribute("dy", String(3 * sz));
         text.style.fontSize = `${(isMe ? 9 : 8) * sz}px`;
-        text.textContent = o("label") === "num" ? d?.number ?? "" : String(c.cpos || c.pos || "");
+        text.textContent = o("label") === "num" ? d?.number ?? "" : String(clsPos(c, !!info.race) || c.pos || "");
       }
       for (const [i, g] of dots) if (!seen.has(i)) { g.remove(); dots.delete(i); stopped.delete(i); }
     },

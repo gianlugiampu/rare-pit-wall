@@ -91,6 +91,9 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.60.0": [
+    "Classifica e Relative: prima del via in gara mostrano la posizione in griglia vera. Prima comparivano posizioni sbagliate (l'ordine interno delle auto di iRacing).",
+  ],
   "0.59.0": [
     "Classifica e Relative: ora c'è anche l'ultimo giro degli altri piloti quando è sporco (con un'uscita di pista). iRacing non dà quel tempo: lo cronometra il programma e lo mostra in rosso.",
   ],
