@@ -16,11 +16,20 @@ type Status = {
 };
 type AppState = { paired: boolean; driver: string | null; version: string; status: Status; dashUrl: string | null; dashQr: string | null; liveAuto: boolean };
 
-type Moment = { key: string; kind: string; car: string; carNumber: string; text: string; lap: number; t: number };
+type Moment = { key: string; kind: string; car: string; carNumber: string; text: string; lap: number; t: number; opp?: boolean };
 type RaceMoments = { subsession: number; sessionNum: number; track: string; moments: Moment[]; sessionType?: string };
 const ICON: Record<string, string> = { start: "🚦", overtake: "⬆️", lost: "⬇️", offtrack: "⚠️", incident: "💥", fastlap: "⏱️", fastest: "🟣", battle: "⚔️", lastlap: "🏳️", finish: "🏁", mark: "📌" };
 
 let lastRace: RaceMoments | null = null;
+// B4: filtro dei momenti (tutti, solo team, avversari)
+let momFilter = "all";
+document.querySelectorAll<HTMLButtonElement>("#mom-filter button").forEach((b) =>
+  b.addEventListener("click", () => {
+    momFilter = b.dataset.f ?? "all";
+    document.querySelectorAll("#mom-filter button").forEach((x) => x.classList.toggle("sel", x === b));
+    loadMoments();
+  }),
+);
 async function loadMoments() {
   const r = await invoke<RaceMoments | null>("get_moments");
   lastRace = r;
@@ -40,8 +49,12 @@ async function loadMoments() {
   list.innerHTML = "";
   // P6b: momenti che hanno già la clip registrata → pulsante «Discord»
   const files = await invoke<Record<string, string>>("clip_files");
-  for (const m of r.moments) {
+  const hasOpp = r.moments.some((m) => m.opp);
+  $("mom-filter").hidden = !hasOpp;
+  const shown = r.moments.filter((m) => !hasOpp || momFilter === "all" || (momFilter === "opp" ? m.opp : !m.opp));
+  for (const m of shown) {
     const li = document.createElement("li");
+    if (m.opp) li.className = "opp";
     // P6b: casella per scegliere i momenti da trasformare in clip
     const cb = document.createElement("input");
     cb.type = "checkbox";
@@ -54,6 +67,7 @@ async function loadMoments() {
     span.innerHTML = `${ICON[m.kind] ?? "•"} giro ${m.lap} · <b></b> `;
     (span.querySelector("b") as HTMLElement).textContent = m.car;
     span.append(m.text);
+    if (m.opp) span.insertAdjacentHTML("beforeend", ` <span class="opp-tag">avversario</span>`);
     const btn = document.createElement("button");
     btn.textContent = "Vai";
     btn.addEventListener("click", () => invoke("jump_to_moment", { sessionNum: r.sessionNum, t: m.t, carNumber: m.carNumber }));
@@ -91,6 +105,11 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.64.0": [
+    "Etichette degli avversari: dal sito (pagina «Avversari») il team segna un pilota come pulito, pericoloso, veloce o attento. Relative e Classifica le mostrano accanto al nome, con la nota del pilota più vicino.",
+    "Momenti degli avversari nella scheda Replay: fuori pista, danni, bandiera nera e giri più veloci del team. Filtro Tutti / Solo team / Avversari.",
+    "Il programma manda al sito la lunghezza della pista: serve per il contachilometri nella pagina del pilota.",
+  ],
   "0.63.0": [
     "Cinque overlay nuovi (si accendono dalla scheda Overlay):",
     "Aiuto ai box: in corsia box i metri alla piazzola e la velocità sul limite; quando riparti temperatura e usura delle gomme.",

@@ -282,10 +282,12 @@ const PAGES: Page[] = [
       kv("Cosa trovi", [
         ["Momenti", "Premi «Vai»: il replay di iRacing salta 5 secondi prima del momento e inquadra la tua auto."],
         ["Clip video", "Spunta i momenti e premi «Esporta»: iRacing registra ogni momento. Si possono mandare sul canale Discord del team."],
+        ["Momenti degli avversari", "Anche gli avversari vicini: fuori pista, danni, bandiera nera e un giro più veloce del team. Con i tasti Tutti / Solo team / Avversari scegli cosa vedere. Restano solo nel programma."],
         ["Commento del replay", "Guardando un replay, Serena commenta giro per giro: tempo, curve dove hai guadagnato o perso."],
         ["Highlight per i social", "Un video verticale 9:16 con le 3 clip migliori e la grafica Rare, pronto per Instagram e TikTok."],
       ]) +
       tip("Durante la gara puoi segnare un momento con il comando «segna questo momento» (a voce o con un tasto).") +
+      tip("Etichette degli avversari: sul sito, pagina «Avversari», segni un pilota come pulito, pericoloso, veloce o attento, con una nota. Relative e Classifica le mostrano accanto al nome (si aggiornano a ogni nuova sessione).") +
       also(["serena-comandi"]),
   },
   {

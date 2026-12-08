@@ -20,6 +20,9 @@ export const DEFS: Record<string, Def> = {
       { key: "last", label: "Ultimo giro", def: false },
       { key: "flag", label: "Bandierina della nazionalità", def: true },
       { key: "team", label: "Nome del team", def: false },
+      // B4: etichette del team sugli avversari (si scrivono sul sito, pagina Avversari)
+      { key: "tags", label: "Etichette del team (pulito, pericoloso…)", def: true },
+      { key: "tagNote", label: "Nota del team sul pilota più vicino", def: true },
       { key: "irDelta", label: "iRating guadagnato/perso (stima, in gara)", def: false },
       { key: "otherClass", label: "Multiclasse: etichetta per le auto di altre classi", def: true },
       { key: "trend", label: "Freccia: verde se guadagni su quell'auto, rossa se perdi", def: true },
@@ -46,6 +49,7 @@ export const DEFS: Record<string, Def> = {
       { key: "flag", label: "Bandierina della nazionalità", def: true },
       { key: "lic", label: "Patente con SR e iRating", def: false },
       { key: "pits", label: "Soste ai box", def: false },
+      { key: "tags", label: "Etichette del team (pulito, pericoloso…)", def: true },
       { key: "irDelta", label: "iRating guadagnato/perso (stima, in gara)", def: false },
       // B1 (8/12/2026, idee da RaceLab)
       { key: "clsHead", label: "Intestazione della classe con SOF e numero di auto", def: false },

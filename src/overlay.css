@@ -510,3 +510,13 @@ body.vis-hide { visibility: hidden; }
 .velcurve tr.now td { background: rgb(150 0 255 / .18); }
 .velcurve .foot { padding: 6px 12px 8px; font-size: 11px; }
 .velcurve .foot:empty { display: none; }
+
+/* B4: etichette del team sugli avversari */
+.dtag { flex: none; margin-left: 5px; padding: 0 4px; border-radius: 3px; font-size: 9px; line-height: 14px; font-weight: 700; text-transform: uppercase; color: #fff; background: #555; }
+.dtag.t-pulito { background: var(--lap-pb); color: #0c0015; }
+.dtag.t-pericoloso { background: var(--lap-invalid); }
+.dtag.t-veloce { background: var(--lap-best); }
+.dtag.t-attento { background: var(--lap-slow); color: #0c0015; }
+.dnote { flex: none; margin-left: 3px; font-size: 10px; color: var(--lap-slow); }
+.row.tag-note { display: block; height: auto; padding: 4px 10px; font-size: 10.5px; color: var(--ink-400); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row.tag-note .dnote { margin: 0 2px 0 0; }

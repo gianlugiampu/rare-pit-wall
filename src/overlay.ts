@@ -2330,6 +2330,8 @@ async function start() {
     await listen<Strat>("ov-stratega", (e) => (strat = e.payload));
     // B2: comando rapido «Azzera il picco della Forza G»
     await listen("ov-gpeak", () => gPeakReset++);
+    // B4: etichette del team cambiate → si richiede di nuovo l'elenco dei piloti
+    await listen("ov-tags", () => (driversRev = -2));
     // P8.6: verso del disegno di iRacing capito dalla tua auto → si salva per quella pista
     onMapDirection((reversed) => invoke("overlay_map_dir", { reversed }));
     cfg = hello.config;

@@ -77,6 +77,12 @@ footer { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line);
 .clip-row button { margin: 0; padding: 7px 12px; font-size: 12px; }
 .clip-cam { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .clip-cam select { background: var(--dark); color: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 4px; font: inherit; }
+/* B4: momenti degli avversari */
+.mom-filter { margin-top: 6px; }
+.mom-filter button { padding: 4px 12px; font-size: 11px; }
+.mom-list li.opp span { color: var(--ink400); }
+.mom-list li.opp b { color: #cf94ff; }
+.mom-list .opp-tag { margin-left: 6px; padding: 0 4px; border-radius: 3px; background: rgb(255 255 255 / .08); font-size: 9.5px; text-transform: uppercase; letter-spacing: .04em; }
 .mom-list input[type=checkbox] { accent-color: var(--main); width: 15px; height: 15px; margin: 0; flex: none; }
 .ghost { margin-top: 12px; background: transparent; border: 1px solid var(--main); padding: 8px 14px; }
 

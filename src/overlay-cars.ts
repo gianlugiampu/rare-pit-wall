@@ -11,6 +11,8 @@ export type Car = {
 export type Driver = {
   idx: number; name: string; full: string; number: string; classId: number; className: string; classColor: string; classLap: number;
   lic: string; sr: string; irating: number; team: string; flair: string; rare: boolean;
+  /** B4: etichetta del team sul pilota (pulito, pericoloso, veloce, attento), nota e chi l'ha scritta */
+  cust?: number; tag?: string; note?: string; noteBy?: string;
 };
 export type Drivers = { rev: number; list: Driver[]; start: Record<string, [number, number]> };
 /** Solo i dati della sessione che servono qui */
@@ -144,6 +146,11 @@ function head(title: string): { el: HTMLElement; right: HTMLElement; title: HTML
   return { el, right: el.querySelector(".r") as HTMLElement, title: t };
 }
 
+/** B4: etichetta del team accanto al nome (con la nota se c'è) */
+function tagChip(d: Driver | undefined): string {
+  if (!d?.tag) return "";
+  return `<span class="dtag t-${esc(d.tag)}"${d.note ? ` title="${esc(d.note)}"` : ""}>${esc(d.tag)}</span>${d.note ? `<span class="dnote">✎</span>` : ""}`;
+}
 function licChip(d: Driver | undefined): string {
   if (!d?.lic) return "";
   const dark = d.lic === "C" ? " dark" : "";
@@ -260,6 +267,13 @@ export function buildRelative(it: Item): CarView {
       const behind = others.filter((x) => x.dt <= 0).sort((a, b) => b.dt - a.dt).slice(0, n);
       const rows = [...ahead, { c: me, dt: 0, tone: "me" }, ...behind];
       const ird = o("irDelta") ? irFor(cars, s, s.me) : new Map<number, number>();
+      // B4: in fondo la nota del team sul pilota più vicino che ne ha una
+      const noteRow = (list: { c: Car; dt: number }[]) => {
+        if (!o("tagNote")) return "";
+        const near = list.filter((x) => drivers.get(x.c.i)?.note).sort((a, b) => Math.abs(a.dt) - Math.abs(b.dt))[0];
+        const d = near && drivers.get(near.c.i);
+        return d ? `<div class="row tag-note"><span class="dnote">✎ #${esc(d.number)}</span> «${esc(d.note!)}»${d.noteBy ? ` · <i>${esc(d.noteBy)}</i>` : ""}</div>` : "";
+      };
       body.innerHTML = rows
         .map(({ c, dt, tone }) => {
           const d = drivers.get(c.i);
@@ -279,7 +293,7 @@ export function buildRelative(it: Item): CarView {
             ${o("classColor") ? `<span class="cls" style="background:${d?.classColor || "transparent"}"></span>` : ""}
             ${posPill(clsPos(c, s.session === "Race") || c.pos)}
             <span class="num d">${esc(d?.number ?? "")}</span>
-            ${compact ? "" : `${o("flag") ? flagHtml(d) : ""}<span class="name ${nameCls}">${esc(d?.name ?? "")}</span>${extra}${other && d ? `<span class="cls-tag" style="border-color:${d.classColor || "#888"}">${esc(d.className)}</span>` : ""}`}
+            ${compact ? "" : `${o("flag") ? flagHtml(d) : ""}<span class="name ${nameCls}">${esc(d?.name ?? "")}</span>${extra}${o("tags") && !isMe ? tagChip(d) : ""}${other && d ? `<span class="cls-tag" style="border-color:${d.classColor || "#888"}">${esc(d.className)}</span>` : ""}`}
             <span class="pit-slot">${c.pit ? `<span class="pit">PIT</span>` : out ? `<span class="pit out">OUT</span>` : ""}</span>
             ${!compact && o("lic") ? licChip(d) : ""}
             ${!compact && o("last") ? `<span class="t-last${c.dirty ? " bad" : ""}">${lapTime(c.last)}</span>` : ""}
@@ -287,7 +301,7 @@ export function buildRelative(it: Item): CarView {
             ${o("trend") ? (isMe ? `<span class="trend"></span>` : trendOf(c.i, dt)) : ""}<span class="gap${isMe ? " mine" : ""}">${isMe ? "0.0" : `${dt > 0 ? "-" : "+"}${gapText(dt)}`}</span>${meters}
           </div>`;
         })
-        .join("");
+        .join("") + noteRow(rows.filter((r) => r.tone !== "me"));
     },
   };
 }
@@ -389,7 +403,7 @@ export function buildClassifica(it: Item): CarView {
             ${posPill(clsPos(c, race) || k + 1)}
             ${o("chg") ? `<span class="chg ${chg > 0 ? "pb" : "bad"}">${chg ? `${chg > 0 ? "▲" : "▼"}${Math.abs(chg)}` : ""}</span>` : ""}
             <span class="num d">${esc(d?.number ?? "")}</span>
-            ${o("flag") ? flagHtml(d) : ""}<span class="name ${isMe ? "me" : d?.rare ? "rare" : ""}">${esc(d?.name ?? "")}</span>
+            ${o("flag") ? flagHtml(d) : ""}<span class="name ${isMe ? "me" : d?.rare ? "rare" : ""}">${esc(d?.name ?? "")}</span>${o("tags") && !isMe ? tagChip(d) : ""}
             <span class="pit-slot">${c.pit ? `<span class="pit">PIT</span>` : ""}</span>
             ${o("lic") ? licChip(d) : ""}
             ${o("pits") ? `<span class="pits">${pits.get(c.i) ?? 0}</span>` : ""}
@@ -514,6 +528,7 @@ export function demoDrivers(): Drivers {
     list: DEMO_NAMES.map((full, i) => ({
       idx: i, full, name: `${full[0]}. ${full.split(" ").slice(1).join(" ")}`, number: String([7, 12, 41, 22, 14, 28, 3, 31, 98, 55, 77, 19, 64, 8][i]),
       classId: 1, className: "F4", classColor: "#f5c242", classLap: 105, lic: DEMO_LIC[i][0], sr: DEMO_LIC[i][1], irating: DEMO_LIC[i][2],
+      ...([1, 4, 9].includes(i) ? { tag: ["pericoloso", "pulito", "veloce"][[1, 4, 9].indexOf(i)], note: i === 1 ? "Frena tardi alla prima curva, lascia spazio" : i === 4 ? "Corretto nei duelli, si può stare affiancati" : "", noteBy: "Luca" } : {}),
       team: "", flair: ["Italy", "France", "Germany", "United States", "Italy", "Italy", "United Kingdom", "Portugal", "Morocco", "Sweden", "Poland", "Norway", "Czechia", "Russia"][i % 14], rare: i === 8,
     })),
   };

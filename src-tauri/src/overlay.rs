@@ -1317,6 +1317,11 @@ pub struct Driver {
     rare: bool,
     /// P8.5: nome dell'auto (barra del pilota nelle dirette)
     car: String,
+    /// B4: numero cliente iRacing ed etichetta del team (pulito, pericoloso, veloce, attento) con la nota
+    cust: i64,
+    tag: String,
+    note: String,
+    note_by: String,
 }
 
 #[derive(Serialize, Clone, Default)]
@@ -1412,6 +1417,34 @@ pub fn car_brief(idx: usize) -> Option<(String, i32, f32, bool)> {
 }
 static TEAM: Mutex<Vec<i64>> = Mutex::new(Vec::new());
 
+/// B4 · etichette del team sugli avversari (dal sito): numero cliente iRacing -> (etichetta, nota, chi l'ha scritta)
+static TAGS: LazyLock<Mutex<BTreeMap<i64, (String, String, String)>>> = LazyLock::new(Default::default);
+pub fn set_tags(app: &AppHandle, tags: BTreeMap<i64, (String, String, String)>) {
+    let mut t = TAGS.lock().unwrap();
+    if *t == tags {
+        return;
+    }
+    *t = tags;
+    drop(t);
+    // gli overlay richiedono di nuovo l'elenco dei piloti
+    let _ = app.emit_filter("ov-tags", (), is_overlay_target);
+}
+/// B4 · piloti della sessione per il sito (pagina «Avversari» → «dall'ultima gara»), senza quelli del team
+pub fn field_list() -> Vec<serde_json::Value> {
+    DRIVERS.lock().unwrap().list.iter().filter(|d| d.cust > 0 && !d.rare).map(|d| serde_json::json!({ "custId": d.cust, "name": d.full, "number": d.number, "car": d.car })).collect()
+}
+/// Elenco dei piloti con le etichette del team
+fn drivers_tagged() -> Drivers {
+    let mut d = DRIVERS.lock().unwrap().clone();
+    let tags = TAGS.lock().unwrap();
+    for x in d.list.iter_mut() {
+        if let Some((tag, note, by)) = tags.get(&x.cust) {
+            (x.tag, x.note, x.note_by) = (tag.clone(), note.clone(), by.clone());
+        }
+    }
+    d
+}
+
 /// Numeri cliente iRacing dei piloti Rare (dal sito): i compagni di squadra si colorano di viola
 pub fn set_team(ids: Vec<i64>) {
     *TEAM.lock().unwrap() = ids;
@@ -1485,6 +1518,8 @@ fn parse_drivers(yaml: &str, rev: i32) -> Drivers {
             flair: g("FlairName").to_string(),
             rare: cust > 0 && team.contains(&cust),
             car: g("CarScreenName").to_string(),
+            cust,
+            ..Default::default()
         });
     }
     let mut start = BTreeMap::new();
@@ -2311,7 +2346,7 @@ pub fn overlay_map() -> Option<crate::trackmap::TrackMap> {
 /// P8.3 · elenco dei piloti della sessione (la pagina lo richiede quando cambia la versione)
 #[tauri::command]
 pub fn overlay_drivers() -> Drivers {
-    DRIVERS.lock().unwrap().clone()
+    drivers_tagged()
 }
 
 /// La pagina di un overlay chiede chi è e come deve apparire

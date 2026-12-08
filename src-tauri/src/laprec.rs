@@ -105,6 +105,8 @@ pub struct LapRec {
     track_config: String,
     /// F41: nome interno iRacing della pista (per scaricare il disegno)
     track_internal: String,
+    /// B4 (contachilometri sul sito): lunghezza della pista in metri
+    track_len_m: Option<i64>,
     started_at: String,
     cars: BTreeMap<usize, CarRec>,
     me: usize,
@@ -172,6 +174,11 @@ impl LapRec {
             track_name: irsdk::yaml_value(yaml, "TrackDisplayName", None).unwrap_or_default(),
             track_config: irsdk::yaml_value(yaml, "TrackConfigName", None).unwrap_or_default(),
             track_internal: irsdk::yaml_value(yaml, "TrackName", None).unwrap_or_default(),
+            // «TrackLength: 5.79 km»
+            track_len_m: irsdk::yaml_value(yaml, "TrackLength", None)
+                .and_then(|v| v.split_whitespace().next().and_then(|n| n.parse::<f64>().ok()))
+                .filter(|km| *km > 0.3 && *km < 40.0)
+                .map(|km| (km * 1000.0).round() as i64),
             started_at,
             me,
             ..Default::default()
@@ -419,6 +426,9 @@ impl LapRec {
             "trackName": self.track_name,
             "trackConfig": self.track_config,
             "trackInternal": self.track_internal,
+            "trackLengthM": self.track_len_m,
+            // B4: avversari della sessione (per le etichette del team sul sito)
+            "field": crate::overlay::field_list(),
             "start": match (self.start_grid, self.start_lap1) {
                 (Some(g), Some(l)) => serde_json::json!({ "grid": g, "lap1": l, "custId": self.my_cust }),
                 _ => serde_json::Value::Null,

@@ -149,10 +149,16 @@ struct Shared {
 /// P6 · piloti del team (numeri cliente iRacing), per segnare i momenti di tutte le auto del team
 fn fetch_team(app: &AppHandle, shared: Arc<Shared>) {
     let Some(token) = load_config(app).token else { return };
+    let app2 = app.clone();
     tauri::async_runtime::spawn(async move {
         if let Ok(r) = http().get(format!("{SITE}/api/pitwall/me")).bearer_auth(token).send().await {
             let v: serde_json::Value = r.json().await.unwrap_or_default();
             let ids: Vec<i64> = v["team"].as_array().cloned().unwrap_or_default().iter().filter_map(|t| t["custId"].as_i64()).collect();
+            // B4: etichette del team sugli avversari
+            if let Some(arr) = v["tags"].as_array() {
+                let tags = arr.iter().filter_map(|t| Some((t["custId"].as_i64()?, (t["tag"].as_str()?.to_string(), t["note"].as_str().unwrap_or("").to_string(), t["by"].as_str().unwrap_or("").to_string())))).collect();
+                overlay::set_tags(&app2, tags);
+            }
             if !ids.is_empty() {
                 overlay::set_team(ids.clone());
                 *shared.team_ids.lock().unwrap() = ids;
@@ -193,7 +199,7 @@ fn send_moments(app: &AppHandle, shared: Arc<Shared>, race: moments::RaceMoments
             .post(format!("{SITE}/api/pitwall/moments"))
             .bearer_auth(token)
             .timeout(Duration::from_secs(30))
-            .json(&serde_json::json!({ "subsession": race.subsession, "sessionNum": race.session_num, "track": race.track, "final": final_, "moments": race.moments }))
+            .json(&serde_json::json!({ "subsession": race.subsession, "sessionNum": race.session_num, "track": race.track, "final": final_, "moments": race.moments.iter().filter(|m| !m.opp).collect::<Vec<_>>() }))
             .send()
             .await;
     });

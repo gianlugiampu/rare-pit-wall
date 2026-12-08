@@ -20,6 +20,9 @@ pub struct Moment {
     /// F23: punto della pista (frazione di giro) dei sorpassi, per l'allenatore di sorpasso del sito
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pct: Option<f32>,
+    /// B4: momento di un avversario (chi ti precede o ti segue, auto di riferimento): resta nel programma
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub opp: bool,
 }
 
 /// Elenco della gara salvato sul PC (per «Vai al momento» anche dopo)
@@ -41,6 +44,7 @@ struct Car {
     name: String,
     cust_id: i64,
     pace: bool,
+    class_id: i32,
 }
 
 /// Stato di un duello (auto del team, avversario)
@@ -70,6 +74,11 @@ pub struct Detector {
     my_inc: i32,
     my_idx: usize,
     pub dirty: bool,
+    /// B4: avversari (uscite di pista, bandiere per auto, giro più veloce della classe)
+    opp_off_since: HashMap<usize, f64>,
+    opp_off_said: HashMap<usize, f64>,
+    opp_flags: HashMap<usize, u32>,
+    class_best: f32,
     /// diagnosi (registro del sito): letture, stato più alto visto, letture con la tua auto senza posizione
     diag_ticks: u64,
     diag_state: i32,
@@ -97,6 +106,7 @@ impl Detector {
                     name: if team.is_empty() || team == user { user } else { format!("{team} ({user})") },
                     cust_id: get("UserID").parse().unwrap_or(0),
                     pace: get("CarIsPaceCar") == "1" || get("IsSpectator") == "1",
+                    class_id: get("CarClassID").parse().unwrap_or(0),
                 },
             );
         }
@@ -146,7 +156,8 @@ impl Detector {
     }
 
     fn add(&mut self, key: String, kind: &str, car: usize, text: String, lap: i32, t: f64) {
-        let m = Moment { key, kind: kind.into(), car: self.label(car), car_number: self.number(car), text, lap, t, pct: None };
+        let opp = !self.team.contains(&car);
+        let m = Moment { key, kind: kind.into(), car: self.label(car), car_number: self.number(car), text, lap, t, pct: None, opp };
         match self.race.moments.iter_mut().find(|x| x.key == m.key) {
             Some(x) => *x = m,
             None => self.race.moments.push(m),
@@ -171,7 +182,7 @@ impl Detector {
     pub fn mark_moment(&self, s: &mut Irsdk) -> Moment {
         let t = s.get("SessionTime").map(|v| v.as_f64()).unwrap_or(0.0);
         let lap = s.get_at("CarIdxLapCompleted", self.my_idx).map(|v| v.as_i32()).unwrap_or(0) + 1;
-        Moment { key: format!("mark-{}", t as i64), kind: "mark".into(), car: self.label(self.my_idx), car_number: self.number(self.my_idx), text: "momento segnato dal pilota".into(), lap, t: (t - 5.0).max(0.0), pct: None }
+        Moment { key: format!("mark-{}", t as i64), kind: "mark".into(), car: self.label(self.my_idx), car_number: self.number(self.my_idx), text: "momento segnato dal pilota".into(), lap, t: (t - 5.0).max(0.0), pct: None, opp: false }
     }
 
     /// Da chiamare a ogni lettura (20 volte al secondo) durante una sessione di gara
@@ -332,6 +343,8 @@ impl Detector {
         }
         self.prev_flags = flags;
 
+        self.update_opponents(s, &prog, &pit, &surface, t, state);
+
         // ——— Incidenti del pilota con il programma ———
         let inc = s.get("PlayerCarMyIncidentCount").map(|v| v.as_i32()).unwrap_or(0);
         if inc > self.my_inc && state == 4 {
@@ -340,6 +353,73 @@ impl Detector {
             self.add(format!("inc-{}", t as i64), "incident", self.my_idx, format!("incidente +{d}x (totale {inc}x)"), lap, (t - 2.0).max(0.0));
         }
         self.my_inc = inc;
+    }
+
+    /// B4 · momenti degli avversari: chi ti precede e chi ti segue nella tua classe (uscite di pista, danni, penalità)
+    /// e il giro più veloce della classe fatto da un avversario (l'auto di riferimento)
+    fn update_opponents(&mut self, s: &mut Irsdk, prog: &[f32], pit: &[bool], surface: &[i32], t: f64, state: i32) {
+        let me = self.my_idx;
+        if state != 4 || me >= prog.len() || prog[me].is_nan() {
+            return;
+        }
+        let my_class = self.cars.get(&me).map(|c| c.class_id).unwrap_or(0);
+        let rivals: Vec<bool> = (0..prog.len()).map(|i| i != me && !self.team.contains(&i) && !prog[i].is_nan() && self.cars.get(&i).map(|c| !c.pace && c.class_id == my_class).unwrap_or(false)).collect();
+        let rival = |i: usize| rivals[i];
+        // in gara: il più vicino davanti e il più vicino dietro (giri compresi)
+        let mut ahead: Option<usize> = None;
+        let mut behind: Option<usize> = None;
+        for i in 0..prog.len() {
+            if !rival(i) {
+                continue;
+            }
+            let d = prog[i] - prog[me];
+            if d > 0.0 && ahead.map(|a| d < prog[a] - prog[me]).unwrap_or(true) {
+                ahead = Some(i);
+            }
+            if d < 0.0 && behind.map(|b| d > prog[b] - prog[me]).unwrap_or(true) {
+                behind = Some(i);
+            }
+        }
+        let lap_of = |i: usize| prog[i].floor() as i32;
+        for (who, place) in [(ahead, "davanti a te"), (behind, "dietro di te")] {
+            let Some(i) = who else { continue };
+            // fuori pista per più di mezzo secondo, al massimo uno ogni 20 s
+            if surface[i] == 0 && !pit[i] {
+                let since = *self.opp_off_since.entry(i).or_insert(t);
+                let said = self.opp_off_said.get(&i).copied().unwrap_or(-100.0);
+                if t - since > 0.5 && t - said > 20.0 {
+                    self.opp_off_said.insert(i, t);
+                    self.add(format!("ooff-{i}-{}", t as i64), "offtrack", i, format!("fuori pista ({place})"), lap_of(i), since);
+                }
+            } else {
+                self.opp_off_since.remove(&i);
+            }
+            // bandiere dell'auto: danni (disco arancione), penalità (nera)
+            let fl = s.get_at("CarIdxSessionFlags", i).map(|v| v.as_i32() as u32).unwrap_or(0);
+            let prev = self.opp_flags.insert(i, fl).unwrap_or(fl);
+            let new = fl & !prev;
+            if new & 0x100000 != 0 {
+                self.add(format!("orep-{i}-{}", t as i64), "incident", i, format!("danni: deve fermarsi ai box ({place})"), lap_of(i), (t - 3.0).max(0.0));
+            }
+            if new & 0x10000 != 0 {
+                self.add(format!("oblk-{i}-{}", t as i64), "incident", i, format!("penalità, bandiera nera ({place})"), lap_of(i), (t - 3.0).max(0.0));
+            }
+        }
+        // giro più veloce della tua classe fatto da un avversario (dal secondo giro)
+        for i in 0..prog.len() {
+            if !rival(i) || lap_of(i) < 2 {
+                continue;
+            }
+            let b = s.get_at("CarIdxBestLapTime", i).map(|v| v.as_f64() as f32).unwrap_or(-1.0);
+            if b > 0.0 && (self.class_best == 0.0 || b < self.class_best - 0.0005) {
+                // il migliore della classe in assoluto (anche del team)?
+                let team_best = self.team.iter().filter_map(|&a| s.get_at("CarIdxBestLapTime", a).map(|v| v.as_f64() as f32)).filter(|x| *x > 0.0).fold(f32::MAX, f32::min);
+                self.class_best = b;
+                if b < team_best {
+                    self.add("ofast".into(), "fastest", i, format!("giro più veloce della classe: {} (auto di riferimento)", fmt_lap(b)), lap_of(i), t);
+                }
+            }
+        }
     }
 
     /// Duello: entro 1 secondo da un'altra auto per almeno 3 giri di fila
