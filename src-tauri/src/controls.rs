@@ -32,6 +32,8 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("profilo", "Cambia profilo di Serena (Gara / Allenamento)"),
     ("riassunto", "Chiedi: riassunto della gara"),
     ("parla", "Tieni premuto e parla (comandi a voce)"),
+    // B2 (8/12/2026): come il tastierino 8 di RaceLab
+    ("gpeak", "Azzera il picco della Forza G"),
 ];
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -129,6 +131,9 @@ pub fn run(app: &AppHandle, action: &str) {
             crate::say_text("Box avvisato");
         }
         "profilo" => crate::toggle_profile(app),
+        "gpeak" => {
+            let _ = app.emit("ov-gpeak", ());
+        }
         "silenzio" => {
             *crate::engineer::QUIET.lock().unwrap() = Some(Instant::now() + Duration::from_secs(300));
             crate::say_text("Va bene, per 5 minuti ti dico solo le cose importanti");

@@ -63,6 +63,11 @@ pub const KINDS: &[Kind] = &[
     Kind { on: false, ..kind("curva", "Prossima curva", (220.0, 96.0), (0.5, 0.72)) },
     Kind { on: false, ..kind("bias", "Ripartizione di frenata", (180.0, 70.0), (0.5, 0.4)) },
     Kind { on: false, ..kind("deltabar", "Barra del delta", (900.0, 12.0), (0.5, 0.01)) },
+    // B2 (idee RaceLab, bozze approvate da Gianluca l'8/12/2026), spenti di base
+    Kind { on: false, ..kind("forzag", "Forza G", (190.0, 230.0), (0.78, 0.6)) },
+    Kind { on: false, ..kind("grafico", "Grafico dei tempi", (360.0, 200.0), (0.2, 0.62)) },
+    Kind { on: false, ..kind("linea", "Pista in linea", (560.0, 58.0), (0.5, 0.92)) },
+    Kind { on: false, ..kind("arriva", "Avviso di chi arriva", (320.0, 54.0), (0.5, 0.78)) },
     // P8.4: box del pit wall (spento di base, compare solo quando arriva un messaggio) e radar a luci
     Kind { on: false, ..kind("box", "Box del pit wall", (330.0, 34.0), (0.16, 0.34)) },
     // radar a barre: due barre ai lati della tua auto, spostabili e ridimensionabili (scelta di Gianluca del 24/11/2026)
@@ -1152,6 +1157,9 @@ struct Fast {
     /// B1 (8/12/2026): ABS in azione (traccia del freno) e auto in garage (overlay «solo in garage»)
     abs: bool,
     in_garage: bool,
+    /// B2 (8/12/2026): forza G laterale e longitudinale (overlay Forza G)
+    lat_g: f32,
+    long_g: f32,
 }
 
 /// Dati lenti (4 volte al secondo): giri, tempi, benzina, sessione
@@ -1572,6 +1580,8 @@ fn start_reader(app: AppHandle) {
                         fast.delta_clean = Some(d);
                         fast.clean_lap = Some(lap);
                     }
+                    fast.lat_g = f(s, "LatAccel") / 9.81;
+                    fast.long_g = f(s, "LongAccel") / 9.81;
                     fast.abs = ok(s, "BrakeABSactive");
                     fast.in_garage = ok(s, "IsInGarage");
                     fast.car_lr = s.get("CarLeftRight").map(|v| v.as_i32()).unwrap_or(0);
@@ -2041,6 +2051,12 @@ pub fn apply_shared_items(app: &AppHandle, v: &serde_json::Value) {
     };
     save(app, &s);
     sync(app);
+}
+
+/// B2 (8/12/2026): l'Avviso di chi arriva lo fa dire a Serena, se il pilota lo vuole
+#[tauri::command]
+pub fn overlay_say(text: String) {
+    crate::say_text(&text);
 }
 
 #[tauri::command]

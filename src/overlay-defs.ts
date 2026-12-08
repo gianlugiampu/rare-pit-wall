@@ -311,6 +311,53 @@ export const DEFS: Record<string, Def> = {
       { key: "clock", label: "Ora", def: false },
     ],
   },
+  // ——— B2 (idee RaceLab, bozze approvate da Gianluca l'8/12/2026) ———
+  forzag: {
+    name: "Forza G",
+    desc: "Il pallino mostra la forza che senti adesso (ai lati in curva, in alto in frenata, in basso in accelerazione) con una scia corta. La linea tratteggiata è il picco raggiunto in ogni direzione: si azzera con un comando rapido (scheda Comandi).",
+    defOn: false,
+    fields: [
+      { key: "trail", label: "Scia del pallino", def: true },
+      { key: "peak", label: "Linea del picco", def: true },
+      { key: "nums", label: "Numeri sotto (laterale e frenata/accelerazione)", def: true },
+    ],
+    choices: [{ key: "max", label: "Scala", options: [["3", "Fino a 3 G (GT, turismo)"], ["5", "Fino a 5 G (Formula, prototipi)"]], def: "3" }],
+  },
+  grafico: {
+    name: "Grafico dei tempi",
+    desc: "Un punto per ogni tuo giro della sessione: più in basso è più veloce. Viola il tuo migliore, verde quando ti migliori, cerchio rosso per i giri sporchi. Giro di uscita, giri ai box e primo giro della gara non compaiono.",
+    defOn: false,
+    fields: [
+      { key: "sbest", label: "Linea del migliore della sessione (tutti)", def: true },
+      { key: "dirty", label: "Giri sporchi (cerchio rosso)", def: true },
+      { key: "legend", label: "Legenda", def: true },
+    ],
+    choices: [{ key: "n", label: "Giri", options: [["10", "Ultimi 10"], ["20", "Ultimi 20"], ["all", "Tutti"]], def: "20" }],
+  },
+  linea: {
+    name: "Pista in linea",
+    desc: "La pista srotolata in una striscia, dal traguardo al traguardo, con le auto come pallini. Il tuo è più grande; in gara verde chi ti precede, rosso chi ti segue, giallo il primo. Auto ai box sbiadite sopra la linea.",
+    defOn: false,
+    fields: [
+      { key: "sectors", label: "Tacche dei settori", def: true },
+      { key: "near", label: "In gara: chi ti precede (verde), chi ti segue (rosso), il primo (giallo)", def: true },
+      { key: "classColor", label: "Colore di classe (gare multiclasse)", def: true },
+    ],
+    choices: [
+      { key: "label", label: "Nel pallino", options: [["pos", "La posizione"], ["num", "Il numero di gara"]], def: "pos" },
+      { key: "cars", label: "Auto", options: [["all", "Tutte"], ["mine", "Solo la tua classe"]], def: "all" },
+    ],
+  },
+  arriva: {
+    name: "Avviso di chi arriva",
+    desc: "Compare quando dietro di te arriva un'auto di una classe più veloce (giallo) o chi ti sta per doppiare (azzurro): chi è, quanto manca e da che lato. Sparisce quando ti ha passato.",
+    defOn: false,
+    fields: [
+      { key: "sound", label: "Suono quando compare", def: false },
+      { key: "voice", label: "Serena lo dice a voce", def: false },
+    ],
+    choices: [{ key: "secs", label: "Avvisa da", options: [["2", "2 secondi"], ["3", "3 secondi"], ["5", "5 secondi"]], def: "3" }],
+  },
   benzina: {
     name: "Benzina",
     desc: "Litri, consumi e quanto mettere al box per arrivare in fondo.",

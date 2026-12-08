@@ -453,3 +453,23 @@ body.vis-hide { visibility: hidden; }
 .pedali .fullp b { font-size: 15px; color: var(--lap-pb); font-variant-numeric: tabular-nums; }
 .tracce .tr-leg .fullp { margin-left: auto; color: var(--lap-pb); font-weight: 700; }
 .big.held { text-decoration: underline 2px; text-underline-offset: 4px; }
+
+/* B2 (8/12/2026): Forza G, Grafico dei tempi, Pista in linea, Avviso di chi arriva */
+.forzag { width: 190px; }
+.forzag svg { display: block; width: 100%; height: 170px; }
+.forzag .nums { display: flex; justify-content: space-between; padding: 0 10px 8px; font-size: 11px; }
+.forzag .nums i { font-style: normal; }
+.forzag .nums b { font-size: 13px; }
+.grafico { width: 360px; }
+.grafico svg { display: block; width: 100%; height: 150px; }
+.grafico .leg { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 10px 8px; font-size: 10.5px; }
+.grafico .leg i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+.grafico .leg i.ring { border: 1.5px solid var(--lap-invalid); }
+.linea { width: 560px; }
+.linea svg { display: block; width: 100%; height: 58px; }
+.arriva { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 10px; width: max-content; min-width: 260px; }
+.arriva .arr { width: 34px; height: 34px; flex: none; }
+.arriva .l1 { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--lap-slow); }
+.arriva.lap .l1 { color: #7cc4ff; }
+.arriva .l2 { font-size: 15px; white-space: nowrap; }
+.arriva .l2 span { color: var(--ink-200); font-size: 13px; }

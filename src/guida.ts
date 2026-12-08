@@ -49,6 +49,10 @@ const OV: Record<string, { tip?: string; also?: string[]; note?: string }> = {
   incidenti: { tip: "Compare da solo quando ti avvicini al limite: se lo vedi, guida con prudenza.", also: ["ov-sessione", "ov-bandiere"] },
   sessione: { tip: "Una riga sola con le cose che guardi spesso: puoi aggiungere temperature, bandiera e ora.", also: ["ov-meteo", "ov-incidenti"] },
   benzina: { tip: "Servono 2–3 giri puliti per calcolare bene il consumo: nei primi giri i numeri si aggiustano.", also: ["ov-benzinamini", "tab-pista"] },
+  forzag: { tip: "Il picco ti dice quanta aderenza hai usato: se in una curva resti molto dentro la linea tratteggiata, lì puoi spingere di più. Per azzerarlo assegna un tasto a «Azzera il picco della Forza G» nella scheda Comandi.", also: ["ov-pedali"] },
+  grafico: { tip: "Se i punti salgono giro dopo giro le gomme stanno calando o stai sbagliando di più: è il momento di gestire.", also: ["ov-tempi", "ov-delta"] },
+  linea: { tip: "Mettila in basso: si legge con la coda dell'occhio più della mappa. I pallini sopra la linea sono ai box.", also: ["ov-mappa", "ov-relative"] },
+  arriva: { tip: "Nelle gare multiclasse tieni la tua linea e lascia spazio: chi arriva sa che ci sei. Non frenare all'improvviso.", also: ["ov-relative", "ov-radar"] },
   pedali: { tip: "Utile in allenamento per vedere se freni a fondo o se dai gas troppo presto in uscita.", also: ["ov-tracce"] },
 };
 

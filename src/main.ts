@@ -91,6 +91,13 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.62.0": [
+    "Quattro overlay nuovi (si accendono dalla scheda Overlay):",
+    "Forza G: la forza che senti in curva, in frenata e in accelerazione, con il picco. Si azzera con un tasto (scheda Comandi).",
+    "Grafico dei tempi: un punto per ogni tuo giro della sessione, più in basso è più veloce.",
+    "Pista in linea: la pista srotolata in una striscia con le auto come pallini.",
+    "Avviso di chi arriva: compare quando dietro arriva una classe più veloce o chi ti sta per doppiare.",
+  ],
   "0.61.0": [
     "Ogni overlay ha «Quando si vede»: sempre, solo quando sei in macchina o solo in garage.",
     "Relative: auto ai box sbiadite, «OUT» sul giro di uscita e, se vuoi, la distanza in metri.",

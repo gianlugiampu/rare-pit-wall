@@ -14,7 +14,7 @@ export type Driver = {
 };
 export type Drivers = { rev: number; list: Driver[]; start: Record<string, [number, number]> };
 /** Solo i dati della sessione che servono qui */
-export type SessionInfo = { session: string; sessionState: number; lap: number; lapsTotal: number | null; lapsRemain: number | null; timeRemain: number | null; bestLap: number | null; me: number; trackLenM?: number | null };
+export type SessionInfo = { session: string; sessionState: number; lap: number; lapsTotal: number | null; lapsRemain: number | null; timeRemain: number | null; bestLap: number | null; me: number; trackLenM?: number | null; sectors?: number[] };
 
 const dash = "–";
 const LIC: Record<string, string> = { R: "#d9302b", D: "#f08a24", C: "#e8c21c", B: "#2fae3d", A: "#2f6fd6", P: "#1b1b1b" };
@@ -435,6 +435,65 @@ export function buildClassifica(it: Item): CarView {
           return `${o("clsHead") ? clsHead(l) : `<div class="row clsh"><span class="cls" style="background:${d?.classColor || "transparent"}"></span><span class="d">${esc(d?.className || "Classe")}</span><span class="muted">${l.length} auto</span></div>`}${renderClass(sortCls(l), id === meD?.classId)}`;
         })
         .join("");
+    },
+  };
+}
+
+// ——— Pista in linea (B2, bozza approvata l'8/12/2026): la pista srotolata, le auto come pallini ———
+export function buildLinea(it: Item): CarView {
+  const o = (k: string) => opt(it, "linea", k);
+  const el = document.createElement("div");
+  el.className = "panel linea tab";
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 560 58");
+  el.append(svg);
+  const X0 = 20, X1 = 540, Y = 30;
+  const x = (p: number) => X0 + Math.max(0, Math.min(1, p)) * (X1 - X0);
+  return {
+    el,
+    update(cars, s) {
+      if (!cars || !s) return;
+      track(cars, s);
+      const meD = drivers.get(s.me);
+      const race = s.session === "Race";
+      let html = `<line x1="${X0}" y1="${Y}" x2="${X1}" y2="${Y}" stroke="rgb(255 255 255 / .25)" stroke-width="3" stroke-linecap="round"/>`;
+      html += `<text x="${X0 - 6}" y="52" font-size="8.5" fill="#8e86a0">traguardo</text>`;
+      const secs = s.sectors ?? [];
+      if (o("sectors"))
+        secs.forEach((p, k) => {
+          if (k === 0 || p <= 0) return;
+          html += `<line x1="${x(p)}" y1="${Y - 6}" x2="${x(p)}" y2="${Y + 6}" stroke="rgb(255 255 255 / .35)"/><text x="${x(p)}" y="52" font-size="8.5" fill="#8e86a0" text-anchor="middle">S${k + 1}</text>`;
+        });
+      const mine = (c: Car) => !meD || drivers.get(c.i)?.classId === meD.classId;
+      const shown = cars.filter((c) => c.surf !== -1 && c.lap >= 0 && drivers.has(c.i) && (o("cars") !== "mine" || mine(c)));
+      const myPos = (() => {
+        const me = cars.find((c) => c.i === s.me);
+        return me ? clsPos(me, race) : 0;
+      })();
+      // prima le altre auto, poi la tua sopra a tutte
+      shown.sort((a, b) => (a.i === s.me ? 1 : b.i === s.me ? -1 : 0));
+      for (const c of shown) {
+        const d = drivers.get(c.i)!;
+        const isMe = c.i === s.me;
+        const p = clsPos(c, race) || c.pos;
+        const same = mine(c);
+        let stroke = d.rare ? "#cf94ff" : "#8e86a0";
+        if (o("classColor") && !same && d.classColor) stroke = d.classColor;
+        if (race && o("near") && same && myPos > 0 && !isMe) {
+          if (p === 1) stroke = "#ffc93c";
+          if (p === myPos - 1) stroke = "#3ddc84";
+          if (p === myPos + 1) stroke = "#ff4d6a";
+        }
+        const cx = x(c.pct).toFixed(1);
+        const cy = c.pit ? 12 : Y;
+        const r = isMe ? 9 : 7;
+        const label = o("label") === "num" ? d.number : p ? String(p) : "";
+        const fill = isMe ? "#9600ff" : "#26003f";
+        const txt = isMe ? "#fff" : stroke;
+        html += `<g${c.pit ? ` opacity=".4"` : ""}><circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${isMe ? "#fff" : stroke}" stroke-width="${isMe || stroke !== "#8e86a0" ? 1.5 : 1}"/><text x="${cx}" y="${cy + 3}" font-size="${label.length > 2 ? 6.5 : 8}" font-weight="700" fill="${txt}" text-anchor="middle">${esc(label)}</text></g>`;
+      }
+      svg.innerHTML = html;
     },
   };
 }

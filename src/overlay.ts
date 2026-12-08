@@ -6,7 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 import { DEFS, item, opt, type Config, type Item } from "./overlay-defs";
-import { buildClassifica, buildMappa, buildRelative, demoCars, demoDrivers, demoMap, driverOf, onMapDirection, setDrivers, setMap, setNicks, type Car, type CarView, type Drivers, type TrackMap } from "./overlay-cars";
+import { buildClassifica, buildMappa, buildRelative, demoCars, demoDrivers, buildLinea, demoMap, driverOf, onMapDirection, setDrivers, setMap, setNicks, type Car, type CarView, type Drivers, type TrackMap } from "./overlay-cars";
 
 type Fast = {
   connected: boolean; onTrack: boolean; throttle: number; brake: number; clutch: number; steer: number; steerMax: number;
@@ -18,6 +18,8 @@ type Fast = {
   night?: boolean;
   /** B1: ABS in azione, auto in garage */
   abs?: boolean; inGarage?: boolean;
+  /** B2: forza G laterale e longitudinale */
+  latG?: number; longG?: number;
 };
 type Slow = {
   session: string; lap: number; lapsRemain: number | null; timeRemain: number | null;
@@ -991,6 +993,278 @@ function buildBox(it: Item): View {
 }
 
 /** Relative e Classifica: le righe si aggiornano con le auto (10 volte al secondo) */
+// ——— B2 (idee RaceLab, bozze approvate da Gianluca l'8/12/2026) ———
+const g1c = (x: number) => Math.abs(x).toFixed(1).replace(".", ",");
+const NSV = "http://www.w3.org/2000/svg";
+function svgEl(tag: string, attrs: Record<string, string | number>): SVGElement {
+  const e = document.createElementNS(NSV, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+  return e;
+}
+function headHtml(title: string): string {
+  return `<div class="head"><div class="pattern"></div><div class="stripes"></div><span class="mark"></span><span class="d t">${title}</span><span class="r"></span></div>`;
+}
+
+// Forza G: pallino della forza di adesso, scia corta e picco in ogni direzione (36 spicchi da 10°)
+let gPeakReset = 0;
+function buildForzaG(it: Item): View {
+  const o = (k: string) => opt(it, "forzag", k);
+  const max = Number(o("max")) || 3;
+  const el = document.createElement("div");
+  el.className = "panel forzag tab";
+  el.innerHTML = `${headHtml("Forza G")}<svg viewBox="0 0 190 170"></svg><div class="nums"><span class="muted">Laterale <b>0,0</b></span><span class="muted"><i>Frenata</i> <b>0,0</b></span></div>`;
+  const svg = el.querySelector("svg") as SVGSVGElement;
+  const right = el.querySelector(".head .r") as HTMLElement;
+  const nums = el.querySelector(".nums") as HTMLElement;
+  if (!o("nums")) nums.hidden = true;
+  const C = 85, R = 78;
+  const k = R / max;
+  const grid = svgEl("g", { fill: "none", stroke: "rgb(255 255 255 / .12)" });
+  for (let g = 1; g <= max; g++) {
+    grid.append(svgEl("circle", { cx: 95, cy: C, r: g * k }));
+    const t = svgEl("text", { x: 99, y: C - g * k + 9, "font-size": 8, fill: "#8e86a0", stroke: "none" });
+    t.textContent = `${g}G`;
+    grid.append(t);
+  }
+  grid.append(svgEl("line", { x1: 17, y1: C, x2: 173, y2: C }), svgEl("line", { x1: 95, y1: C - R, x2: 95, y2: C + R }));
+  const peakP = svgEl("polygon", { fill: "rgb(150 0 255 / .12)", stroke: "#b55cff", "stroke-width": 1, "stroke-dasharray": "3 3" });
+  const trailG = svgEl("g", { fill: "#cf94ff" });
+  const dot = svgEl("circle", { r: 6, fill: "#9600ff", stroke: "#fff", "stroke-width": 1.5, cx: 95, cy: C });
+  svg.append(grid, peakP, trailG, dot);
+  const bins = new Array(36).fill(0);
+  let resetSeen = gPeakReset;
+  const trail: [number, number][] = [];
+  let frame = 0;
+  const xy = (lat: number, lon: number): [number, number] => {
+    const m = Math.hypot(lat, lon);
+    const s = m > max ? max / m : 1; // oltre la scala resta sul bordo
+    return [95 + lat * s * k, C + lon * s * k];
+  };
+  return {
+    el,
+    update(f) {
+      if (resetSeen !== gPeakReset) {
+        resetSeen = gPeakReset;
+        bins.fill(0);
+      }
+      // iRacing: laterale positivo a sinistra, longitudinale negativo in frenata → frenata in alto
+      const lat = f.latG ?? 0, lon = f.longG ?? 0;
+      const m = Math.hypot(lat, lon);
+      if (f.onTrack && m > 0.05 && m < 8) {
+        const b = Math.round(((Math.atan2(lon, lat) * 180) / Math.PI + 360) / 10) % 36;
+        if (m > bins[b]) bins[b] = m;
+      }
+      const [x, y] = xy(lat, lon);
+      dot.setAttribute("cx", x.toFixed(1));
+      dot.setAttribute("cy", y.toFixed(1));
+      if (o("trail") && ++frame % 3 === 0) {
+        trail.push([x, y]);
+        if (trail.length > 8) trail.shift();
+        trailG.innerHTML = trail.map(([a, b], i) => `<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="${1.4 + i * 0.12}" opacity="${((i + 1) / trail.length) * 0.7}"/>`).join("");
+      }
+      const peak = Math.max(...bins);
+      if (o("peak") && peak > 0) {
+        peakP.setAttribute("points", bins.map((v, i) => {
+          const a = (i * 10 * Math.PI) / 180;
+          const [px, py] = xy(Math.cos(a) * v, Math.sin(a) * v);
+          return `${px.toFixed(1)},${py.toFixed(1)}`;
+        }).join(" "));
+      } else peakP.setAttribute("points", "");
+      right.textContent = peak > 0 ? `picco ${g1c(peak)}` : "";
+      if (o("nums")) {
+        const [a, b] = nums.querySelectorAll("b");
+        a.textContent = g1c(lat);
+        b.textContent = g1c(lon);
+        (nums.querySelector("i") as HTMLElement).textContent = lon < -0.05 ? "Frenata" : lon > 0.05 ? "Accel." : "Frenata";
+      }
+    },
+  };
+}
+
+// Grafico dei tempi: i tuoi giri della sessione (si ricordano anche se l'overlay si ridisegna)
+type LapRec = { n: number; t: number; dirty: boolean; skip: boolean };
+const lapRecs: LapRec[] = [];
+let lapRecSess = "";
+let lapRecC = -1;
+let lapPit = false;
+let lapPending: { n: number; at: number; skip: boolean; prevLast: number } | null = null;
+/** Registra i giri dalla tua auto: escluso giro con il box (entrata e uscita) e primo giro della gara */
+function recordLaps(s: Slow | null, cars: Car[] | null) {
+  if (!s || !cars) return;
+  const me = cars.find((c) => c.i === s.me);
+  if (!me) return;
+  if (s.session !== lapRecSess) {
+    lapRecSess = s.session;
+    lapRecs.length = 0;
+    lapRecC = me.lapc;
+    lapPit = me.pit;
+    lapPending = null;
+  }
+  if (me.pit) lapPit = true;
+  if (me.lapc > lapRecC && lapRecC >= 0) {
+    const skip = lapPit || me.pit || (s.session === "Race" && me.lapc <= 1);
+    lapPending = { n: me.lapc, at: Date.now(), skip, prevLast: me.last };
+    lapPit = me.pit;
+  }
+  lapRecC = me.lapc;
+  // il tempo ufficiale del giro arriva con un attimo di ritardo
+  if (lapPending && (me.last !== lapPending.prevLast || Date.now() - lapPending.at > 3000)) {
+    if (me.last > 0 && !lapRecs.some((r) => r.n === lapPending!.n)) lapRecs.push({ n: lapPending.n, t: me.last, dirty: !!me.dirty, skip: lapPending.skip });
+    lapPending = null;
+  }
+}
+function buildGrafico(it: Item): View {
+  const o = (k: string) => opt(it, "grafico", k);
+  const el = document.createElement("div");
+  el.className = "panel grafico tab";
+  el.innerHTML = `${headHtml("Tempi della sessione")}<svg viewBox="0 0 360 150"></svg>${o("legend") ? `<div class="leg muted"><span><i style="background:var(--lap-best)"></i>migliore</span><span><i style="background:var(--lap-pb)"></i>ti migliori</span>${o("dirty") ? `<span><i class="ring"></i>giro sporco</span>` : ""}${o("sbest") ? `<span>- - migliore della sessione</span>` : ""}</div>` : ""}`;
+  const svg = el.querySelector("svg") as SVGSVGElement;
+  const right = el.querySelector(".head .r") as HTMLElement;
+  let drawn = "";
+  return {
+    el,
+    update(_f, s) {
+      const sl = s ?? lastSlow;
+      // anteprima e «sposta» senza iRacing: giri di esempio
+      if (!live && (!IN_APP || cfg.edit)) {
+        if (!lapRecs.length) [106.4, 105.9, 106.6, 105.8, 105.7, 106.1, 105.55, 105.45, 105.62, 105.39, 105.5, 105.44].forEach((t, i) => lapRecs.push({ n: i + 2, t, dirty: i === 2, skip: false }));
+      } else recordLaps(sl, lastCars);
+      const n = o("n") === "all" ? 999 : Number(o("n")) || 20;
+      const list = lapRecs.filter((r) => !r.skip && (o("dirty") || !r.dirty)).slice(-n);
+      const clean = list.filter((r) => !r.dirty);
+      right.textContent = `${clean.length} ${clean.length === 1 ? "giro" : "giri"}`;
+      const key = `${list.map((r) => `${r.n}:${r.t}:${r.dirty}`).join(",")}|${sl?.sessionBest}`;
+      if (key === drawn) return;
+      drawn = key;
+      if (!clean.length) {
+        svg.innerHTML = `<text x="180" y="78" text-anchor="middle" font-size="11" fill="#8e86a0">I tempi compaiono dopo il primo giro buono</text>`;
+        return;
+      }
+      const ts = clean.map((r) => r.t);
+      let lo = Math.min(...ts), hi = Math.max(...ts);
+      const sb = o("sbest") && sl?.sessionBest && sl.sessionBest > 0 ? sl.sessionBest : null;
+      if (sb && sb < lo && lo - sb < 3) lo = sb;
+      const pad = Math.max(0.3, (hi - lo) * 0.15);
+      lo -= pad;
+      hi += pad;
+      const X0 = 50, X1 = 350, Y0 = 14, Y1 = 128;
+      const x = (i: number) => (list.length === 1 ? (X0 + X1) / 2 : X0 + (i / (list.length - 1)) * (X1 - X0));
+      const y = (t: number) => Y1 - ((Math.min(hi, Math.max(lo, t)) - lo) / (hi - lo)) * (Y1 - Y0); // più veloce = più in basso
+      const best = Math.min(...ts);
+      let parts = "";
+      for (const v of [hi - pad, (hi + lo) / 2, lo + pad]) parts += `<line x1="${X0 - 6}" y1="${y(v).toFixed(1)}" x2="${X1}" y2="${y(v).toFixed(1)}" stroke="rgb(255 255 255 / .07)"/><text x="4" y="${(y(v) + 3).toFixed(1)}" font-size="9" fill="#8e86a0">${lapTime(v, 1)}</text>`;
+      if (sb && sb >= lo) parts += `<line x1="${X0 - 6}" y1="${y(sb).toFixed(1)}" x2="${X1}" y2="${y(sb).toFixed(1)}" stroke="#b55cff" stroke-dasharray="4 3" opacity=".7"/>`;
+      const pts = list.map((r, i) => (r.dirty ? null : `${x(i).toFixed(1)},${y(r.t).toFixed(1)}`)).filter(Boolean);
+      parts += `<polyline fill="none" stroke="#c9c2d4" stroke-width="1.5" opacity=".6" points="${pts.join(" ")}"/>`;
+      let run = Infinity;
+      list.forEach((r, i) => {
+        const cx = x(i).toFixed(1), cy = y(r.t).toFixed(1);
+        if (r.dirty) parts += `<circle cx="${cx}" cy="${cy}" r="3.5" fill="none" stroke="#ff4d6a" stroke-width="1.5"/>`;
+        else if (r.t === best) parts += `<circle cx="${cx}" cy="${cy}" r="4.5" fill="#b55cff" stroke="#fff" stroke-width="1"/>`;
+        else parts += `<circle cx="${cx}" cy="${cy}" r="${r.t < run ? 3.5 : 3}" fill="${r.t < run ? "#3ddc84" : "#c9c2d4"}"/>`;
+        if (!r.dirty && r.t < run) run = r.t;
+      });
+      const step = Math.max(1, Math.ceil(list.length / 8));
+      list.forEach((r, i) => {
+        if (i % step === 0 || i === list.length - 1) parts += `<text x="${x(i).toFixed(1)}" y="144" font-size="8.5" fill="#8e86a0" text-anchor="middle">${r.n}</text>`;
+      });
+      svg.innerHTML = parts;
+    },
+  };
+}
+
+// Avviso di chi arriva: classe più veloce o chi ti doppia, entro qualche secondo dietro di te
+function buildArriva(it: Item): View {
+  const o = (k: string) => opt(it, "arriva", k);
+  const secs = Number(o("secs")) || 3;
+  const el = document.createElement("div");
+  el.className = "panel arriva tab";
+  el.innerHTML = `<svg class="arr" viewBox="0 0 34 34"><path d="M17 31 L4 12 H12 V3 H22 V12 H30 Z"/></svg><div><div class="l1"></div><div class="l2"><b></b> <span></span></div></div>`;
+  const path = el.querySelector("path") as SVGPathElement;
+  const l1 = el.querySelector(".l1") as HTMLElement;
+  const who = el.querySelector(".l2 b") as HTMLElement;
+  const info = el.querySelector(".l2 span") as HTMLElement;
+  let shownCar = -1;
+  const said = new Map<number, number>();
+  const beep = () => {
+    try {
+      const ac = new AudioContext();
+      const os = ac.createOscillator(), g = ac.createGain();
+      os.frequency.value = 880;
+      g.gain.setValueAtTime(0.15, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.25);
+      os.connect(g).connect(ac.destination);
+      os.start();
+      os.stop(ac.currentTime + 0.25);
+      os.onended = () => ac.close();
+    } catch {
+      /* niente audio */
+    }
+  };
+  return {
+    el,
+    update(f, s) {
+      const sl = s ?? lastSlow;
+      const cars = lastCars;
+      let hit: { c: Car; dt: number; kind: "cls" | "lap" } | null = null;
+      if (sl && cars) {
+        const me = cars.find((c) => c.i === sl.me);
+        const myD = driverOf(sl.me);
+        if (me && myD && f.onTrack) {
+          const L = myD.classLap || sl.bestLap || 90;
+          for (const c of cars) {
+            if (c.i === me.i || c.pit || c.surf === -1 || c.lap < 0) continue;
+            const d = driverOf(c.i);
+            if (!d) continue;
+            let dt = me.est - c.est; // positivo: l'auto è dietro di te
+            while (dt > L / 2) dt -= L;
+            while (dt < -L / 2) dt += L;
+            const limit = c.i === shownCar ? secs + 0.5 : secs;
+            if (dt <= 0 || dt > limit) continue;
+            const faster = d.classId !== myD.classId && d.classLap > 0 && myD.classLap > 0 && d.classLap < myD.classLap * 0.98;
+            const lapping = c.lap + c.pct - (me.lap + me.pct) > 0.5;
+            if (!faster && !lapping) continue;
+            if (!hit || dt < hit.dt) hit = { c, dt, kind: faster ? "cls" : "lap" };
+          }
+        }
+      }
+      if (!hit && cfg.edit && !live) hit = { c: { i: -2, pos: 1, cpos: 1 } as Car, dt: 1.2, kind: "cls" };
+      el.hidden = !hit;
+      if (!hit) {
+        shownCar = -1;
+        return;
+      }
+      const d = driverOf(hit.c.i);
+      const isNew = hit.c.i !== shownCar;
+      shownCar = hit.c.i;
+      el.classList.toggle("lap", hit.kind === "lap");
+      path.setAttribute("fill", hit.kind === "cls" ? "#ffc93c" : "#4da3ff");
+      l1.textContent = hit.kind === "cls" ? "Classe più veloce in arrivo" : "Sta per doppiarti";
+      const name = d ? (hit.kind === "cls" ? `${d.className} #${d.number}` : `P${hit.c.cpos || hit.c.pos} ${d.name}`) : "GT3 #44";
+      who.textContent = `${name} · ${g1c(hit.dt)} s`;
+      const lm = sl?.trackLenM;
+      const side = f.carLr === 2 || f.carLr === 5 ? ", a sinistra" : f.carLr === 3 || f.carLr === 6 ? ", a destra" : "";
+      info.textContent = hit.c.i === -2 ? "85 m dietro, a sinistra" : lm && L_pct(hit.c, sl) != null ? `${Math.round(L_pct(hit.c, sl)! * lm)} m dietro${side}` : `dietro${side}`;
+      if (isNew && live) {
+        if (o("sound")) beep();
+        const last = said.get(hit.c.i) ?? 0;
+        if (o("voice") && IN_APP && Date.now() - last > 30000) {
+          said.set(hit.c.i, Date.now());
+          invoke("overlay_say", { text: hit.kind === "cls" ? "Classe più veloce dietro" : "Ti stanno per doppiare" });
+        }
+      }
+    },
+  };
+}
+/** distanza in frazione di giro tra te e un'auto dietro */
+function L_pct(c: Car, sl: Slow | null): number | null {
+  const me = lastCars?.find((x) => x.i === sl?.me);
+  if (!me) return null;
+  let d = me.pct - c.pct;
+  if (d < 0) d += 1;
+  return d > 0.5 ? null : d;
+}
+
 function carView(b: (it: Item) => CarView): (it: Item) => View {
   return (it) => {
     const v = b(it);
@@ -1368,6 +1642,7 @@ const BUILDERS: Record<string, (it: Item) => View> = {
   relative: carView(buildRelative), classifica: carView(buildClassifica),
   radar: buildRadar, box: buildBox, stratega: buildStratega, bandiere: buildBandiere,
   frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar, tempi: buildTempi, benzinamini: buildBenzinaMini, countdown: buildCountdown, cartello: buildCartello,
+  forzag: buildForzaG, grafico: buildGrafico, arriva: buildArriva, linea: carView(buildLinea),
   mappa: (it) => {
     const v = buildMappa(it);
     return {
@@ -1396,7 +1671,7 @@ function demo(t: number): Frame {
       connected: true, onTrack: true, throttle: thr, brake: brk, clutch: 0, steer: Math.sin(t / 900) * 1.2, steerMax: 4,
       gear: ph < 0.55 ? 5 : 3, speedKmh: ph < 0.55 ? 212 : 128, rpm: 7000, lapPct: (t / 90000) % 1, lapCur: (t / 1000) % 105,
       deltaBest: d, deltaSession: d + 0.4, deltaLast: d - 0.1, deltaClean: d, cleanLap: 105.39, deltaAlltime: d + 0.41, alltimeLap: 104.98, carLr: [1, 2, 1, 4, 1, 6][Math.floor(t / 1500) % 6], yaw: 0,
-      abs: brk > 0.6, inGarage: false,
+      abs: brk > 0.6, inGarage: false, latG: Math.sin(t / 900) * 1.6, longG: ph >= 0.55 && ph < 0.7 ? -1.1 * brk : thr * 0.4,
     },
     slow: {
       session: "Race", lap: 14, lapsRemain: 6, timeRemain: 640, lastLap: 105.6, bestLap: 105.39, sessionBest: 105.21,
@@ -1551,7 +1826,7 @@ function onFrame(fr: Frame) {
       if (mapRev === -1) setMap(demoMap());
       else if (IN_APP) invoke<TrackMap | null>("overlay_map").then(setMap);
     }
-    if (fr.slow.driversRev !== driversRev && (id === "relative" || id === "classifica" || id === "mappa" || id === "stratega")) {
+    if (fr.slow.driversRev !== driversRev && (id === "relative" || id === "classifica" || id === "mappa" || id === "stratega" || id === "linea" || id === "arriva")) {
       driversRev = fr.slow.driversRev;
       if (driversRev === -1) setDrivers(demoDrivers());
       else if (IN_APP) invoke<Drivers>("overlay_drivers").then(setDrivers);
@@ -1584,6 +1859,8 @@ async function start() {
     side = hello.side;
     await listen<{ author: string; text: string }>("ov-box", (e) => (boxMsg = { ...e.payload, at: Date.now() }));
     await listen<Strat>("ov-stratega", (e) => (strat = e.payload));
+    // B2: comando rapido «Azzera il picco della Forza G»
+    await listen("ov-gpeak", () => gPeakReset++);
     // P8.6: verso del disegno di iRacing capito dalla tua auto → si salva per quella pista
     onMapDirection((reversed) => invoke("overlay_map_dir", { reversed }));
     cfg = hello.config;
