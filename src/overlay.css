@@ -473,3 +473,40 @@ body.vis-hide { visibility: hidden; }
 .arriva.lap .l1 { color: #7cc4ff; }
 .arriva .l2 { font-size: 15px; white-space: nowrap; }
 .arriva .l2 span { color: var(--ink-200); font-size: 13px; }
+
+/* ——— B3 (idee RaceLab, bozze approvate l'8/12/2026) ——— */
+.aibox, .distacchi, .direzione, .deltagiro, .velcurve { padding: 0; }
+.aibox { width: 300px; }
+.aibox .pad { padding: 8px 12px 10px; }
+.aibox .dist { display: flex; align-items: baseline; justify-content: space-between; }
+.aibox .dist b { font: 700 30px/1 "Good Timing", sans-serif; }
+.aibox .bar { position: relative; height: 8px; border-radius: 4px; background: rgb(255 255 255 / .1); margin: 6px 0 10px; }
+.aibox .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--lap-pb); }
+.aibox .bar em { position: absolute; right: 0; top: -4px; bottom: -4px; width: 3px; background: #fff; border-radius: 2px; }
+.aibox .spd { display: flex; justify-content: space-between; font-size: 12px; }
+.aibox.over { box-shadow: 0 0 0 2px var(--lap-invalid) inset; }
+.aibox .tyres { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.aibox .tyres:empty { display: none; }
+.aibox .tyre { border-radius: 6px; padding: 4px 6px; background: rgb(255 255 255 / .05); font-size: 10.5px; }
+.aibox .tyre .t3 { display: flex; gap: 3px; margin: 2px 0; }
+.aibox .tyre .t3 span { flex: 1; text-align: center; border-radius: 3px; font-weight: 700; color: #0c0015; font-size: 10px; }
+.distacchi { width: 360px; }
+.distacchi svg { display: block; width: 100%; height: 150px; }
+.distacchi .foot { padding: 0 12px 8px; font-size: 11px; }
+.distacchi .foot:empty { display: none; }
+.direzione { width: 330px; }
+.direzione .msg { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-top: 1px solid rgb(255 255 255 / .05); transition: opacity .4s; }
+.direzione .msg .fl { width: 20px; height: 14px; border-radius: 2px; flex: none; box-shadow: 0 0 0 1px rgb(255 255 255 / .5) inset; }
+.direzione .msg .fl.chk { background: repeating-conic-gradient(#fff 0 25%, #111 0 50%) 0 0 / 7px 7px; }
+.direzione .msg b { font-size: 13px; }
+.direzione .msg small { display: block; font-size: 10px; color: var(--ink-400); }
+.deltagiro { width: 400px; }
+.deltagiro svg { display: block; width: 100%; height: 130px; }
+.velcurve { width: 330px; }
+.velcurve table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.velcurve th { font-size: 9.5px; font-weight: 700; color: var(--ink-400); text-align: right; padding: 4px 8px; letter-spacing: .06em; }
+.velcurve th:first-child, .velcurve td:first-child { text-align: left; }
+.velcurve td { padding: 3px 8px; text-align: right; border-top: 1px solid rgb(255 255 255 / .05); }
+.velcurve tr.now td { background: rgb(150 0 255 / .18); }
+.velcurve .foot { padding: 6px 12px 8px; font-size: 11px; }
+.velcurve .foot:empty { display: none; }

@@ -731,7 +731,7 @@ pub fn lift_plan(save: f32, per: f32) -> Option<(i32, Vec<usize>)> {
 
 /// Riferimento per l'overlay «Gas e freno» (gas e freno del riferimento, punti alla stessa distanza)
 pub fn ref_traces() -> Option<serde_json::Value> {
-    current_plan().map(|p| serde_json::json!({ "rev": p.rev, "n": p.lap.n, "thr": p.lap.thr, "brk": p.lap.brk }))
+    current_plan().map(|p| serde_json::json!({ "rev": p.rev, "n": p.lap.n, "thr": p.lap.thr, "brk": p.lap.brk, "spd": p.lap.spd }))
 }
 
 #[cfg(test)]

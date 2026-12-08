@@ -53,6 +53,11 @@ const OV: Record<string, { tip?: string; also?: string[]; note?: string }> = {
   grafico: { tip: "Se i punti salgono giro dopo giro le gomme stanno calando o stai sbagliando di più: è il momento di gestire.", also: ["ov-tempi", "ov-delta"] },
   linea: { tip: "Mettila in basso: si legge con la coda dell'occhio più della mappa. I pallini sopra la linea sono ai box.", also: ["ov-mappa", "ov-relative"] },
   arriva: { tip: "Nelle gare multiclasse tieni la tua linea e lascia spazio: chi arriva sa che ci sei. Non frenare all'improvviso.", also: ["ov-relative", "ov-radar"] },
+  aibox: { tip: "Mettilo al centro dello schermo: in corsia box guardi solo quello. Le gomme si leggono quando riparti: blu fredde, verdi giuste, gialle e rosse calde.", also: ["ov-box", "ov-benzina"] },
+  distacchi: { tip: "Guarda la pendenza delle linee, non il numero: se la verde scende stai chiudendo, se la rossa sale verso il centro devi spingere o difenderti.", also: ["ov-stratega", "ov-relative"] },
+  direzione: { tip: "Tienilo in alto al centro: compare solo quando c'è un messaggio e sparisce da solo. La bandiera grande resta nell'overlay Bandiere.", also: ["ov-bandiere", "ov-incidenti"] },
+  deltagiro: { tip: "Guardalo nei rettilinei o a fine giro: i rettangoli rossi sono le curve dove perdi di più rispetto al riferimento del Delta.", also: ["ov-delta", "ov-mappa"] },
+  velcurve: { tip: "Se in una curva la minima è più bassa del riferimento, prova a frenare un po' meno o a rilasciare prima. Serve il Coach acceso.", also: ["ov-curva", "ov-frenata"] },
   pedali: { tip: "Utile in allenamento per vedere se freni a fondo o se dai gas troppo presto in uscita.", also: ["ov-tracce"] },
 };
 

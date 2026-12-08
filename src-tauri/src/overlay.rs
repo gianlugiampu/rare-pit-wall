@@ -68,6 +68,12 @@ pub const KINDS: &[Kind] = &[
     Kind { on: false, ..kind("grafico", "Grafico dei tempi", (360.0, 200.0), (0.2, 0.62)) },
     Kind { on: false, ..kind("linea", "Pista in linea", (560.0, 58.0), (0.5, 0.92)) },
     Kind { on: false, ..kind("arriva", "Avviso di chi arriva", (320.0, 54.0), (0.5, 0.78)) },
+    // B3 (idee RaceLab, bozze approvate da Gianluca l'8/12/2026), spenti di base
+    Kind { on: false, ..kind("aibox", "Aiuto ai box", (300.0, 230.0), (0.5, 0.5)) },
+    Kind { on: false, ..kind("distacchi", "Andamento dei distacchi", (360.0, 210.0), (0.84, 0.5)) },
+    Kind { on: false, ..kind("direzione", "Direzione gara", (330.0, 150.0), (0.5, 0.2)) },
+    Kind { on: false, ..kind("deltagiro", "Delta lungo il giro", (400.0, 170.0), (0.5, 0.7)) },
+    Kind { on: false, ..kind("velcurve", "Velocità in curva", (330.0, 190.0), (0.16, 0.5)) },
     // P8.4: box del pit wall (spento di base, compare solo quando arriva un messaggio) e radar a luci
     Kind { on: false, ..kind("box", "Box del pit wall", (330.0, 34.0), (0.16, 0.34)) },
     // radar a barre: due barre ai lati della tua auto, spostabili e ridimensionabili (scelta di Gianluca del 24/11/2026)
@@ -1160,6 +1166,8 @@ struct Fast {
     /// B2 (8/12/2026): forza G laterale e longitudinale (overlay Forza G)
     lat_g: f32,
     long_g: f32,
+    /// B3 (8/12/2026): nella corsia box (overlay Aiuto ai box)
+    on_pit_road: bool,
 }
 
 /// Dati lenti (4 volte al secondo): giri, tempi, benzina, sessione
@@ -1209,6 +1217,12 @@ struct Slow {
     track_len_m: Option<f32>,
     /// M4 (4/12/2026): secondi persi con una sosta (imparati dalle soste viste, altrimenti stima), per la Mappa
     pit_loss: Option<f32>,
+    /// B3 (8/12/2026): piazzola box (frazione del giro) e limite di velocità in corsia, per l'Aiuto ai box
+    pit_stall_pct: Option<f32>,
+    pit_limit_kmh: Option<f32>,
+    /// gomme: temperatura esterno/centro/interno (°C) e usura (0–1) di ant. sx, ant. dx, post. sx, post. dx
+    tyre_temp: Vec<[f32; 3]>,
+    tyre_wear: Vec<[f32; 3]>,
 }
 
 /// M4 · secondi persi con una sosta, dal calcolo del rientro dello Stratega (thread di Serena)
@@ -1580,6 +1594,7 @@ fn start_reader(app: AppHandle) {
                         fast.delta_clean = Some(d);
                         fast.clean_lap = Some(lap);
                     }
+                    fast.on_pit_road = ok(s, "OnPitRoad");
                     fast.lat_g = f(s, "LatAccel") / 9.81;
                     fast.long_g = f(s, "LongAccel") / 9.81;
                     fast.abs = ok(s, "BrakeABSactive");
@@ -1646,6 +1661,9 @@ fn start_reader(app: AppHandle) {
                         slow.track_len_m = irsdk::yaml_value(&yaml, "TrackLength", None)
                             .and_then(|v| v.split_whitespace().next().and_then(|n| n.parse::<f32>().ok()))
                             .map(|km| km * 1000.0);
+                        // B3: piazzola e limite in corsia («DriverPitTrkPct: 0.0412», «TrackPitSpeedLimit: 60.00 kph»)
+                        slow.pit_stall_pct = irsdk::yaml_value(&yaml, "DriverPitTrkPct", None).and_then(|v| v.parse::<f32>().ok()).filter(|p| *p >= 0.0 && *p <= 1.0);
+                        slow.pit_limit_kmh = irsdk::yaml_value(&yaml, "TrackPitSpeedLimit", None).and_then(|v| v.split_whitespace().next().and_then(|n| n.parse::<f32>().ok()));
                         slow.drivers_rev = info_rev;
                         *DRIVERS.lock().unwrap() = parse_drivers(&yaml, info_rev);
                         // F10: auto del pilota (per gli overlay ricordati per auto)
@@ -1725,6 +1743,9 @@ fn start_reader(app: AppHandle) {
                         slow.wind_dir = s.get("WindDir").map(|v| v.as_f64() as f32);
                         slow.humidity = s.get("RelativeHumidity").map(|v| v.as_f64() as f32);
                         slow.flags = session_flags(s);
+                        // B3: gomme per l'Aiuto ai box (iRacing aggiorna questi valori quando sei ai box)
+                        slow.tyre_temp = ["LF", "RF", "LR", "RR"].iter().map(|w| [f(s, &format!("{w}tempCL")), f(s, &format!("{w}tempCM")), f(s, &format!("{w}tempCR"))]).collect();
+                        slow.tyre_wear = ["LF", "RF", "LR", "RR"].iter().map(|w| [f(s, &format!("{w}wearL")), f(s, &format!("{w}wearM")), f(s, &format!("{w}wearR"))]).collect();
                         slow.session_state = s.get("SessionState").map(|v| v.as_i32()).unwrap_or(0);
                         slow.laps_total = s.get("SessionLapsTotal").map(|v| v.as_i32()).filter(|v| *v > 0 && *v < 32000);
                         slow.me = s.get("PlayerCarIdx").map(|v| v.as_i32()).unwrap_or(-1);

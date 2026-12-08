@@ -358,6 +358,53 @@ export const DEFS: Record<string, Def> = {
     ],
     choices: [{ key: "secs", label: "Avvisa da", options: [["2", "2 secondi"], ["3", "3 secondi"], ["5", "5 secondi"]], def: "3" }],
   },
+  // ——— B3 (idee RaceLab, bozze approvate da Gianluca l'8/12/2026) ———
+  aibox: {
+    name: "Aiuto ai box",
+    desc: "Compare da solo nella corsia box: metri alla tua piazzola con una barra, velocità verde sotto il limite e rossa sopra. Quando riparti mostra per qualche secondo temperatura e usura delle 4 gomme.",
+    defOn: false,
+    fields: [
+      { key: "tyres", label: "Gomme all'uscita (temperatura e usura)", def: true },
+      { key: "sound", label: "Suono quando superi il limite", def: false },
+    ],
+  },
+  distacchi: {
+    name: "Andamento dei distacchi",
+    desc: "Solo in gara: giro dopo giro il distacco da chi ti precede (verde) e da chi ti segue (rosso) nella tua classe; tu sei la linea viola al centro. Sotto, quanto si guadagna o si perde a giro.",
+    defOn: false,
+    fields: [
+      { key: "mate", label: "Anche il compagno di squadra (viola chiaro)", def: false },
+      { key: "trend", label: "Quanto guadagni o perdi a giro", def: true },
+    ],
+    choices: [{ key: "n", label: "Giri", options: [["5", "Ultimi 5"], ["10", "Ultimi 10"], ["20", "Ultimi 20"]], def: "10" }],
+  },
+  direzione: {
+    name: "Direzione gara",
+    desc: "Bandiere e avvisi scritti in chiaro: gialla con l'auto fuori pista, safety car, avvertimenti, penalità, danni, incidenti. L'ultimo messaggio è in alto; i vecchi si sbiadiscono e spariscono.",
+    defOn: false,
+    fields: [
+      { key: "inc", label: "Incidenti (con il limite della squalifica)", def: true },
+      { key: "sound", label: "Suono a ogni messaggio", def: false },
+    ],
+    choices: [
+      { key: "secs", label: "Resta a schermo", options: [["5", "5 secondi"], ["10", "10 secondi"], ["20", "20 secondi"]], def: "10" },
+      { key: "max", label: "Messaggi", options: [["1", "Solo l'ultimo"], ["3", "Gli ultimi 3"]], def: "3" },
+    ],
+  },
+  deltagiro: {
+    name: "Delta lungo il giro",
+    desc: "Il delta disegnato lungo tutto il giro: dove la linea sale perdi tempo, dove scende guadagni. Le curve del Coach dove perdi di più sono in rosso con quanto ci perdi. Stesso riferimento del Delta.",
+    defOn: false,
+    fields: [{ key: "prev", label: "Il giro precedente in grigio", def: true }],
+    choices: [{ key: "worst", label: "Curve evidenziate", options: [["1", "1"], ["2", "2"], ["3", "3"]], def: "2" }],
+  },
+  velcurve: {
+    name: "Velocità in curva",
+    desc: "Per le ultime curve: la tua velocità minima e quella del riferimento del Coach (il tuo migliore o il compagno, si sceglie nella scheda Voce), con la differenza. Rosso se sei più lento di 3 km/h o più, verde se più veloce. Serve il Coach acceso.",
+    defOn: false,
+    fields: [{ key: "exit", label: "Velocità massima prima della frenata dopo", def: true }],
+    choices: [{ key: "rows", label: "Curve", options: [["3", "Ultime 3"], ["5", "Ultime 5"]], def: "3" }],
+  },
   benzina: {
     name: "Benzina",
     desc: "Litri, consumi e quanto mettere al box per arrivare in fondo.",

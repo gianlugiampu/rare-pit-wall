@@ -91,6 +91,14 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.63.0": [
+    "Cinque overlay nuovi (si accendono dalla scheda Overlay):",
+    "Aiuto ai box: in corsia box i metri alla piazzola e la velocità sul limite; quando riparti temperatura e usura delle gomme.",
+    "Andamento dei distacchi: giro dopo giro quanto sei lontano da chi ti precede e da chi ti segue, e quanto si guadagna a giro.",
+    "Direzione gara: bandiere e avvisi scritti in chiaro (gialla con l'auto fuori pista, safety car, avvertimenti, incidenti).",
+    "Delta lungo il giro: il delta disegnato su tutto il giro, con le curve dove perdi di più.",
+    "Velocità in curva: la tua velocità minima in ogni curva contro il riferimento del Coach.",
+  ],
   "0.62.0": [
     "Quattro overlay nuovi (si accendono dalla scheda Overlay):",
     "Forza G: la forza che senti in curva, in frenata e in accelerazione, con il picco. Si azzera con un tasto (scheda Comandi).",

@@ -20,6 +20,8 @@ type Fast = {
   abs?: boolean; inGarage?: boolean;
   /** B2: forza G laterale e longitudinale */
   latG?: number; longG?: number;
+  /** B3: auto nella corsia box */
+  onPitRoad?: boolean;
 };
 type Slow = {
   session: string; lap: number; lapsRemain: number | null; timeRemain: number | null;
@@ -33,6 +35,8 @@ type Slow = {
   sessionState: number; lapsTotal: number | null; me: number; driversRev: number; mapRev: number; mapProgress: number | null;
   /** M4: secondi persi con una sosta */
   pitLoss?: number | null;
+  /** B3: piazzola, limite in corsia box, gomme (LF, RF, LR, RR × esterno/centro/interno) */
+  pitStallPct?: number | null; pitLimitKmh?: number | null; tyreTemp?: number[][]; tyreWear?: number[][];
 };
 type Frame = { fast: Fast; slow?: Slow; cars?: Car[] };
 type View = { el: HTMLElement; update: (f: Fast, s: Slow | null, cars?: Car[] | null) => void };
@@ -806,7 +810,7 @@ function buildFrenata(it: Item): View {
   };
 }
 // riferimento di gas e freno (si chiede al programma quando cambia)
-let refTr: { rev: number; n: number; thr: number[]; brk: number[] } | null = null;
+let refTr: { rev: number; n: number; thr: number[]; brk: number[]; spd?: number[] } | null = null;
 let refAsked = -1;
 function buildTracce(it: Item): View {
   const o = (k: string) => opt(it, "tracce", k);
@@ -1265,6 +1269,470 @@ function L_pct(c: Car, sl: Slow | null): number | null {
   return d > 0.5 ? null : d;
 }
 
+// ——— B3 (idee RaceLab, bozze approvate da Gianluca l'8/12/2026) ———
+function beepTone(freq = 880, dur = 0.25) {
+  try {
+    const ac = new AudioContext();
+    const os = ac.createOscillator(), g = ac.createGain();
+    os.frequency.value = freq;
+    g.gain.setValueAtTime(0.15, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+    os.connect(g).connect(ac.destination);
+    os.start();
+    os.stop(ac.currentTime + dur);
+    os.onended = () => ac.close();
+  } catch {
+    /* niente audio */
+  }
+}
+const demoMode = () => !live && (!IN_APP || cfg.edit);
+
+// Aiuto ai box: metri alla piazzola, velocità e limite; all'uscita temperatura e usura delle gomme
+const TYRE_NAMES = ["Ant. sx", "Ant. dx", "Post. sx", "Post. dx"];
+const tyreColor = (t: number) => (t < 60 ? "#4da3ff" : t < 90 ? "#3ddc84" : t < 105 ? "#ffc93c" : "#ff4d6a");
+function buildAiBox(it: Item): View {
+  const o = (k: string) => opt(it, "aibox", k);
+  const el = document.createElement("div");
+  el.className = "panel aibox tab";
+  el.innerHTML = `${headHtml("Ai box")}<div class="pad"><div class="dist"><span class="muted">Alla piazzola</span><b>${dash}</b></div><div class="bar"><i></i><em></em></div><div class="spd"><span class="muted">Velocità <b>${dash}</b></span><span class="st"></span></div><div class="tyres"></div></div>`;
+  const right = el.querySelector(".head .r") as HTMLElement;
+  const distL = el.querySelector(".dist span") as HTMLElement;
+  const distB = el.querySelector(".dist b") as HTMLElement;
+  const bar = el.querySelector(".bar") as HTMLElement;
+  const fill = el.querySelector(".bar i") as HTMLElement;
+  const spdB = el.querySelector(".spd b") as HTMLElement;
+  const st = el.querySelector(".spd .st") as HTMLElement;
+  const tyres = el.querySelector(".tyres") as HTMLElement;
+  let wasPit = false, stopped = false, d0 = 0, tyresUntil = 0, over = false, lastBeep = 0;
+  return {
+    el,
+    update(f, s) {
+      const sl = s ?? lastSlow;
+      const demo = demoMode();
+      const onPit = demo || !!f.onPitRoad;
+      const now = Date.now();
+      if (onPit && !wasPit) {
+        stopped = false;
+        d0 = 0;
+      }
+      if (!onPit && wasPit && stopped) tyresUntil = now + 10000; // gomme ancora 10 secondi dopo la corsia box
+      wasPit = onPit;
+      if (onPit && f.speedKmh < 2) stopped = true;
+      const showTyres = o("tyres") && (demo || (stopped && (f.speedKmh > 2 || !onPit)) || now < tyresUntil);
+      el.hidden = !onPit && now >= tyresUntil;
+      if (el.hidden) return;
+      const lim = demo ? 60 : sl?.pitLimitKmh ?? null;
+      right.textContent = lim ? `limite ${Math.round(lim)} km/h` : "";
+      // metri alla piazzola (dopo la sosta: verso l'uscita)
+      let dist: number | null = null;
+      if (demo) dist = 86;
+      else if (sl?.pitStallPct != null && sl.trackLenM) {
+        let p = sl.pitStallPct - f.lapPct;
+        if (p < 0) p += 1;
+        dist = p > 0.5 ? 0 : p * sl.trackLenM; // oltre metà giro: la piazzola è già passata
+      }
+      if (stopped && !demo) {
+        distL.textContent = "Verso l'uscita";
+        distB.textContent = "";
+        bar.hidden = true;
+      } else {
+        distL.textContent = "Alla piazzola";
+        distB.textContent = dist == null ? dash : `${Math.round(dist)} m`;
+        bar.hidden = dist == null;
+        if (dist != null) {
+          if (dist > d0) d0 = dist;
+          fill.style.width = demo ? "72%" : `${d0 > 0 ? Math.max(0, Math.min(100, (1 - dist / d0) * 100)) : 100}%`;
+        }
+      }
+      const v = demo ? 58 : f.speedKmh;
+      const isOver = lim != null && v > lim + 0.5;
+      spdB.textContent = `${Math.round(v)} km/h`;
+      spdB.className = isOver ? "bad" : "pb";
+      st.textContent = lim == null ? "" : isOver ? "sopra il limite!" : "ok, sotto il limite";
+      st.className = isOver ? "bad" : "pb";
+      el.classList.toggle("over", isOver);
+      if (isOver && !over && o("sound") && live && now - lastBeep > 2000) {
+        lastBeep = now;
+        beepTone(660, 0.35);
+      }
+      over = isOver;
+      tyres.hidden = !showTyres;
+      if (showTyres) {
+        const temp = demo ? [[82, 91, 95], [94, 90, 84], [80, 86, 88], [87, 85, 79]] : sl?.tyreTemp ?? [];
+        const wear = demo ? [[0.93, 0.94, 0.95], [0.92, 0.91, 0.93], [0.95, 0.96, 0.95], [0.94, 0.95, 0.94]] : sl?.tyreWear ?? [];
+        const html = temp.length === 4
+          ? temp.map((t3, i) => `<div class="tyre"><span class="muted">${TYRE_NAMES[i]}</span><div class="t3">${t3.map((t) => `<span style="background:${tyreColor(t)}">${Math.round(t)}</span>`).join("")}</div><span class="muted">usura <b>${wear[i] ? `${Math.round(Math.min(...wear[i]) * 100)}%` : dash}</b></span></div>`).join("")
+          : "";
+        if (html !== tyres.dataset.html) {
+          tyres.dataset.html = html;
+          tyres.innerHTML = html;
+        }
+      }
+    },
+  };
+}
+
+// Andamento dei distacchi: a ogni giro il distacco da chi ti precede e da chi ti segue nella tua classe
+type GapRec = { lap: number; ahead: number | null; aIdx: number; behind: number | null; bIdx: number; mate: number | null };
+const gapRecs: GapRec[] = [];
+let gapSess = "";
+let gapLapc = -1;
+function recordGaps(s: Slow | null, cars: Car[] | null) {
+  if (!s || !cars) return;
+  const me = cars.find((c) => c.i === s.me);
+  const myD = driverOf(s.me);
+  if (!me || !myD) return;
+  if (s.session !== gapSess) {
+    gapSess = s.session;
+    gapRecs.length = 0;
+    gapLapc = me.lapc;
+  }
+  if (me.lapc <= gapLapc) return;
+  gapLapc = me.lapc;
+  const same = cars.filter((c) => c.lap >= 0 && driverOf(c.i)?.classId === myD.classId);
+  const ahead = same.find((c) => c.cpos === me.cpos - 1);
+  const behind = same.find((c) => c.cpos === me.cpos + 1);
+  const mate = same.find((c) => c.i !== me.i && driverOf(c.i)?.rare);
+  gapRecs.push({
+    lap: me.lapc,
+    ahead: ahead && me.f2 >= ahead.f2 ? me.f2 - ahead.f2 : null, aIdx: ahead?.i ?? -1,
+    behind: behind && behind.f2 >= me.f2 ? behind.f2 - me.f2 : null, bIdx: behind?.i ?? -1,
+    mate: mate ? mate.f2 - me.f2 : null,
+  });
+  if (gapRecs.length > 60) gapRecs.shift();
+}
+/** quanto cambia un distacco a giro (media degli ultimi 5 giri della stessa auto) */
+function gapRate(list: GapRec[], k: "ahead" | "behind"): number | null {
+  const idx = k === "ahead" ? "aIdx" : "bIdx";
+  const last = list[list.length - 1];
+  if (!last || last[k] == null) return null;
+  const same = list.filter((r) => r[idx] === last[idx] && r[k] != null).slice(-5);
+  if (same.length < 2) return null;
+  return (same[same.length - 1][k]! - same[0][k]!) / (same[same.length - 1].lap - same[0].lap);
+}
+function buildDistacchi(it: Item): View {
+  const o = (k: string) => opt(it, "distacchi", k);
+  const n = Number(o("n")) || 10;
+  const el = document.createElement("div");
+  el.className = "panel distacchi tab";
+  el.innerHTML = `${headHtml("Distacchi")}<svg viewBox="0 0 360 150"></svg><div class="foot muted"></div>`;
+  (el.querySelector(".head .r") as HTMLElement).textContent = `ultimi ${n} giri`;
+  const svg = el.querySelector("svg") as SVGSVGElement;
+  const foot = el.querySelector(".foot") as HTMLElement;
+  if (!o("trend")) foot.hidden = true;
+  let drawn = "";
+  return {
+    el,
+    update(_f, s) {
+      const sl = s ?? lastSlow;
+      if (demoMode()) {
+        if (!gapRecs.length) for (let i = 0; i < 10; i++) gapRecs.push({ lap: 12 + i, ahead: 3.3 - i * 0.31, aIdx: 4, behind: 3.4 - i * 0.31, bIdx: 6, mate: 1.6 + i * 0.08 });
+      } else recordGaps(sl, lastCars);
+      const race = demoMode() || sl?.session === "Race";
+      const list = gapRecs.slice(-n);
+      const key = `${race}|${list.map((r) => `${r.lap}:${r.ahead}:${r.behind}:${r.mate}`).join(",")}`;
+      if (key === drawn) return;
+      drawn = key;
+      if (!race || list.length < 1) {
+        svg.innerHTML = `<text x="180" y="78" text-anchor="middle" font-size="11" fill="#8e86a0">${race ? "I distacchi compaiono dopo il primo giro" : "Solo in gara"}</text>`;
+        foot.innerHTML = "";
+        return;
+      }
+      const vals = list.flatMap((r) => [r.ahead, r.behind, o("mate") ? r.mate : null]).filter((v): v is number => v != null).map(Math.abs);
+      const max = Math.max(1, Math.ceil(Math.max(0, ...vals)));
+      const X0 = 38, X1 = 346, C = 75, H = 56;
+      const x = (i: number) => (list.length === 1 ? X1 : X0 + 6 + (i / (list.length - 1)) * (X1 - X0 - 6));
+      const y = (g: number) => C + Math.max(-1, Math.min(1, g / max)) * H; // davanti in alto (negativo), dietro in basso
+      const line = (get: (r: GapRec) => number | null, idx: ((r: GapRec) => number) | null, color: string, extra = "") => {
+        let out = "", pts: string[] = [], prev = -99;
+        list.forEach((r, i) => {
+          const v = get(r);
+          const id2 = idx ? idx(r) : 0;
+          if (v == null || (idx && id2 !== prev && pts.length)) {
+            if (pts.length) out += `<polyline fill="none" stroke="${color}" stroke-width="2" ${extra} points="${pts.join(" ")}"/>`;
+            pts = [];
+          }
+          if (v != null) pts.push(`${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+          prev = id2;
+        });
+        if (pts.length) out += `<polyline fill="none" stroke="${color}" stroke-width="2" ${extra} points="${pts.join(" ")}"/>`;
+        return out;
+      };
+      const g1s = (v: number) => `${g1c(v)} s`;
+      let p = `<g font-size="9" fill="#8e86a0"><text x="6" y="${C - H + 3}">+${max} s</text><text x="6" y="${C + 3}">0</text><text x="6" y="${C + H + 3}">-${max} s</text></g>`;
+      p += `<g stroke="rgb(255 255 255 / .07)"><line x1="${X0}" y1="${C - H}" x2="350" y2="${C - H}"/><line x1="${X0}" y1="${C + H}" x2="350" y2="${C + H}"/></g>`;
+      p += `<line x1="${X0}" y1="${C}" x2="350" y2="${C}" stroke="#9600ff" stroke-width="2"/><text x="346" y="${C - 5}" font-size="9" fill="#cf94ff" text-anchor="end">tu</text>`;
+      p += line((r) => (r.ahead == null ? null : -r.ahead), (r) => r.aIdx, "#3ddc84");
+      p += line((r) => r.behind, (r) => r.bIdx, "#ff4d6a");
+      if (o("mate")) p += line((r) => r.mate, null, "#cf94ff", `stroke-dasharray="4 3" opacity=".8"`);
+      const last = list[list.length - 1];
+      const pos = (i: number) => (demoMode() ? null : lastCars?.find((c) => c.i === i)?.cpos ?? null);
+      if (last.ahead != null) p += `<text x="346" y="${(y(-last.ahead) - 6).toFixed(1)}" font-size="9" fill="#3ddc84" text-anchor="end">${demoMode() ? "P5" : pos(last.aIdx) ? `P${pos(last.aIdx)}` : ""} · ${g1s(last.ahead)}</text>`;
+      if (last.behind != null) p += `<text x="346" y="${(y(last.behind) + 13).toFixed(1)}" font-size="9" fill="#ff4d6a" text-anchor="end">${demoMode() ? "P7" : pos(last.bIdx) ? `P${pos(last.bIdx)}` : ""} · ${g1s(last.behind)}</text>`;
+      const step = Math.max(1, Math.ceil(list.length / 6));
+      list.forEach((r, i) => {
+        if (i % step === 0 || i === list.length - 1) p += `<text x="${x(i).toFixed(1)}" y="146" font-size="8.5" fill="#8e86a0" text-anchor="middle">${r.lap}</text>`;
+      });
+      svg.innerHTML = p;
+      if (o("trend")) {
+        const ra = gapRate(list, "ahead"), rb = gapRate(list, "behind");
+        const bits: string[] = [];
+        if (ra != null) bits.push(ra <= 0 ? `Chi è davanti: ti avvicini di <b class="pb">${g1s(ra)}</b> a giro` : `Chi è davanti: si allontana di <b class="bad">${g1s(ra)}</b> a giro`);
+        if (rb != null) bits.push(rb <= 0 ? `chi è dietro: ti prende <b class="bad">${g1s(rb)}</b> a giro` : `chi è dietro: perde <b class="pb">${g1s(rb)}</b> a giro`);
+        foot.innerHTML = bits.join(" · ");
+      }
+    },
+  };
+}
+
+// Direzione gara: bandiere e avvisi scritti in chiaro, l'ultimo in alto
+type RcMsg = { at: number; color: string; title: string; sub: string };
+const RC_FLAGS: [number, string, string, (s: Slow) => string][] = [
+  [0x20000, "#000", "Squalificato", () => "Bandiera nera: sei fuori dalla gara"],
+  [0x10000, "#000", "Bandiera nera · penalità", () => "Passa dai box a scontare la penalità"],
+  [0x80000, "#000", "Avvertimento", () => "Guida scorretta o limiti della pista: alla prossima penalità"],
+  [0x100000, "#ff8a00", "Auto da riparare", () => "Danni gravi: vai ai box a riparare"],
+  [0x4000 | 0x8000, "#ffc93c", "Safety car", () => "Pista neutralizzata: rallenta e resta in fila"],
+  [0x8 | 0x100, "#ffc93c", "Bandiera gialla", (s) => yellowWhere(s)],
+  [0x4, "#3ddc84", "Pista libera", () => "Bandiera verde"],
+  [0x2, "#fff", "Ultimo giro", () => "Bandiera bianca"],
+  [0x1, "chk", "Bandiera a scacchi", () => "Fine della gara"],
+];
+function yellowWhere(s: Slow): string {
+  const me = lastCars?.find((c) => c.i === s.me);
+  const off = (lastCars ?? []).filter((c) => c.surf === 0 && c.lap >= 0 && c.i !== s.me);
+  if (!off.length) return "Niente sorpassi";
+  // l'auto fuori pista più vicina davanti a te
+  const ahead = (c: Car) => (me ? (c.pct - me.pct + 1) % 1 : c.pct);
+  const c = off.sort((a, b) => ahead(a) - ahead(b))[0];
+  const sec = s.sectors?.length ? s.sectors.filter((p) => p <= c.pct).length : 0;
+  const lm = s.trackLenM && me ? ` · ${Math.round(ahead(c) * s.trackLenM)} m davanti a te` : "";
+  return `Auto fuori pista${sec ? ` nel settore ${sec}` : ""}${lm} · niente sorpassi`;
+}
+const INC_WHAT: Record<number, string> = { 1: "Fuori pista", 2: "Perdita di controllo", 4: "Contatto" };
+function buildDirezione(it: Item): View {
+  const o = (k: string) => opt(it, "direzione", k);
+  const secs = (Number(o("secs")) || 10) * 1000;
+  const max = Number(o("max")) || 3;
+  const el = document.createElement("div");
+  el.className = "panel direzione tab";
+  el.innerHTML = `${headHtml("Direzione gara")}<div class="msgs"></div>`;
+  const right = el.querySelector(".head .r") as HTMLElement;
+  const box = el.querySelector(".msgs") as HTMLElement;
+  const msgs: RcMsg[] = [];
+  let prevFlags = -1, prevInc = -1, sess = "";
+  const add = (m: Omit<RcMsg, "at">) => {
+    msgs.unshift({ ...m, at: Date.now() });
+    if (msgs.length > 6) msgs.pop();
+    if (o("sound") && live) beepTone(990, 0.2);
+  };
+  return {
+    el,
+    update(_f, s) {
+      const sl = s ?? lastSlow;
+      const now = Date.now();
+      if (demoMode()) {
+        if (!msgs.length || now - msgs[msgs.length - 1].at > secs - 500) {
+          msgs.length = 0;
+          msgs.push(
+            { at: now, color: "#ffc93c", title: "Bandiera gialla", sub: "Auto fuori pista nel settore 2 · 340 m davanti a te · niente sorpassi" },
+            { at: now - 2000, color: "#000", title: "Avvertimento", sub: "Guida scorretta o limiti della pista: alla prossima penalità" },
+            { at: now - 4000, color: "#3ddc84", title: "Pista libera", sub: "Bandiera verde" },
+          );
+        }
+      } else if (sl) {
+        if (sl.session !== sess) {
+          sess = sl.session;
+          prevFlags = sl.flags;
+          prevInc = sl.incidents;
+          msgs.length = 0;
+        }
+        const added = sl.flags & ~prevFlags;
+        if (prevFlags >= 0 && added) {
+          for (const [bits, color, title, sub] of RC_FLAGS) {
+            if (added & bits) {
+              add({ color, title, sub: sub(sl) });
+              if (bits === 0x20000) break; // la squalifica comprende la nera
+            }
+          }
+        }
+        prevFlags = sl.flags;
+        if (o("inc") && prevInc >= 0 && sl.incidents > prevInc) {
+          const d = sl.incidents - prevInc;
+          const lim = sl.incLimit;
+          add({ color: "#ff4d6a", title: `${INC_WHAT[d] ?? "Incidente"} · +${d}x`, sub: lim ? `Incidenti ${sl.incidents} su ${lim} · ancora ${Math.max(0, lim - sl.incidents)} prima della squalifica` : `Incidenti in tutto: ${sl.incidents}` });
+        }
+        prevInc = sl.incidents;
+      }
+      right.textContent = sl ? `giro ${sl.lap}` : "";
+      const vis = msgs.filter((m) => now - m.at < secs).slice(0, max);
+      el.hidden = !vis.length;
+      const html = vis.map((m, i) => `<div class="msg${i ? " old" : ""}" style="opacity:${i ? 0.5 : Math.min(1, (secs - (now - m.at)) / 1500 + 0.3).toFixed(2)}"><span class="fl ${m.color === "chk" ? "chk" : ""}" style="${m.color === "chk" ? "" : `background:${m.color}`}"></span><div><b>${esc(m.title)}</b><small>${esc(m.sub)}</small></div></div>`).join("");
+      if (html !== box.dataset.html) {
+        box.dataset.html = html;
+        box.innerHTML = html;
+      }
+    },
+  };
+}
+
+// Delta lungo il giro: il delta disegnato su tutto il giro, con le curve dove perdi di più
+function buildDeltaGiro(it: Item): View {
+  const o = (k: string) => opt(it, "deltagiro", k);
+  const worst = Number(o("worst")) || 2;
+  const el = document.createElement("div");
+  el.className = "panel deltagiro tab";
+  el.innerHTML = `${headHtml("Delta lungo il giro")}<svg viewBox="0 0 400 130"></svg>`;
+  const right = el.querySelector(".head .r") as HTMLElement;
+  const svg = el.querySelector("svg") as SVGSVGElement;
+  let cur: [number, number][] = [];
+  let prev: [number, number][] = [];
+  let lastPct = -1, lastDraw = 0;
+  const REF_NAME: Record<string, string> = { best: "sul tuo migliore", session: "sul migliore della sessione", last: "sul giro scorso", mate: "sul compagno", alltime: "sul tuo record" };
+  return {
+    el,
+    update(f, s) {
+      const sl = s ?? lastSlow;
+      const r0 = String(opt(item(cfg, "delta"), "delta", "reference") || "best");
+      const r = (r0 === "mate" && f.deltaMate == null) || (r0 === "alltime" && f.deltaAlltime == null) ? "best" : r0;
+      right.textContent = REF_NAME[r] ?? "";
+      const { d } = computeDelta(r, f, sl);
+      if (lastPct >= 0 && f.lapPct < lastPct - 0.5) {
+        if (cur.length > 20) prev = cur;
+        cur = [];
+      }
+      if (demoMode() && !prev.length) prev = Array.from({ length: 120 }, (_, i) => [i / 119, Math.sin(i / 14) * 0.08 + i * 0.0021 - 0.03] as [number, number]);
+      if (d != null && f.onTrack && (!cur.length || f.lapPct - cur[cur.length - 1][0] > 0.002)) cur.push([f.lapPct, d]);
+      lastPct = f.lapPct;
+      const now = performance.now();
+      if (now - lastDraw < 100) return;
+      lastDraw = now;
+      const all = [...cur, ...(o("prev") ? prev : [])].map((p) => Math.abs(p[1]));
+      const rng = Math.max(0.2, Math.ceil(Math.max(0, ...all) * 10) / 10);
+      const X0 = 36, X1 = 392, C = 65, H = 48;
+      const x = (p: number) => X0 + p * (X1 - X0);
+      const y = (v: number) => C - Math.max(-1, Math.min(1, v / rng)) * H; // più lento = più in alto
+      const path = (pts: [number, number][]) => pts.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join("");
+      const lbl = (v: number) => v.toFixed(1).replace(".", ",");
+      let p = `<g font-size="9" fill="#8e86a0"><text x="4" y="${C - H + 3}">+${lbl(rng)}</text><text x="4" y="${C + 3}">0</text><text x="4" y="${C + H + 3}">-${lbl(rng)}</text></g>`;
+      const c = coachOf(f);
+      if (c?.zones) {
+        const loss = c.loss.map((l, i) => [l ?? 0, i] as [number, number]).filter(([l, i]) => l > 0.02 && c.zones![i]).sort((a, b) => b[0] - a[0]).slice(0, worst);
+        const bad = new Set(loss.map(([, i]) => i));
+        let lastX = -99;
+        c.zones.forEach(([zs, ze], i) => {
+          const mid = x((zs + ze) / 2);
+          const room = mid - lastX > (bad.has(i) ? 0 : 24);
+          if (bad.has(i) || room) lastX = mid;
+          if (bad.has(i)) {
+            p += `<rect x="${x(zs).toFixed(1)}" y="${C - H}" width="${Math.max(4, x(ze) - x(zs)).toFixed(1)}" height="${2 * H}" fill="rgb(255 77 106 / .14)"/>`;
+            p += `<text x="${mid.toFixed(1)}" y="126" font-size="9" fill="#ff4d6a" text-anchor="middle">C${i + 1} +${(c.loss[i] ?? 0).toFixed(2).replace(".", ",")}</text>`;
+          } else if (room) p += `<text x="${mid.toFixed(1)}" y="126" font-size="8.5" fill="#8e86a0" text-anchor="middle">C${i + 1}</text>`;
+        });
+      }
+      p += `<line x1="${X0}" y1="${C}" x2="${X1}" y2="${C}" stroke="rgb(255 255 255 / .2)"/>`;
+      if (o("prev") && prev.length) p += `<path d="${path(prev)}" fill="none" stroke="#8e86a0" stroke-width="1.5" opacity=".5"/>`;
+      if (cur.length > 1) p += `<path d="${path(cur)}" fill="none" stroke="#fff" stroke-width="2"/>`;
+      const last = cur[cur.length - 1];
+      if (last) p += `<circle cx="${x(last[0]).toFixed(1)}" cy="${y(last[1]).toFixed(1)}" r="3.5" fill="${last[1] > 0 ? "#ff4d6a" : "#3ddc84"}"/>`;
+      p += `<line x1="${x(f.lapPct).toFixed(1)}" y1="${C - H}" x2="${x(f.lapPct).toFixed(1)}" y2="${C + H}" stroke="#9600ff" stroke-dasharray="3 3"/>`;
+      svg.innerHTML = p;
+    },
+  };
+}
+
+// Velocità in curva: minima di ogni curva del Coach contro il riferimento del Coach
+type VcRow = { i: number; min: number; exit: number | null };
+function buildVelCurve(it: Item): View {
+  const o = (k: string) => opt(it, "velcurve", k);
+  const rows = Number(o("rows")) || 3;
+  const el = document.createElement("div");
+  el.className = "panel velcurve tab";
+  el.innerHTML = `${headHtml("Velocità in curva")}<table><thead><tr><th>CURVA</th><th>MINIMA</th><th>RIF.</th><th>DIFF.</th></tr></thead><tbody></tbody></table><div class="foot muted"></div>`;
+  (el.querySelector(".head .r") as HTMLElement).textContent = "km/h";
+  const body = el.querySelector("tbody") as HTMLElement;
+  const foot = el.querySelector(".foot") as HTMLElement;
+  if (!o("exit")) foot.hidden = true;
+  const done: VcRow[] = [];
+  let inZone = -1, zMin = Infinity, exitMax = 0, exitOf = -1, lastPct = -1;
+  return {
+    el,
+    update(f) {
+      const c = coachOf(f);
+      el.hidden = !c?.zones?.length;
+      if (!c?.zones?.length) return;
+      if (IN_APP && c.rev !== refAsked) {
+        refAsked = c.rev;
+        invoke<typeof refTr>("overlay_coach_ref").then((r) => (refTr = r));
+      }
+      const zones = c.zones;
+      const demo = demoMode();
+      // riferimento: minima della curva e massima prima della frenata dopo (dal giro del Coach)
+      const ref = refTr?.spd?.length ? refTr : null;
+      const refMin = (i: number): number | null => {
+        if (demo && !ref) return [150, 118, 144, 93, 175, 131, 87, 160, 101, 142, 99, 120][i % 12];
+        if (!ref) return null;
+        const a = Math.floor(zones[i][0] * (ref.n - 1)), b = Math.ceil(zones[i][1] * (ref.n - 1));
+        return Math.min(...ref.spd!.slice(a, b + 1));
+      };
+      const refExit = (i: number): number | null => {
+        if (demo && !ref) return 213;
+        if (!ref) return null;
+        const nx = zones[(i + 1) % zones.length];
+        const a = Math.floor(zones[i][1] * (ref.n - 1));
+        let b = Math.ceil(nx[0] * (ref.n - 1));
+        if (b <= a) b = ref.n - 1;
+        return Math.max(...ref.spd!.slice(a, b + 1));
+      };
+      if (demo && !done.length) done.push({ i: 2, min: 142, exit: 205 }, { i: 3, min: 88, exit: 214 });
+      // in quale curva sei (zona del Coach)
+      const z = zones.findIndex(([s, e]) => f.lapPct >= s && f.lapPct <= e);
+      if (lastPct >= 0 && f.lapPct < lastPct - 0.5 && inZone >= 0) {
+        done.push({ i: inZone, min: zMin, exit: null });
+        inZone = -1;
+      }
+      lastPct = f.lapPct;
+      if (z !== inZone) {
+        if (inZone >= 0 && f.onTrack) {
+          done.push({ i: inZone, min: zMin, exit: null });
+          exitOf = done.length - 1;
+          exitMax = 0;
+        }
+        if (z >= 0) exitOf = -1;
+        inZone = z;
+        zMin = Infinity;
+      }
+      if (z >= 0) zMin = Math.min(zMin, f.speedKmh);
+      else if (exitOf >= 0) {
+        exitMax = Math.max(exitMax, f.speedKmh);
+        done[exitOf].exit = exitMax;
+      }
+      while (done.length > 12) {
+        done.shift();
+        exitOf--;
+      }
+      const shown: (VcRow & { now?: boolean })[] = done.slice(-(inZone >= 0 ? rows - 1 : rows));
+      if (inZone >= 0) shown.push({ i: inZone, min: zMin, exit: null, now: true });
+      const html = shown.map((r) => {
+        const rm = refMin(r.i);
+        const mine = Number.isFinite(r.min) ? Math.round(r.min) : null;
+        const diff = mine != null && rm != null ? mine - Math.round(rm) : null;
+        const cls = diff == null ? "" : diff <= -3 ? "bad" : diff < 0 ? "slow" : diff > 0 ? "pb" : "";
+        return `<tr${r.now ? ` class="now"` : ""}><td>C${r.i + 1}</td><td>${mine ?? dash}</td><td class="muted">${rm != null ? Math.round(rm) : dash}</td><td class="${cls}">${diff == null ? "" : diff > 0 ? `+${diff}` : diff < 0 ? `−${-diff}` : "0"}</td></tr>`;
+      }).join("");
+      if (html !== body.dataset.html) {
+        body.dataset.html = html;
+        body.innerHTML = html;
+      }
+      if (o("exit")) {
+        const lastEx = [...done].reverse().find((r) => r.exit);
+        const re = lastEx ? refExit(lastEx.i) : null;
+        foot.innerHTML = lastEx ? `In uscita da C${lastEx.i + 1}: <b>${Math.round(lastEx.exit!)} km/h</b> prima della frenata dopo${re != null ? ` (riferimento ${Math.round(re)})` : ""}` : "";
+      }
+    },
+  };
+}
+
 function carView(b: (it: Item) => CarView): (it: Item) => View {
   return (it) => {
     const v = b(it);
@@ -1643,6 +2111,7 @@ const BUILDERS: Record<string, (it: Item) => View> = {
   radar: buildRadar, box: buildBox, stratega: buildStratega, bandiere: buildBandiere,
   frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar, tempi: buildTempi, benzinamini: buildBenzinaMini, countdown: buildCountdown, cartello: buildCartello,
   forzag: buildForzaG, grafico: buildGrafico, arriva: buildArriva, linea: carView(buildLinea),
+  aibox: buildAiBox, distacchi: buildDistacchi, direzione: buildDirezione, deltagiro: buildDeltaGiro, velcurve: buildVelCurve,
   mappa: (it) => {
     const v = buildMappa(it);
     return {
@@ -1826,7 +2295,7 @@ function onFrame(fr: Frame) {
       if (mapRev === -1) setMap(demoMap());
       else if (IN_APP) invoke<TrackMap | null>("overlay_map").then(setMap);
     }
-    if (fr.slow.driversRev !== driversRev && (id === "relative" || id === "classifica" || id === "mappa" || id === "stratega" || id === "linea" || id === "arriva")) {
+    if (fr.slow.driversRev !== driversRev && (id === "relative" || id === "classifica" || id === "mappa" || id === "stratega" || id === "linea" || id === "arriva" || id === "distacchi" || id === "direzione")) {
       driversRev = fr.slow.driversRev;
       if (driversRev === -1) setDrivers(demoDrivers());
       else if (IN_APP) invoke<Drivers>("overlay_drivers").then(setDrivers);
