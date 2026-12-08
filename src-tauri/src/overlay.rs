@@ -130,6 +130,8 @@ pub struct Settings {
     pub presets: Vec<Preset>,
     /// preset in uso (nome)
     pub active_preset: String,
+    /// B1 (8/12/2026, idea 16): soprannomi dei piloti negli overlay (nome iRacing → soprannome)
+    pub nicks: BTreeMap<String, String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -150,7 +152,7 @@ pub struct Preset {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { enabled: false, show: "pista".into(), items: BTreeMap::new(), layouts: BTreeMap::new(), stream: false, light: false, per_car: true, cars: BTreeMap::new(), per_session: false, director: false, night: "auto".into(), theme: "rare".into(), presets: Vec::new(), active_preset: String::new() }
+        Settings { enabled: false, show: "pista".into(), items: BTreeMap::new(), layouts: BTreeMap::new(), stream: false, light: false, per_car: true, cars: BTreeMap::new(), per_session: false, director: false, night: "auto".into(), theme: "rare".into(), presets: Vec::new(), active_preset: String::new(), nicks: BTreeMap::new() }
     }
 }
 
@@ -557,7 +559,7 @@ fn is_overlay_target(t: &EventTarget) -> bool {
 
 fn config_payload(s: &Settings, edit: bool) -> serde_json::Value {
     let sel = STATE.try_lock().map(|st| st.sel.clone()).unwrap_or_default();
-    serde_json::json!({ "edit": edit, "sel": sel, "light": s.light, "night": s.night, "theme": s.theme, "items": items().into_iter().map(|id| (id, s.item(id))).collect::<BTreeMap<_, _>>() })
+    serde_json::json!({ "edit": edit, "sel": sel, "light": s.light, "night": s.night, "theme": s.theme, "nicks": s.nicks, "items": items().into_iter().map(|id| (id, s.item(id))).collect::<BTreeMap<_, _>>() })
 }
 
 /// Salva le posizioni degli overlay aperti per la combinazione di monitor attuale
@@ -1147,6 +1149,9 @@ struct Fast {
     cam: i32,
     /// P8.6: direzione dell'auto (per capire il verso del disegno di iRacing)
     yaw: f32,
+    /// B1 (8/12/2026): ABS in azione (traccia del freno) e auto in garage (overlay «solo in garage»)
+    abs: bool,
+    in_garage: bool,
 }
 
 /// Dati lenti (4 volte al secondo): giri, tempi, benzina, sessione
@@ -1164,6 +1169,8 @@ struct Slow {
     fuel_max: Option<f32>,
     fuel_avg: Option<f32>,
     fuel_last: Option<f32>,
+    /// B1 (8/12/2026): consumo degli ultimi giri senza safety car (fino a 20, dal più vecchio), per la media a scelta
+    fuel_hist: Vec<f32>,
     incidents: i32,
     /// ripartizione di frenata (dcBrakeBias), solo per le auto che la regolano dall'abitacolo
     brake_bias: Option<f32>,
@@ -1498,6 +1505,8 @@ fn start_reader(app: AppHandle) {
         let mut slow = Slow::default();
         let mut session_num = -1;
         let (mut last_lap_n, mut fuel_at_lap, mut per_lap): (i32, Option<f32>, Vec<f32>) = (-1, None, vec![]);
+        // B1: giro con la safety car (escluso dalla media) e consumo dell'ultimo giro
+        let (mut lap_caution, mut fuel_last_used): (bool, Option<f32>) = (false, None);
         let mut tick: u32 = 0;
         // P8.6: mappa della pista (si disegna dal primo giro pulito e si salva sul PC)
         let map_dir = app.path().app_local_data_dir().unwrap_or_else(|_| std::env::temp_dir()).join("mappe");
@@ -1563,6 +1572,8 @@ fn start_reader(app: AppHandle) {
                         fast.delta_clean = Some(d);
                         fast.clean_lap = Some(lap);
                     }
+                    fast.abs = ok(s, "BrakeABSactive");
+                    fast.in_garage = ok(s, "IsInGarage");
                     fast.car_lr = s.get("CarLeftRight").map(|v| v.as_i32()).unwrap_or(0);
                     fast.cam = s.get("CamCarIdx").map(|v| v.as_i32()).unwrap_or(-1);
                     // P8.6: con la Mappa aperta e la pista non ancora disegnata, si registra il giro.
@@ -1665,6 +1676,7 @@ fn start_reader(app: AppHandle) {
                             session_num = num;
                             per_lap.clear();
                             fuel_at_lap = None;
+                            fuel_last_used = None;
                         }
                     }
                     if tick % 15 == 0 {
@@ -1706,22 +1718,32 @@ fn start_reader(app: AppHandle) {
                         slow.session_state = s.get("SessionState").map(|v| v.as_i32()).unwrap_or(0);
                         slow.laps_total = s.get("SessionLapsTotal").map(|v| v.as_i32()).filter(|v| *v > 0 && *v < 32000);
                         slow.me = s.get("PlayerCarIdx").map(|v| v.as_i32()).unwrap_or(-1);
-                        // consumo: ultimo giro e media degli ultimi 5
+                        // consumo: ultimo giro e media degli ultimi 5; i giri con la safety car (caution) non contano
+                        // nella media (B1, idea 14 del 4/12/2026)
+                        if slow.flags & (0x4000 | 0x8000) != 0 {
+                            lap_caution = true;
+                        }
                         if slow.lap != last_lap_n {
                             if let Some(prev) = fuel_at_lap {
                                 let used = prev - slow.fuel;
                                 if used > 0.05 && slow.lap == last_lap_n + 1 {
-                                    per_lap.push(used);
-                                    if per_lap.len() > 5 {
-                                        per_lap.remove(0);
+                                    fuel_last_used = Some(used);
+                                    if !lap_caution {
+                                        per_lap.push(used);
+                                        if per_lap.len() > 20 {
+                                            per_lap.remove(0);
+                                        }
                                     }
                                 }
                             }
                             fuel_at_lap = Some(slow.fuel);
                             last_lap_n = slow.lap;
+                            lap_caution = slow.flags & (0x4000 | 0x8000) != 0;
                         }
-                        slow.fuel_last = per_lap.last().copied();
-                        slow.fuel_avg = (!per_lap.is_empty()).then(|| per_lap.iter().sum::<f32>() / per_lap.len() as f32);
+                        slow.fuel_last = fuel_last_used;
+                        let last5 = &per_lap[per_lap.len().saturating_sub(5)..];
+                        slow.fuel_avg = (!last5.is_empty()).then(|| last5.iter().sum::<f32>() / last5.len() as f32);
+                        slow.fuel_hist = per_lap.clone();
                     }
                 } else {
                     sdk = None;
@@ -2022,7 +2044,7 @@ pub fn apply_shared_items(app: &AppHandle, v: &serde_json::Value) {
 }
 
 #[tauri::command]
-pub async fn overlay_save(app: AppHandle, enabled: bool, show: String, items: BTreeMap<String, Item>, stream: Option<bool>, light: Option<bool>, per_car: Option<bool>, director: Option<bool>, night: Option<String>, per_session: Option<bool>, theme: Option<String>) {
+pub async fn overlay_save(app: AppHandle, enabled: bool, show: String, items: BTreeMap<String, Item>, stream: Option<bool>, light: Option<bool>, per_car: Option<bool>, director: Option<bool>, night: Option<String>, per_session: Option<bool>, theme: Option<String>, nicks: Option<BTreeMap<String, String>>) {
     let s = {
         let mut st = STATE.lock().unwrap();
         st.settings.enabled = enabled;
@@ -2048,6 +2070,9 @@ pub async fn overlay_save(app: AppHandle, enabled: bool, show: String, items: BT
         }
         if let Some(v) = theme {
             st.settings.theme = v;
+        }
+        if let Some(v) = nicks {
+            st.settings.nicks = v;
         }
         // F10 e layout per sessione: gli overlay accesi si ricordano per l'auto e/o il tipo di sessione in uso
         let car = CUR_CAR.lock().unwrap().clone();

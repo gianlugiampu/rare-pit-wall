@@ -4,7 +4,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
-import { DEFS, item, opt, type Item } from "./overlay-defs";
+import { DEFS, item, opt, VIS_OPTIONS, type Item } from "./overlay-defs";
 
 const IN_APP = "__TAURI_INTERNALS__" in window;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -70,6 +70,16 @@ async function render() {
     hc.checked = !!it.opts.hideCorner;
     hc.addEventListener("change", () => {
       it.opts.hideCorner = hc.checked;
+      save();
+    });
+  }
+  {
+    const l = row(`<span>Quando si vede</span><select></select>`, "f");
+    const s = l.querySelector("select")!;
+    for (const [v, t] of VIS_OPTIONS) s.add(new Option(t, v));
+    s.value = String(it.opts.vis ?? "sempre");
+    s.addEventListener("change", () => {
+      it.opts.vis = s.value;
       save();
     });
   }

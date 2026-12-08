@@ -24,6 +24,10 @@ export const DEFS: Record<string, Def> = {
       { key: "otherClass", label: "Multiclasse: etichetta per le auto di altre classi", def: true },
       { key: "trend", label: "Freccia: verde se guadagni su quell'auto, rossa se perdi", def: true },
       { key: "compact", label: "Compatto: solo posizione, numero e distacco", def: false },
+      // B1 (8/12/2026, idee da RaceLab)
+      { key: "pitFade", label: "Auto ai box sbiadite", def: true },
+      { key: "out", label: "«OUT» sul giro di uscita dai box", def: true },
+      { key: "meters", label: "Distanza in metri (oltre ai secondi)", def: false },
     ],
     choices: [
       { key: "rows", label: "Auto davanti e dietro", options: [["1", "1 + 1"], ["2", "2 + 2"], ["3", "3 + 3"], ["4", "4 + 4"], ["5", "5 + 5"]], def: "3" },
@@ -43,11 +47,17 @@ export const DEFS: Record<string, Def> = {
       { key: "lic", label: "Patente con SR e iRating", def: false },
       { key: "pits", label: "Soste ai box", def: false },
       { key: "irDelta", label: "iRating guadagnato/perso (stima, in gara)", def: false },
+      // B1 (8/12/2026, idee da RaceLab)
+      { key: "clsHead", label: "Intestazione della classe con SOF e numero di auto", def: false },
+      { key: "lastFlash", label: "Ultimo giro colorato per 5 secondi (viola il più veloce, verde il suo migliore)", def: true },
     ],
     choices: [
       { key: "rows", label: "Righe", options: [["top", "Primi 3 + intorno a te"], ["all", "Tutta la classe"]], def: "top" },
       { key: "classes", label: "Classi", options: [["mine", "Solo la tua classe"], ["all", "Tutte le classi (le altre: primi 3)"]], def: "mine" },
       { key: "around", label: "Auto intorno a te", options: [["2", "2 + 2"], ["3", "3 + 3"], ["4", "4 + 4"], ["5", "5 + 5"]], def: "3" },
+      { key: "minRows", label: "Righe sempre visibili (almeno)", options: [["0", "Nessun minimo"], ["10", "10"], ["15", "15"], ["20", "20"]], def: "0" },
+      { key: "order", label: "Ordine delle colonne", options: [["gaps", "Distacchi, poi tempi"], ["times", "Tempi, poi distacchi"]], def: "gaps" },
+      { key: "fmt", label: "Tempi", options: [["auto", "1:23.45 (3 decimali sotto il minuto)"], ["3", "1:23.456"], ["1", "1:23.4"], ["sec", "83.456 (solo secondi)"]], def: "auto" },
     ],
   },
   stratega: {
@@ -89,7 +99,12 @@ export const DEFS: Record<string, Def> = {
     name: "Gas e freno",
     desc: "Coach: le tue tracce di gas e freno degli ultimi 4 secondi sopra quelle tratteggiate del riferimento.",
     defOn: false,
-    fields: [{ key: "legend", label: "Legenda", def: true }],
+    fields: [
+      { key: "legend", label: "Legenda", def: true },
+      // B1 (8/12/2026)
+      { key: "abs", label: "ABS: tratto giallo sulla traccia del freno quando lavora", def: true },
+      { key: "full", label: "Quanta parte del giro fai a gas pieno", def: false },
+    ],
   },
   delta: {
     name: "Delta",
@@ -105,6 +120,7 @@ export const DEFS: Record<string, Def> = {
       { key: "sector", label: "Delta del settore", def: false },
       { key: "sectors", label: "Settori colorati (verde tuo migliore, giallo più lento)", def: false },
       { key: "curves", label: "Curve del Coach, solo colori (verde guadagni, rosso perdi, viola la migliore)", def: false },
+      { key: "hold", label: "Al traguardo il giro appena fatto resta 5 secondi", def: true },
     ],
     choices: [
       {
@@ -132,7 +148,8 @@ export const DEFS: Record<string, Def> = {
     name: "Radar",
     desc: "Barre ai lati della tua auto (il segmento mostra dove si trova l'auto affiancata: in alto davanti, in basso dietro) e/o luci ai bordi dello schermo. Arancio = vi sovrapponete in parte, rosso = affiancati.",
     noLook: true,
-    fields: [],
+    // B1 (8/12/2026)
+    fields: [{ key: "meters", label: "Barre: metri dell'auto più vicina (▲ davanti, ▼ dietro)", def: true }],
     choices: [{ key: "style", label: "Tipo", options: [["barre", "Barre (si spostano con Ctrl+Maiusc+M)"], ["luci", "Luci ai bordi dello schermo"], ["entrambe", "Tutte e due"]], def: "barre" }],
     ranges: [
       { key: "barHeight", label: "Barre: altezza", min: 120, max: 480, step: 10, def: 240, unit: " px" },
@@ -197,8 +214,12 @@ export const DEFS: Record<string, Def> = {
     name: "Tempo che resta",
     desc: "Il tempo che manca alla fine della sessione, grande. Giallo sotto i 5 minuti, rosso quando non c'è più tempo per un giro intero.",
     defOn: false,
-    fields: [],
-    choices: [{ key: "when", label: "Quando si vede", options: [["quali", "Solo in qualifica"], ["prova", "In prova e qualifica"], ["sempre", "In tutte le sessioni"]], def: "quali" }],
+    // B1 (8/12/2026): barra di avanzamento; giri o tempo
+    fields: [{ key: "bar", label: "Barra di avanzamento della sessione", def: true }],
+    choices: [
+      { key: "when", label: "Quando si vede", options: [["quali", "Solo in qualifica"], ["prova", "In prova e qualifica"], ["sempre", "In tutte le sessioni"]], def: "quali" },
+      { key: "show", label: "Mostra", options: [["auto", "Giri nelle gare a giri, altrimenti il tempo"], ["time", "Sempre il tempo"], ["laps", "Sempre i giri"]], def: "auto" },
+    ],
   },
   benzinamini: {
     name: "Benzina mini",
@@ -217,6 +238,7 @@ export const DEFS: Record<string, Def> = {
       { key: "session", label: "Migliore della sessione (tutti)", def: true },
       { key: "alltime", label: "Tuo migliore di sempre (dal sito)", def: true },
       { key: "sectors", label: "Settori: ultimo e migliore", def: true },
+      { key: "hold", label: "Al traguardo il giro appena fatto resta 5 secondi (al posto dello stimato)", def: true },
     ],
   },
   lanciato: {
@@ -296,7 +318,7 @@ export const DEFS: Record<string, Def> = {
       { key: "head", label: "Intestazione (gara e giro)", def: true },
       { key: "fuel", label: "Litri nel serbatoio", def: true },
       { key: "laps", label: "Giri rimasti con questa benzina", def: true },
-      { key: "avg", label: "Consumo medio (ultimi 5 giri)", def: true },
+      { key: "avg", label: "Consumo medio (i giri con la safety car non contano)", def: true },
       { key: "lastLap", label: "Consumo dell'ultimo giro", def: true },
       { key: "add", label: "Da mettere al box", def: true },
       { key: "target", label: "Consumo per arrivare in fondo", def: false },
@@ -306,6 +328,8 @@ export const DEFS: Record<string, Def> = {
       { key: "left", label: "Litri che restano all'arrivo", def: true },
       { key: "bar", label: "Barra del serbatoio", def: true },
     ],
+    // B1 (8/12/2026): quale media usare per i calcoli
+    choices: [{ key: "avgMode", label: "Media per i calcoli", options: [["5", "Ultimi 5 giri"], ["10", "Ultimi 10 giri"], ["all", "Tutti i giri (fino a 20)"], ["max", "Il giro che ha consumato di più"]], def: "5" }],
   },
   pedali: {
     name: "Pedali",
@@ -317,6 +341,9 @@ export const DEFS: Record<string, Def> = {
       { key: "steer", label: "Sterzo", def: false },
       { key: "clutch", label: "Frizione", def: false },
       { key: "pct", label: "Percentuali di gas, freno e frizione", def: false },
+      // B1 (8/12/2026)
+      { key: "abs", label: "ABS: tratto giallo sulla traccia del freno quando lavora", def: true },
+      { key: "full", label: "Quanta parte del giro fai a gas pieno", def: false },
     ],
   },
 };
@@ -326,6 +353,9 @@ export const ITEM_DEFAULT: Item = { on: true, opacity: 86, scale: 100, opts: {} 
 export function item(cfg: Config | undefined, id: string): Item {
   return { ...ITEM_DEFAULT, on: DEFS[id]?.defOn ?? true, ...(cfg?.items?.[id] ?? {}) };
 }
+
+/** B1 (8/12/2026): per ogni overlay, quando si vede (in macchina, in garage o sempre) */
+export const VIS_OPTIONS: [string, string][] = [["sempre", "Sempre"], ["pista", "Solo quando sei in macchina"], ["garage", "Solo in garage"]];
 
 /** Valore di una casella o di una scelta, con il valore di base se non è mai stata toccata */
 export function opt(it: Item, id: string, key: string): boolean | string | number {

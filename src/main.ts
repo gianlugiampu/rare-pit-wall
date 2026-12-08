@@ -91,6 +91,15 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.61.0": [
+    "Ogni overlay ha «Quando si vede»: sempre, solo quando sei in macchina o solo in garage.",
+    "Relative: auto ai box sbiadite, «OUT» sul giro di uscita e, se vuoi, la distanza in metri.",
+    "Classifica: righe minime sempre visibili, intestazione della classe con SOF, ultimo giro viola/verde per 5 secondi, ordine delle colonne e formato dei tempi a scelta.",
+    "Benzina: scegli la media (ultimi 5, ultimi 10, tutti i giri o il peggiore); i giri con la safety car non contano.",
+    "Delta e Tempi: al traguardo il giro appena fatto resta 5 secondi. Radar: i metri dell'auto più vicina.",
+    "Pedali e Gas e freno: tratto giallo quando lavora l'ABS e quanta parte del giro fai a gas pieno. Tempo che resta: barra e giri o tempo.",
+    "Soprannomi: nelle impostazioni degli overlay puoi dare un soprannome a qualsiasi pilota.",
+  ],
   "0.60.0": [
     "Classifica e Relative: prima del via in gara mostrano la posizione in griglia vera. Prima comparivano posizioni sbagliate (l'ordine interno delle auto di iRacing).",
   ],

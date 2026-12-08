@@ -6,7 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 import { DEFS, item, opt, type Config, type Item } from "./overlay-defs";
-import { buildClassifica, buildMappa, buildRelative, demoCars, demoDrivers, demoMap, driverOf, onMapDirection, setDrivers, setMap, type Car, type CarView, type Drivers, type TrackMap } from "./overlay-cars";
+import { buildClassifica, buildMappa, buildRelative, demoCars, demoDrivers, demoMap, driverOf, onMapDirection, setDrivers, setMap, setNicks, type Car, type CarView, type Drivers, type TrackMap } from "./overlay-cars";
 
 type Fast = {
   connected: boolean; onTrack: boolean; throttle: number; brake: number; clutch: number; steer: number; steerMax: number;
@@ -16,11 +16,15 @@ type Fast = {
   deltaClean?: number | null; cleanLap?: number | null;
   coach?: CoachView | null;
   night?: boolean;
+  /** B1: ABS in azione, auto in garage */
+  abs?: boolean; inGarage?: boolean;
 };
 type Slow = {
   session: string; lap: number; lapsRemain: number | null; timeRemain: number | null;
   lastLap: number | null; bestLap: number | null; sessionBest: number | null;
   fuel: number; fuelMax: number | null; fuelAvg: number | null; fuelLast: number | null;
+  /** B1: consumo dei giri senza safety car (fino a 20) */
+  fuelHist?: number[];
   incidents: number; incLimit: number | null; brakeBias?: number | null; trackTemp: number | null; airTemp: number | null; flags: number;
   wetness?: number; declaredWet?: boolean; precip?: number | null; skies?: number; windVel?: number | null; windDir?: number | null; humidity?: number | null; sectors: number[]; trackLenM?: number | null;
   trackUsage?: string;
@@ -107,6 +111,27 @@ function computeDelta(r: string, f: Fast, sl: Slow | null): { d: number | null; 
 }
 
 // ——— Delta ———
+/** B1 (8/12/2026): al traguardo il giro appena fatto resta 5 secondi (Delta e Tempi) */
+class LapHold {
+  private prev = -1;
+  private until = 0;
+  private lastAt: number | null = null;
+  private frozen: number | null = null;
+  /** `live`: valore del giro in corso (delta o stimato), congelato all'attraversamento del traguardo */
+  step(f: Fast, s: Slow | null, live: number | null): { on: boolean; value: number | null; lap: number | null } {
+    const now = Date.now();
+    if (this.prev >= 0 && f.lapPct < this.prev - 0.5 && f.onTrack) {
+      this.until = now + 5000;
+      this.lastAt = s?.lastLap ?? null;
+    } else if (now >= this.until) this.frozen = live;
+    this.prev = f.lapPct;
+    const on = now < this.until;
+    // il tempo ufficiale del giro arriva da iRacing con un attimo di ritardo
+    const lap = on && s?.lastLap != null && s.lastLap !== this.lastAt ? s.lastLap : null;
+    return { on, value: this.frozen, lap };
+  }
+}
+
 function buildDelta(it: Item): View {
   const o = (k: string) => opt(it, "delta", k);
   const el = document.createElement("div");
@@ -149,6 +174,7 @@ function buildDelta(it: Item): View {
   const cvRow = document.createElement("div");
   cvRow.className = "cvs";
   if (o("curves")) el.append(cvRow);
+  const hold = new LapHold();
   let sector = -1, sectorStart = 0;
   let sIdx = -1, sT0 = 0, prevPct = 0, prevCur = 0, nSec = 0;
   let bestSec: (number | null)[] = [];
@@ -174,8 +200,10 @@ function buildDelta(it: Item): View {
       ref.firstChild!.textContent = r === "mate" && f.mateName ? `${f.mateName} ` : r !== r0 ? "Migliore " : `${refName} `;
       const tt = `DELTA · ${TITLE[r] ?? TITLE.best}${note}${r === "mate" && f.mateName ? ` (${f.mateName})` : ""}${r !== r0 ? ` · ${r0 === "mate" ? "nessun tempo del compagno" : "nessun tuo tempo sul sito"}` : ""}`;
       if (title.textContent !== tt) title.textContent = tt;
-      big.textContent = d == null ? dash : fmtDelta(d);
-      big.className = `big d ${tone(d)}`;
+      const hd = hold.step(f, s ?? lastSlow, d);
+      const dd = o("hold") && hd.on ? hd.value : d;
+      big.textContent = dd == null ? dash : fmtDelta(dd);
+      big.className = `big d ${tone(dd)}${o("hold") && hd.on ? " held" : ""}`;
       const fill = bar.firstElementChild as HTMLElement;
       const w = d == null ? 0 : Math.min(Math.abs(d) / 2, 1) * 50;
       fill.style.width = `${w}%`;
@@ -184,7 +212,9 @@ function buildDelta(it: Item): View {
       if (s) {
         const refTime = refT;
         (ref.lastElementChild as HTMLElement).textContent = lapTime(refTime);
-        (est.lastElementChild as HTMLElement).textContent = refTime && d != null ? lapTime(refTime + d) : dash;
+        const held = o("hold") && hd.on;
+        est.firstChild!.textContent = held ? "Giro " : "Stimato ";
+        (est.lastElementChild as HTMLElement).textContent = held ? lapTime(hd.lap ?? (refTime && hd.value != null ? refTime + hd.value : null)) : refTime && d != null ? lapTime(refTime + d) : dash;
         (last.lastElementChild as HTMLElement).textContent = lapTime(s.lastLap);
       }
       (cur.lastElementChild as HTMLElement).textContent = lapTime(f.lapCur, 1);
@@ -294,6 +324,15 @@ function buildSessione(it: Item): View {
 }
 
 // ——— Benzina ———
+/** B1 (8/12/2026): consumo a giro scelto dal pilota, senza i giri con la safety car (ultimi 5, ultimi 10, tutti, il peggiore) */
+function fuelPer(s: Slow, mode: string): number | null {
+  const h = s.fuelHist;
+  if (!h?.length || mode === "5") return s.fuelAvg;
+  if (mode === "max") return Math.max(...h);
+  const l = mode === "10" ? h.slice(-10) : h;
+  return l.reduce((a, b) => a + b, 0) / l.length;
+}
+
 function buildBenzina(it: Item): View {
   const o = (k: string) => opt(it, "benzina", k);
   const el = document.createElement("div");
@@ -343,7 +382,7 @@ function buildBenzina(it: Item): View {
     el,
     update(f, s) {
       if (!s) return;
-      const per = s.fuelAvg;
+      const per = fuelPer(s, String(o("avgMode")));
       const laps = per ? s.fuel / per : null;
       const togo = lapsToGo(s, f);
       const short = laps != null && togo != null && laps < togo;
@@ -428,9 +467,15 @@ function buildPedali(it: Item): View {
   const clutchL = line("var(--ink-400)", 1.4);
   const brakeL = line("var(--lap-invalid)", 2);
   const thrL = line("var(--lap-pb)", 2);
+  const absL = document.createElementNS(NS, "path");
+  absL.setAttribute("fill", "none");
+  absL.setAttribute("stroke", "var(--lap-slow)");
+  absL.setAttribute("stroke-width", "4");
+  absL.setAttribute("vector-effect", "non-scaling-stroke");
   if (o("steer")) svg.append(steerL);
   if (o("clutch")) svg.append(clutchL);
   svg.append(brakeL, thrL);
+  if (o("abs")) svg.append(absL);
   if (o("trace")) el.append(svg);
   const bars = document.createElement("div");
   bars.className = "bars";
@@ -451,7 +496,11 @@ function buildPedali(it: Item): View {
   gear.className = "gear";
   gear.innerHTML = `<b class="d">N</b><b>0</b>`;
   if (o("gear")) el.append(gear);
-  const hist = { t: [] as number[], b: [] as number[], c: [] as number[], s: [] as number[] };
+  const fullEl = document.createElement("div");
+  fullEl.className = "fullp";
+  if (o("full")) el.append(fullEl);
+  const full = new FullThrottle();
+  const hist = { t: [] as number[], b: [] as number[], c: [] as number[], s: [] as number[], a: [] as boolean[] };
   const pts = (a: number[], y: (v: number) => number) => a.map((v, i) => `${i + N - a.length},${y(v).toFixed(1)}`).join(" ");
   return {
     el,
@@ -463,10 +512,17 @@ function buildPedali(it: Item): View {
       push(hist.t, f.throttle);
       push(hist.b, f.brake);
       push(hist.c, f.clutch);
+      hist.a.push(!!f.abs);
+      if (hist.a.length > N) hist.a.shift();
       push(hist.s, f.steerMax > 0 ? Math.max(-1, Math.min(1, f.steer / f.steerMax)) : 0);
       const pedal = (v: number) => 58 - v * 52;
       thrL.setAttribute("points", pts(hist.t, pedal));
       brakeL.setAttribute("points", pts(hist.b, pedal));
+      if (o("abs")) absL.setAttribute("d", absPath(hist.a, hist.b, (i) => i + N - hist.a.length, pedal));
+      if (o("full")) {
+        const p = full.step(f);
+        fullEl.innerHTML = `<span class="muted">Gas pieno</span> <b>${p == null ? dash : `${Math.round(p)}%`}</b>`;
+      }
       if (o("clutch")) clutchL.setAttribute("points", pts(hist.c, pedal));
       if (o("steer")) steerL.setAttribute("points", pts(hist.s, (v) => 30 - v * 26));
       for (const [col, v] of [[tB, f.throttle], [bB, f.brake], [cB, f.clutch]] as [HTMLElement, number][]) {
@@ -477,6 +533,37 @@ function buildPedali(it: Item): View {
       (gear.lastElementChild as HTMLElement).textContent = f.connected ? String(Math.round(f.speedKmh)) : dash;
     },
   };
+}
+
+// ——— B1 (8/12/2026): ABS sulla traccia del freno e % del giro a gas pieno (Pedali e Gas e freno) ———
+/** Tratti della traccia del freno in cui l'ABS lavora, come percorso SVG */
+function absPath(abs: boolean[], brk: number[], x: (i: number) => number, y: (v: number) => number): string {
+  let d = "";
+  for (let i = 0; i < abs.length; i++) {
+    if (!abs[i]) continue;
+    const xy = `${x(i).toFixed(1)},${y(brk[i]).toFixed(1)}`;
+    d += i > 0 && abs[i - 1] ? ` L${xy}` : ` M${xy}`;
+  }
+  return d.trim();
+}
+/** Quota del giro a gas pieno (giro in corso; all'inizio del giro si vede quella del giro prima) */
+class FullThrottle {
+  private prev = -1;
+  private n = 0;
+  private full = 0;
+  private last: number | null = null;
+  step(f: Fast): number | null {
+    if (this.prev >= 0 && f.lapPct < this.prev - 0.5) {
+      if (this.n > 60) this.last = (this.full / this.n) * 100;
+      this.n = this.full = 0;
+    }
+    this.prev = f.lapPct;
+    if (f.onTrack) {
+      this.n++;
+      if (f.throttle >= 0.98) this.full++;
+    }
+    return this.n > 120 ? (this.full / this.n) * 100 : this.last;
+  }
 }
 
 // ——— Radar a luci (P8.4) ———
@@ -516,11 +603,12 @@ function buildRadarBars(it: Item): View {
     const b = document.createElement("div");
     b.className = `rbar ${side}`;
     b.style.height = `${h}px`;
-    b.innerHTML = `<em></em><i></i><i></i>`;
+    b.innerHTML = `<em></em><i></i><i></i><b class="rm"></b>`;
     el.append(b);
     return b;
   };
   const L = mk("l"), R = mk("r");
+  const showM = !!opt(it, "radar", "meters");
   const carH = h / (RANGE * 2);
   const place = (bar: HTMLElement, cars: number[]) => {
     const segs = bar.querySelectorAll("i");
@@ -540,6 +628,15 @@ function buildRadarBars(it: Item): View {
       seg.style.boxShadow = `0 0 12px rgb(${c} / .7)`;
     });
     bar.classList.toggle("on", cars.length > 0 || cfg.edit);
+    // B1 (8/12/2026): metri dell'auto più vicina, con il colore della barra
+    const rm = bar.querySelector(".rm") as HTMLElement;
+    const nearest = cars.length ? cars.reduce((a, x) => (Math.abs(x) < Math.abs(a) ? x : a)) : null;
+    rm.hidden = !showM || nearest == null;
+    if (nearest != null && showM) {
+      const m = Math.abs(nearest) * CAR_M;
+      rm.textContent = `${nearest > 0.05 ? "▲ " : nearest < -0.05 ? "▼ " : ""}${m < 10 ? m.toFixed(1).replace(".", ",") : Math.round(m)} m`;
+      rm.style.color = 1 - Math.min(1, Math.abs(nearest)) > 0.5 ? "rgb(255 77 106)" : "rgb(255 150 40)";
+    }
   };
   return {
     el,
@@ -713,9 +810,12 @@ function buildTracce(it: Item): View {
   const o = (k: string) => opt(it, "tracce", k);
   const el = document.createElement("div");
   el.className = "panel tracce tab";
-  el.innerHTML = `<svg viewBox="0 0 340 70" preserveAspectRatio="none"><polyline class="rt" fill="none" stroke="#3ddc84" stroke-width="1.5" stroke-dasharray="4 3" opacity=".6"/><polyline class="rb" fill="none" stroke="#ff4d6a" stroke-width="1.5" stroke-dasharray="4 3" opacity=".6"/><polyline class="mt" fill="none" stroke="#3ddc84" stroke-width="2.5"/><polyline class="mb" fill="none" stroke="#ff4d6a" stroke-width="2.5"/></svg>${o("legend") ? `<div class="tr-leg"><span><i style="background:#3ddc84"></i>gas</span><span><i style="background:#ff4d6a"></i>freno</span><span><i class="dash"></i>riferimento</span></div>` : ""}`;
+  el.innerHTML = `<svg viewBox="0 0 340 70" preserveAspectRatio="none"><polyline class="rt" fill="none" stroke="#3ddc84" stroke-width="1.5" stroke-dasharray="4 3" opacity=".6"/><polyline class="rb" fill="none" stroke="#ff4d6a" stroke-width="1.5" stroke-dasharray="4 3" opacity=".6"/><polyline class="mt" fill="none" stroke="#3ddc84" stroke-width="2.5"/><polyline class="mb" fill="none" stroke="#ff4d6a" stroke-width="2.5"/><path class="ma" fill="none" stroke="#ffc93c" stroke-width="4"/></svg>${o("legend") || o("full") ? `<div class="tr-leg">${o("legend") ? `<span><i style="background:#3ddc84"></i>gas</span><span><i style="background:#ff4d6a"></i>freno</span>${o("abs") ? `<span><i style="background:#ffc93c"></i>ABS</span>` : ""}<span><i class="dash"></i>riferimento</span>` : ""}${o("full") ? `<span class="fullp"></span>` : ""}</div>` : ""}`;
   const [rt, rb, mt, mb] = ["rt", "rb", "mt", "mb"].map((c) => el.querySelector(`.${c}`) as SVGPolylineElement);
-  const hist: { thr: number; brk: number; pct: number }[] = [];
+  const ma = el.querySelector(".ma") as SVGPathElement;
+  const fullEl = el.querySelector(".tr-leg .fullp") as HTMLElement | null;
+  const full = new FullThrottle();
+  const hist: { thr: number; brk: number; pct: number; abs: boolean }[] = [];
   const N = 240;
   const y = (v: number) => (64 - v * 58).toFixed(1);
   return {
@@ -728,11 +828,16 @@ function buildTracce(it: Item): View {
         refAsked = c.rev;
         invoke<typeof refTr>("overlay_coach_ref").then((r) => (refTr = r));
       }
-      hist.push({ thr: f.throttle, brk: f.brake, pct: f.lapPct });
+      hist.push({ thr: f.throttle, brk: f.brake, pct: f.lapPct, abs: !!f.abs });
       if (hist.length > N) hist.shift();
       const xs = (i: number) => ((i / (N - 1)) * 340).toFixed(1);
       mt.setAttribute("points", hist.map((h, i) => `${xs(i)},${y(h.thr)}`).join(" "));
       mb.setAttribute("points", hist.map((h, i) => `${xs(i)},${y(h.brk)}`).join(" "));
+      if (o("abs")) ma.setAttribute("d", absPath(hist.map((h) => h.abs), hist.map((h) => h.brk), (i) => (i / (N - 1)) * 340, (v) => 64 - v * 58));
+      if (fullEl) {
+        const p = full.step(f);
+        fullEl.textContent = `gas pieno ${p == null ? dash : `${Math.round(p)}%`}`;
+      }
       const r = refTr;
       if (r) {
         const at = (arr: number[], pct: number) => arr[Math.max(0, Math.min(r.n - 1, Math.round(pct * (r.n - 1))))] / 100;
@@ -935,8 +1040,14 @@ function buildCountdown(it: Item): View {
   const when = String(opt(it, "countdown", "when"));
   const el = document.createElement("div");
   el.className = "panel cdown";
-  el.innerHTML = `<span class="muted d">FINE SESSIONE</span><b>${dash}</b>`;
+  el.innerHTML = `<span class="muted d">FINE SESSIONE</span><b>${dash}</b><div class="cd-bar"><i></i></div>`;
   const b = el.querySelector("b") as HTMLElement;
+  // B1 (8/12/2026): barra di avanzamento e giri o tempo, a scelta
+  const barEl = el.querySelector(".cd-bar") as HTMLElement;
+  const fill = barEl.firstElementChild as HTMLElement;
+  barEl.hidden = !opt(it, "countdown", "bar");
+  const show = String(opt(it, "countdown", "show"));
+  let sessKey = "", total = 0;
   return {
     el,
     update(_f, s) {
@@ -944,14 +1055,30 @@ function buildCountdown(it: Item): View {
       const sess = sl?.session ?? "";
       const ok = when === "sempre" || (when === "prova" ? !sess.includes("Race") : sess.includes("Qualify"));
       const rem = sl?.timeRemain ?? null;
-      el.hidden = !cfg.edit && (!ok || rem == null);
+      const lapsTotal = sl?.lapsTotal ?? null;
+      const lapsRem = sl?.lapsRemain ?? null;
+      const byLaps = show === "laps" || (show === "auto" && lapsTotal != null && lapsTotal > 0 && lapsRem != null);
+      el.hidden = !cfg.edit && (!ok || (byLaps ? lapsRem == null : rem == null));
+      if (sess !== sessKey) {
+        sessKey = sess;
+        total = 0;
+      }
+      if (rem != null) total = Math.max(total, rem);
+      if (byLaps && lapsRem != null) {
+        b.textContent = `${Math.max(0, lapsRem)} ${lapsRem === 1 ? "giro" : "giri"}`;
+        b.className = lapsRem <= 1 ? "bad" : lapsRem <= 3 ? "slow" : "";
+        fill.style.width = lapsTotal ? `${Math.min(100, Math.max(0, (1 - lapsRem / lapsTotal) * 100))}%` : "0";
+        return;
+      }
       if (rem == null) {
         b.textContent = cfg.edit ? "4:32" : dash;
+        fill.style.width = cfg.edit ? "60%" : "0";
         return;
       }
       b.textContent = clock(rem);
       const lap = sl?.bestLap ?? sl?.lastLap ?? null;
       b.className = lap != null && rem < lap ? "bad" : rem < 300 ? "slow" : "";
+      fill.style.width = total > 0 ? `${Math.min(100, Math.max(0, (1 - rem / total) * 100))}%` : "0";
     },
   };
 }
@@ -1027,6 +1154,7 @@ function buildTempi(it: Item): View {
   const rows = el.querySelector(".tp-rows") as HTMLElement;
   const secs = el.querySelector(".tp-secs") as HTMLElement;
   const clock = new SectorClock();
+  const hold = new LapHold();
   const t3 = (x: number | null | undefined) => lapTime(x ?? null, 3);
   const s1 = (x: number | null) => (x == null ? dash : x.toFixed(1).replace(".", ","));
   return {
@@ -1041,8 +1169,12 @@ function buildTempi(it: Item): View {
       const dref = String(opt(item(cfg, "delta"), "delta", "reference"));
       const dr = (dref === "mate" && f.deltaMate == null) || (dref === "alltime" && f.deltaAlltime == null) ? "best" : dref;
       const { d: de, refT: re } = computeDelta(dr, f, sl);
+      const live = re != null && de != null && f.onTrack ? re + de : null;
+      const hd = hold.step(f, sl, live);
+      const held = !!o("hold") && hd.on;
+      const shown = held ? hd.lap ?? hd.value : live;
       const list: [string, string, number | null | undefined, string][] = [
-        ["estimate", "Stimato", re != null && de != null && f.onTrack ? re + de : null, de != null && de < 0 ? "pb" : ""],
+        ["estimate", held ? "Giro fatto" : "Stimato", shown, held ? (shown != null && mine != null && shown <= mine + 0.0005 ? "pb" : "") : de != null && de < 0 ? "pb" : ""],
         ["last", "Ultimo", sl?.lastLap, ""],
         ["best", "Migliore", mine, "pb"],
         ["optimal", "Ideale", opt3, ""],
@@ -1264,10 +1396,11 @@ function demo(t: number): Frame {
       connected: true, onTrack: true, throttle: thr, brake: brk, clutch: 0, steer: Math.sin(t / 900) * 1.2, steerMax: 4,
       gear: ph < 0.55 ? 5 : 3, speedKmh: ph < 0.55 ? 212 : 128, rpm: 7000, lapPct: (t / 90000) % 1, lapCur: (t / 1000) % 105,
       deltaBest: d, deltaSession: d + 0.4, deltaLast: d - 0.1, deltaClean: d, cleanLap: 105.39, deltaAlltime: d + 0.41, alltimeLap: 104.98, carLr: [1, 2, 1, 4, 1, 6][Math.floor(t / 1500) % 6], yaw: 0,
+      abs: brk > 0.6, inGarage: false,
     },
     slow: {
       session: "Race", lap: 14, lapsRemain: 6, timeRemain: 640, lastLap: 105.6, bestLap: 105.39, sessionBest: 105.21,
-      fuel: 22.4, fuelMax: 45, fuelAvg: 2.61, fuelLast: 2.58, incidents: 4, incLimit: 17, trackTemp: 31.2, airTemp: 22.4, brakeBias: 54.5, flags: 0x20, wetness: 2, declaredWet: false, precip: 0.1, skies: 2, windVel: 4.2, windDir: 1.2, humidity: 0.62, trackUsage: "moderate usage",
+      fuel: 22.4, fuelMax: 45, fuelAvg: 2.61, fuelLast: 2.58, fuelHist: [2.55, 2.7, 2.62, 2.58, 2.66, 2.61, 2.58], trackLenM: 5800, incidents: 4, incLimit: 17, trackTemp: 31.2, airTemp: 22.4, brakeBias: 54.5, flags: 0x20, wetness: 2, declaredWet: false, precip: 0.1, skies: 2, windVel: 4.2, windDir: 1.2, humidity: 0.62, trackUsage: "moderate usage",
       sectors: [0, 0.33, 0.66], sessionState: 4, lapsTotal: 20, me: 5, driversRev: -1, mapRev: -1, mapProgress: null, pitLoss: 24,
     },
     cars: demoCars(t),
@@ -1438,6 +1571,9 @@ function onFrame(fr: Frame) {
     else if (!straightSince) straightSince = Date.now();
     document.body.classList.toggle("corner-hide", corner || Date.now() - straightSince < 600);
   } else document.body.classList.remove("corner-hide");
+  // B1 (8/12/2026): «solo quando sei in macchina» / «solo in garage»
+  const vis = String(item(cfg, id).opts.vis ?? "sempre");
+  document.body.classList.toggle("vis-hide", !cfg.edit && ((vis === "pista" && !fr.fast.onTrack) || (vis === "garage" && !fr.fast.inGarage)));
   view?.update(fr.fast, fr.slow ?? null, fr.cars ?? null);
 }
 
@@ -1451,8 +1587,10 @@ async function start() {
     // P8.6: verso del disegno di iRacing capito dalla tua auto → si salva per quella pista
     onMapDirection((reversed) => invoke("overlay_map_dir", { reversed }));
     cfg = hello.config;
+    setNicks((cfg as Config & { nicks?: Record<string, string> }).nicks);
     await listen<Config>("ov-config", (e) => {
       cfg = e.payload;
+      setNicks((cfg as Config & { nicks?: Record<string, string> }).nicks);
       build();
     });
     await listen<Frame>("ov-data", (e) => {

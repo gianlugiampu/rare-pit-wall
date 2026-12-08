@@ -14,7 +14,7 @@ export type Driver = {
 };
 export type Drivers = { rev: number; list: Driver[]; start: Record<string, [number, number]> };
 /** Solo i dati della sessione che servono qui */
-export type SessionInfo = { session: string; sessionState: number; lap: number; lapsTotal: number | null; lapsRemain: number | null; timeRemain: number | null; bestLap: number | null; me: number };
+export type SessionInfo = { session: string; sessionState: number; lap: number; lapsTotal: number | null; lapsRemain: number | null; timeRemain: number | null; bestLap: number | null; me: number; trackLenM?: number | null };
 
 const dash = "–";
 const LIC: Record<string, string> = { R: "#d9302b", D: "#f08a24", C: "#e8c21c", B: "#2fae3d", A: "#2f6fd6", P: "#1b1b1b" };
@@ -25,6 +25,10 @@ let startPos = new Map<number, number>(); // auto → posizione di classe al via
 let recordedStart = false;
 const pits = new Map<number, number>();
 const wasInPit = new Map<number, boolean>();
+/** B1: giro in cui l'auto è uscita dai box (giro di uscita = «OUT») */
+const outLap = new Map<number, number>();
+/** B1: ultimo giro appena chiuso, per colorarlo qualche secondo nella Classifica */
+const lastSeen = new Map<number, [number, number]>();
 let pitSession = "";
 
 /** P13: pilota di un'auto (per lo Stratega) */
@@ -32,8 +36,20 @@ export function driverOf(idx: number): Driver | undefined {
   return drivers.get(idx);
 }
 
+// B1 (8/12/2026, idea 16): soprannomi scelti dal pilota (nome iRacing → soprannome)
+let nicks = new Map<string, string>();
+let lastDrivers: Drivers | null = null;
+export function setNicks(m: Record<string, string> | undefined) {
+  nicks = new Map(Object.entries(m ?? {}).map(([k, v]) => [k.trim().toLowerCase(), v]));
+  if (lastDrivers) setDrivers(lastDrivers);
+}
+
 export function setDrivers(d: Drivers) {
-  drivers = new Map(d.list.map((x) => [x.idx, x]));
+  lastDrivers = d;
+  drivers = new Map(d.list.map((x) => {
+    const nick = nicks.get(x.full.trim().toLowerCase()) ?? nicks.get(x.name.trim().toLowerCase());
+    return [x.idx, nick ? { ...x, name: nick } : x];
+  }));
   const fromQuali = Object.entries(d.start ?? {});
   if (fromQuali.length) {
     startPos = new Map(fromQuali.map(([k, v]) => [Number(k), v[1]]));
@@ -48,6 +64,8 @@ function track(cars: Car[], s: SessionInfo) {
     pitSession = key;
     pits.clear();
     wasInPit.clear();
+    outLap.clear();
+    lastSeen.clear();
     if (!drivers.size || !recordedStart) startPos.clear();
   }
   const racing = s.session === "Race" && s.sessionState >= 4;
@@ -57,14 +75,24 @@ function track(cars: Car[], s: SessionInfo) {
   }
   for (const c of cars) {
     if (racing && c.pit && !wasInPit.get(c.i)) pits.set(c.i, (pits.get(c.i) ?? 0) + 1);
+    if (wasInPit.get(c.i) && !c.pit) outLap.set(c.i, c.lap);
     wasInPit.set(c.i, c.pit);
+    const ls = lastSeen.get(c.i);
+    if (!ls || ls[0] !== c.last) lastSeen.set(c.i, [c.last, ls ? Date.now() : 0]);
   }
 }
 
 // ——— Pezzi grafici ———
 const ir = (x: number) => (x >= 1000 ? `${(x / 1000).toFixed(1)}k` : String(x || dash));
-function lapTime(s: number | null | undefined): string {
+function lapTime(s: number | null | undefined, fmt = "auto"): string {
   if (s == null || !(s > 0)) return dash;
+  // B1 (idea 13): decimali a scelta e tempi in soli secondi
+  if (fmt === "sec") return s.toFixed(3);
+  if (fmt === "1" || fmt === "3") {
+    const mm = Math.floor(s / 60), d = Number(fmt);
+    const sc = (s - mm * 60).toFixed(d).padStart(3 + d, "0");
+    return mm ? `${mm}:${sc}` : sc;
+  }
   const m = Math.floor(s / 60);
   const sec = (s - m * 60).toFixed(m ? 2 : 3).padStart(m ? 5 : 6, "0");
   return m ? `${m}:${sec}` : sec;
@@ -240,16 +268,23 @@ export function buildRelative(it: Item): CarView {
           const extra = o("team") && d?.team && d.team !== d.full ? `<span class="team">${esc(d.team)}</span>` : "";
           // multiclasse: le auto di un'altra classe hanno l'etichetta della classe e sono un po' più chiare
           const other = !!(o("otherClass") && meD && d && d.classId !== meD.classId);
-          return `<div class="row${isMe ? " mine" : d?.rare ? " mate" : ""}${other ? " other-cls" : ""}">
+          // B1: auto ai box sbiadite, «OUT» sul giro di uscita, distanza in metri
+          const faded = !isMe && c.pit && o("pitFade");
+          const out = !c.pit && o("out") && outLap.get(c.i) === c.lap;
+          let dp = c.pct - me.pct;
+          if (dp > 0.5) dp -= 1;
+          if (dp < -0.5) dp += 1;
+          const meters = o("meters") && s.trackLenM ? (isMe ? `<span class="m"></span>` : `<span class="m">${Math.round(Math.abs(dp) * s.trackLenM)} m</span>`) : "";
+          return `<div class="row${isMe ? " mine" : d?.rare ? " mate" : ""}${other ? " other-cls" : ""}${faded ? " in-pit" : ""}">
             ${o("classColor") ? `<span class="cls" style="background:${d?.classColor || "transparent"}"></span>` : ""}
             ${posPill(clsPos(c, s.session === "Race") || c.pos)}
             <span class="num d">${esc(d?.number ?? "")}</span>
             ${compact ? "" : `${o("flag") ? flagHtml(d) : ""}<span class="name ${nameCls}">${esc(d?.name ?? "")}</span>${extra}${other && d ? `<span class="cls-tag" style="border-color:${d.classColor || "#888"}">${esc(d.className)}</span>` : ""}`}
-            <span class="pit-slot">${c.pit ? `<span class="pit">PIT</span>` : ""}</span>
+            <span class="pit-slot">${c.pit ? `<span class="pit">PIT</span>` : out ? `<span class="pit out">OUT</span>` : ""}</span>
             ${!compact && o("lic") ? licChip(d) : ""}
             ${!compact && o("last") ? `<span class="t-last${c.dirty ? " bad" : ""}">${lapTime(c.last)}</span>` : ""}
             ${!compact && o("irDelta") ? `<span class="ird ${irCls(ird.get(c.i))}">${irText(ird.get(c.i))}</span>` : ""}
-            ${o("trend") ? (isMe ? `<span class="trend"></span>` : trendOf(c.i, dt)) : ""}<span class="gap${isMe ? " mine" : ""}">${isMe ? "0.0" : `${dt > 0 ? "-" : "+"}${gapText(dt)}`}</span>
+            ${o("trend") ? (isMe ? `<span class="trend"></span>` : trendOf(c.i, dt)) : ""}<span class="gap${isMe ? " mine" : ""}">${isMe ? "0.0" : `${dt > 0 ? "-" : "+"}${gapText(dt)}`}</span>${meters}
           </div>`;
         })
         .join("");
@@ -271,9 +306,14 @@ export function buildClassifica(it: Item): CarView {
   const top = 3;
   const around = Number(o("around")) || 3;
   const all = o("rows") === "all";
+  // B1 (8/12/2026): righe minime, ordine delle colonne dei tempi e formato dei tempi
+  const minRows = Number(o("minRows")) || 0;
+  const fmt = String(o("fmt"));
+  const order = String(o("order")) === "times" ? ["last", "best", "gap", "interval"] : ["gap", "interval", "last", "best"];
+  const cells = (m: Record<string, string>) => order.map((k) => m[k] ?? "").join("");
   cols.innerHTML = `${o("classColor") ? `<span class="cls"></span>` : ""}<span class="pill-w"></span>${o("chg") ? `<span class="chg"></span>` : ""}<span class="num"></span>
     <span class="name">Pilota</span>${o("lic") ? `<span class="lic-h">Patente</span>` : ""}<span class="pit-slot"></span>${o("pits") ? `<span class="pits">Box</span>` : ""}
-    <span class="gap">Distacco</span>${o("interval") ? `<span class="gap">Interv.</span>` : ""}${o("last") ? `<span class="t-last">Ultimo</span>` : ""}${o("best") ? `<span class="t-best">Migliore</span>` : ""}${o("irDelta") ? `<span class="ird">iR</span>` : ""}`;
+    ${cells({ gap: `<span class="gap">Distacco</span>`, interval: o("interval") ? `<span class="gap">Interv.</span>` : "", last: o("last") ? `<span class="t-last">Ultimo</span>` : "", best: o("best") ? `<span class="t-best">Migliore</span>` : "" })}${o("irDelta") ? `<span class="ird">iR</span>` : ""}`;
   return {
     el,
     update(cars, s) {
@@ -305,6 +345,13 @@ export function buildClassifica(it: Item): CarView {
           }
           return c.best > 0 && ref.best > 0 ? `+${(c.best - ref.best).toFixed(3)}` : dash;
         };
+        // B1: ultimo giro appena chiuso colorato per 5 secondi (viola il più veloce della classe, verde il suo migliore)
+        const lastCls = (c: Car): string => {
+          if (c.dirty) return " bad";
+          const ls = lastSeen.get(c.i);
+          if (!o("lastFlash") || !ls || !ls[1] || Date.now() - ls[1] > 5000 || !(c.last > 0)) return "";
+          return c.last <= fastest ? " best flash" : c.last <= c.best ? " pb flash" : "";
+        };
         let shown: (Car | null)[] = list;
         if (!all || !withMe) {
           const meI = withMe ? list.findIndex((c) => c.i === s.me) : -1;
@@ -313,6 +360,12 @@ export function buildClassifica(it: Item): CarView {
           if (withMe) {
             if (meI >= 0) for (let k = Math.max(0, meI - around); k <= Math.min(list.length - 1, meI + around); k++) keep.add(k);
             else for (let k = top; k < Math.min(list.length, top + around * 2 + 1); k++) keep.add(k);
+            // B1: almeno N righe sempre visibili (si allarga intorno a te)
+            const c0 = meI >= 0 ? meI : top;
+            for (let r = 1; keep.size < Math.min(minRows, list.length) && r < list.length; r++) {
+              if (c0 + r < list.length) keep.add(c0 + r);
+              if (keep.size < minRows && c0 - r >= 0) keep.add(c0 - r);
+            }
           }
           shown = [];
           let prev = -1;
@@ -340,17 +393,30 @@ export function buildClassifica(it: Item): CarView {
             <span class="pit-slot">${c.pit ? `<span class="pit">PIT</span>` : ""}</span>
             ${o("lic") ? licChip(d) : ""}
             ${o("pits") ? `<span class="pits">${pits.get(c.i) ?? 0}</span>` : ""}
-            <span class="gap">${gapTo(c, leader)}</span>
-            ${o("interval") ? `<span class="gap">${k > 0 ? gapTo(c, list[k - 1]) : dash}</span>` : ""}
-            ${o("last") ? `<span class="t-last${c.dirty ? " bad" : ""}">${lapTime(c.last)}</span>` : ""}
-            ${o("best") ? `<span class="t-best ${bestCls}">${lapTime(c.best)}</span>` : ""}
+            ${cells({
+              gap: `<span class="gap">${gapTo(c, leader)}</span>`,
+              interval: o("interval") ? `<span class="gap">${k > 0 ? gapTo(c, list[k - 1]) : dash}</span>` : "",
+              last: o("last") ? `<span class="t-last${lastCls(c)}">${lapTime(c.last, fmt)}</span>` : "",
+              best: o("best") ? `<span class="t-best ${bestCls}">${lapTime(c.best, fmt)}</span>` : "",
+            })}
             ${o("irDelta") ? `<span class="ird ${irCls(ird.get(c.i))}">${irText(ird.get(c.i))}</span>` : ""}
           </div>`;
           })
           .join("");
       };
+      // B1: intestazione di classe con SOF e numero di auto
+      const clsHead = (l: Car[]) => {
+        const d = l[0] ? drivers.get(l[0].i) : undefined;
+        const sofCls = sof(l.map((c) => drivers.get(c.i)).filter((x): x is Driver => !!x));
+        return `<div class="row clsh"><span class="cls" style="background:${d?.classColor || "transparent"}"></span><span class="d">${esc(d?.className || "Classe")}</span><span class="muted">SOF ${ir(sofCls)} · ${l.length} auto</span></div>`;
+      };
       if (!multi) {
         const cls = meD?.classId;
+        const l = cars.filter((c) => drivers.has(c.i) && (cls == null || drivers.get(c.i)!.classId === cls));
+        if (o("clsHead") && l.length) {
+          body.innerHTML = clsHead(l) + renderClass(sortCls(l), true);
+          return;
+        }
         body.innerHTML = renderClass(sortCls(cars.filter((c) => drivers.has(c.i) && (cls == null || drivers.get(c.i)!.classId === cls))), true);
         return;
       }
@@ -366,7 +432,7 @@ export function buildClassifica(it: Item): CarView {
         .sort((x, y) => pace(x[1]) - pace(y[1]))
         .map(([id, l]) => {
           const d = drivers.get(l[0].i);
-          return `<div class="row clsh"><span class="cls" style="background:${d?.classColor || "transparent"}"></span><span class="d">${esc(d?.className || "Classe")}</span><span class="muted">${l.length} auto</span></div>${renderClass(sortCls(l), id === meD?.classId)}`;
+          return `${o("clsHead") ? clsHead(l) : `<div class="row clsh"><span class="cls" style="background:${d?.classColor || "transparent"}"></span><span class="d">${esc(d?.className || "Classe")}</span><span class="muted">${l.length} auto</span></div>`}${renderClass(sortCls(l), id === meD?.classId)}`;
         })
         .join("");
     },

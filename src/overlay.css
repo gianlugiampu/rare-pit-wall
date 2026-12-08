@@ -424,6 +424,7 @@ body.neutro #drag { background: rgb(255 255 255 / .05); }
 /* Nascondi in curva (idea 35, 3/12/2026) */
 #zoom { transition: opacity .25s; }
 body.corner-hide #zoom { opacity: 0; }
+body.vis-hide { visibility: hidden; }
 
 /* Delta senza sfondo: settori e curve con un fondo scuro, leggibili anche sul cielo (3/12/2026) */
 .panel.bare .secs span { background: rgb(0 0 0 / .55); color: #fff; }
@@ -434,3 +435,21 @@ body.corner-hide #zoom { opacity: 0; }
 .panel.bare .cvs span.r { background: var(--lap-invalid); }
 .panel.bare .cvs span.p { background: var(--rare-main); }
 .panel.bare .bottom span, .panel.bare .top span { text-shadow: 0 0 4px #000, 0 0 2px #000; }
+
+/* B1 (8/12/2026): Relative e Classifica */
+.relative .row.in-pit { opacity: .4; }
+.row .pit.out { background: var(--ink-300); }
+.relative .row .m { width: 44px; flex: none; text-align: right; font-size: 10.5px; color: var(--ink-400); font-variant-numeric: tabular-nums; }
+.row .t-last.flash { font-weight: 700; }
+.row .t-last.best { color: var(--lap-best); }
+.row .t-last.pb { color: var(--lap-pb); }
+.rbar .rm { position: absolute; top: 50%; margin-top: 6px; font-size: 12px; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 3px #000, 0 0 2px #000; font-variant-numeric: tabular-nums; }
+.rbar.l .rm { left: 18px; }
+.rbar.r .rm { right: 18px; }
+.cdown .cd-bar { align-self: stretch; height: 4px; margin-top: 4px; border-radius: 2px; background: rgb(255 255 255 / .12); overflow: hidden; }
+.cdown .cd-bar[hidden] { display: none; }
+.cdown .cd-bar i { display: block; height: 100%; width: 0; background: var(--rare-main); }
+.pedali .fullp { display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 9.5px; line-height: 1.2; }
+.pedali .fullp b { font-size: 15px; color: var(--lap-pb); font-variant-numeric: tabular-nums; }
+.tracce .tr-leg .fullp { margin-left: auto; color: var(--lap-pb); font-weight: 700; }
+.big.held { text-decoration: underline 2px; text-underline-offset: 4px; }

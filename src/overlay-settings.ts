@@ -4,9 +4,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen } from "@tauri-apps/api/event";
-import { DEFS, ITEM_DEFAULT, opt, type Config, type Item } from "./overlay-defs";
+import { DEFS, ITEM_DEFAULT, opt, VIS_OPTIONS, type Config, type Item } from "./overlay-defs";
 
-type Settings = { enabled: boolean; show: string; items: Record<string, Item>; stream?: boolean; light?: boolean; perCar?: boolean; perSession?: boolean; director?: boolean; night?: string; theme?: string };
+type Settings = { enabled: boolean; show: string; items: Record<string, Item>; stream?: boolean; light?: boolean; perCar?: boolean; perSession?: boolean; director?: boolean; night?: string; theme?: string; nicks?: Record<string, string> };
 type State = { settings: Settings; edit: boolean; hidden: boolean; kinds: { id: string; name: string }[]; monitors: string; hasLayout: boolean; obsBase: string; car?: string; session?: string };
 
 // P8.5 · grafiche per la diretta: indirizzo e misura consigliata della sorgente browser (diretta 1920×1080, scala 1.5)
@@ -141,7 +141,7 @@ const it = (id: string): Item => ({ ...ITEM_DEFAULT, ...(st.settings.items[id] ?
 
 function save() {
   const s = st.settings;
-  if (IN_APP) invoke("overlay_save", { enabled: s.enabled, show: s.show, items: s.items, stream: !!s.stream, light: !!s.light, perCar: s.perCar !== false, director: !!s.director, night: s.night ?? "auto", perSession: !!s.perSession, theme: s.theme ?? "rare" });
+  if (IN_APP) invoke("overlay_save", { enabled: s.enabled, show: s.show, items: s.items, stream: !!s.stream, light: !!s.light, perCar: s.perCar !== false, director: !!s.director, night: s.night ?? "auto", perSession: !!s.perSession, theme: s.theme ?? "rare", nicks: s.nicks ?? {} });
   renderGeneral();
 }
 
@@ -160,6 +160,7 @@ function renderGeneral() {
   $<HTMLInputElement>("g-director").checked = !!st.settings.director;
   $<HTMLSelectElement>("g-night").value = st.settings.night ?? "auto";
   $<HTMLSelectElement>("g-theme").value = st.settings.theme ?? "rare";
+  $<HTMLTextAreaElement>("g-nicks").value = Object.entries(st.settings.nicks ?? {}).map(([k, v]) => `${k} = ${v}`).join("\n");
   $("g-car").textContent = st.car ? `(adesso: ${st.car})` : "";
   $<HTMLInputElement>("g-persess").checked = !!st.settings.perSession;
   $("g-sess").textContent = st.session ? `(adesso: ${st.session})` : "";
@@ -264,6 +265,17 @@ function renderDetail() {
     cb.addEventListener("change", () => setItem(sel, (x) => (x.opts.hideCorner = cb.checked)));
     box.append(l);
   }
+  // B1 (8/12/2026): per ogni overlay, quando si vede
+  {
+    const l = document.createElement("label");
+    l.className = "field";
+    l.innerHTML = `<span style="width:110px">Quando si vede</span><select></select>`;
+    const s = l.querySelector("select")!;
+    for (const [v, t] of VIS_OPTIONS) s.add(new Option(t, v));
+    s.value = String(i.opts.vis ?? "sempre");
+    s.addEventListener("change", () => setItem(sel, (x) => (x.opts.vis = s.value)));
+    box.append(l);
+  }
 
   for (const c of d.choices ?? []) {
     const l = document.createElement("label");
@@ -328,6 +340,16 @@ export async function initOverlaySettings() {
     });
   }
   // aspetto di tutti gli overlay e sfondo uguale per tutti (2/12/2026)
+  // B1 (8/12/2026): soprannomi, una riga «Nome Cognome = Soprannome»
+  $("g-nicks").addEventListener("change", (e) => {
+    const nicks: Record<string, string> = {};
+    for (const line of (e.target as HTMLTextAreaElement).value.split("\n")) {
+      const [k, ...v] = line.split("=");
+      if (k?.trim() && v.join("=").trim()) nicks[k.trim()] = v.join("=").trim();
+    }
+    st.settings.nicks = nicks;
+    save();
+  });
   $("g-theme").addEventListener("change", (e) => {
     st.settings.theme = (e.target as HTMLSelectElement).value;
     save();
