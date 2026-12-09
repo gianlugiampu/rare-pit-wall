@@ -105,6 +105,9 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.65.0": [
+    "Pronto per la nuova stagione di iRacing (2027 Season 1): il programma legge il nuovo formato delle informazioni di sessione. A fine gara i risultati arrivano di nuovo da soli sul sito e i nomi con gli accenti (piloti e piste) si leggono giusti.",
+  ],
   "0.64.0": [
     "Etichette degli avversari: dal sito (pagina «Avversari») il team segna un pilota come pulito, pericoloso, veloce o attento. Relative e Classifica le mostrano accanto al nome, con la nota del pilota più vicino.",
     "Momenti degli avversari nella scheda Replay: fuori pista, danni, bandiera nera e giri più veloci del team. Filtro Tutti / Solo team / Avversari.",
