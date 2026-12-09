@@ -181,9 +181,75 @@ impl Irsdk {
         let off = self.i32_at(20).max(0) as usize;
         let bytes = unsafe { std::slice::from_raw_parts(self.base.add(off), len) };
         let end = bytes.iter().position(|&c| c == 0).unwrap_or(len);
-        // iRacing scrive in latin-1: lo converto carattere per carattere
-        bytes[..end].iter().map(|&b| b as char).collect()
+        legacy_form(&decode(&bytes[..end]))
     }
+}
+
+/// Testo della sessione: dalla 2027 Season 1 (build 2026.12.08.01) iRacing può scriverlo in UTF-8, prima era latin-1.
+/// Provo UTF-8; se i byte non sono UTF-8 valido è il formato vecchio e converto carattere per carattere.
+fn decode(bytes: &[u8]) -> String {
+    match std::str::from_utf8(bytes) {
+        Ok(s) => s.to_string(),
+        Err(_) => bytes.iter().map(|&b| b as char).collect(),
+    }
+}
+
+/// Dalla 2027 Season 1 iRacing mette tra virgolette tutti i testi (`SessionType: "Race"`). Il programma e il sito
+/// leggono il formato vecchio (testi senza virgolette), quindi tolgo le virgolette. Restano solo dove servono, come
+/// prima: testi vuoti e testi che sembrano numeri (es. CarNumber: "007", che senza virgolette diventerebbe 7).
+pub fn legacy_form(yaml: &str) -> String {
+    let mut out = String::with_capacity(yaml.len());
+    for line in yaml.split_inclusive('\n') {
+        let (body, nl) = match line.strip_suffix('\n') {
+            Some(b) => (b.strip_suffix('\r').unwrap_or(b), &line[b.strip_suffix('\r').unwrap_or(b).len()..]),
+            None => (line, ""),
+        };
+        out.push_str(&unquote_line(body).unwrap_or_else(|| body.to_string()));
+        out.push_str(nl);
+    }
+    out
+}
+
+/// «  - Chiave: "valore"» → «  - Chiave: valore» (None se la riga non va toccata)
+fn unquote_line(line: &str) -> Option<String> {
+    let indent = line.len() - line.trim_start().len();
+    let rest = &line[indent..];
+    let after_dash = rest.strip_prefix("- ").unwrap_or(rest);
+    let key_len = after_dash.bytes().take_while(|b| b.is_ascii_alphanumeric() || *b == b'_').count();
+    if key_len == 0 || !after_dash[key_len..].starts_with(": ") {
+        return None;
+    }
+    let value_start = line.len() - after_dash.len() + key_len + 2;
+    let raw = line[value_start..].trim();
+    let plain = if raw.len() >= 2 && raw.starts_with('"') && raw.ends_with('"') {
+        let mut s = String::new();
+        let mut chars = raw[1..raw.len() - 1].chars();
+        while let Some(c) = chars.next() {
+            if c == '\\' {
+                match chars.next() {
+                    Some('n') => s.push(' '),
+                    Some('t') => s.push(' '),
+                    Some(o) => s.push(o),
+                    None => {}
+                }
+            } else {
+                s.push(c);
+            }
+        }
+        s
+    } else if raw.len() >= 2 && raw.starts_with('\'') && raw.ends_with('\'') {
+        raw[1..raw.len() - 1].replace("''", "'")
+    } else {
+        return None;
+    };
+    let numeric = {
+        let t = plain.strip_prefix('-').unwrap_or(&plain);
+        !t.is_empty() && t.chars().all(|c| c.is_ascii_digit() || c == '.') && t.chars().filter(|c| *c == '.').count() <= 1
+    };
+    if plain.trim().is_empty() || numeric {
+        return None;
+    }
+    Some(format!("{}{}", &line[..value_start], plain.trim()))
 }
 
 #[cfg(windows)]
@@ -234,5 +300,29 @@ mod tests {
         let y2 = y.replace("   ResultsOfficial: 1\nDriverInfo", "   ResultsOfficial: 0\nDriverInfo");
         assert_eq!(race_session(&y2), Some((2, false)));
         assert_eq!(race_session("SessionInfo:\n Sessions:\n - SessionNum: 0\n   SessionType: Practice\n"), None);
+    }
+
+    #[test]
+    fn formato_nuovo_2027_s1() {
+        // testi tra virgolette (UTF-8, dalla 2027 Season 1): la gara si trova lo stesso
+        let y = "SessionInfo:\r\n Sessions:\r\n - SessionNum: 2\r\n   SessionType: \"Race\"\r\n   ResultsOfficial: 1\r\nDriverInfo:\r\n Drivers:\r\n - CarIdx: 0\r\n   UserName: \"Jürgen \\\"JJ\\\" Müller\"\r\n   AbbrevName: \", J\"\r\n   CarNumber: \"007\"\r\n   TeamName: 'O''Brien Racing'\r\n   TelemetryDiskFile: \"\"\r\n";
+        let l = legacy_form(y);
+        assert_eq!(race_session(&l), Some((2, true)));
+        assert!(l.contains("   SessionType: Race\r\n"));
+        assert!(l.contains("UserName: Jürgen \"JJ\" Müller\r\n"));
+        assert!(l.contains("AbbrevName: , J\r\n"));
+        assert!(l.contains("CarNumber: \"007\"\r\n"), "i numeri-testo restano tra virgolette");
+        assert!(l.contains("TeamName: O'Brien Racing\r\n"));
+        assert!(l.contains("TelemetryDiskFile: \"\"\r\n"));
+        assert_eq!(yaml_value(&l, "UserName", None).as_deref(), Some("Jürgen \"JJ\" Müller"));
+        // il formato vecchio non cambia
+        let old = "WeekendInfo:\n TrackDisplayName: Spa\n CarNumber: \"7\"\n";
+        assert_eq!(legacy_form(old), old);
+    }
+
+    #[test]
+    fn codifica() {
+        assert_eq!(decode("Nürburgring".as_bytes()), "Nürburgring"); // UTF-8 nuovo
+        assert_eq!(decode(&[b'N', 0xFC, b'r']), "Nür"); // latin-1 vecchio
     }
 }
