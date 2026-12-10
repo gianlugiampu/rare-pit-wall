@@ -105,6 +105,13 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.67.0": [
+    "Overlay nuovi (spenti di base, si accendono dal sito o da «Overlay»): Luci di cambiata, Dato a scelta (tre riquadri con il valore che vuoi: temperature, pressioni, freni, mappe…), Avviso giro più veloce e Testa a testa (i tuoi settori contro chi precede e chi segue).",
+    "Prossima curva: nota della curva da 1 (tornante) a 6 (quasi dritta), disegno della curva e la curva dopo. Nella scheda Voce puoi sentire la nota anche nella modalità Scoperta.",
+    "Frenata: cartelli 150-100-50 sulla barra, barra verticale a scelta.",
+    "Coach: a fine giro dice anche dove hai sottosterzo o sovrasterzo (e se si ripete nella stessa curva, che può essere l'assetto).",
+    "Coach: focus della sessione (frenata, velocità in curva, gas, marce o assetto) e giro di riferimento da un file CSV di Garage61.",
+  ],
   "0.66.0": [
     "Relative, Classifica e Mappa rifatte con un cronometro nuovo: il programma segna quando ogni auto passa su 200 punti del giro, come il cronometraggio delle gare vere. Distacchi giusti anche ai box, nei giri di uscita e con più classi.",
     "Classifica dal vivo: in gara l'ordine cambia nel momento del sorpasso, non più solo al traguardo. Le auto si aggiornano 30–60 volte al secondo (prima 10).",
