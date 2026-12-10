@@ -260,10 +260,26 @@ body.light *, body.light *::before, body.light *::after { animation: none !impor
 .fr-top .d { color: #fff; font-size: 12px; letter-spacing: .05em; }
 .fr-top .m { font-size: 22px; font-weight: 700; color: #fff; }
 .fr-bar { position: relative; height: 16px; margin-top: 6px; border-radius: 3px; background: rgb(255 255 255 / .1); overflow: hidden; }
-.fr-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--lap-slow); }
+.fr-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--fill, 0%); border-radius: 3px; background: linear-gradient(90deg, var(--lap-pb), var(--lap-slow)); }
+.fr-bar s { position: absolute; top: 0; bottom: 0; left: var(--p); width: 2px; background: rgb(255 255 255 / .35); }
+.fr-boards { position: relative; height: 13px; font-size: 10px; color: var(--ink-400); margin-top: 2px; }
+.fr-boards span { position: absolute; left: var(--p); transform: translateX(-50%); }
+.fr-boards span:last-child { transform: translateX(-100%); }
+/* T5 · barra verticale: si riempie dal basso */
+.frenata.vert { width: 130px; display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto 1fr auto; column-gap: 8px; }
+.frenata.vert .fr-top { grid-column: 1 / 3; flex-direction: column; align-items: flex-start; }
+.frenata.vert .fr-bar { grid-row: 2; height: 150px; width: 34px; }
+.frenata.vert .fr-bar i { top: auto; right: 0; width: auto; height: var(--fill, 0%); background: linear-gradient(0deg, var(--lap-pb), var(--lap-slow)); }
+.frenata.vert .fr-bar s { left: 0; right: 0; width: auto; height: 2px; top: auto; bottom: var(--p); }
+.frenata.vert .fr-bar em { display: none; }
+.frenata.vert .fr-boards { grid-row: 2; height: 150px; margin: 6px 0 0; }
+.frenata.vert .fr-boards span { left: 0; top: auto; bottom: var(--p); transform: translateY(50%); }
+.frenata.vert .fr-boards span:last-child { transform: none; bottom: auto; top: 0; }
+.frenata.vert .fr-sub { grid-column: 1 / 3; flex-direction: column; white-space: normal; }
 .fr-bar em { position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: #fff; }
 .fr-sub { display: flex; justify-content: space-between; gap: 8px; margin-top: 5px; font-size: 11px; white-space: nowrap; }
 .frenata.now .fr-bar i { background: var(--lap-invalid); }
+.frenata.now.vert .fr-bar i { background: var(--lap-invalid); }
 .frenata.now .fr-top .m { color: var(--lap-invalid); }
 .tracce { width: 340px; padding: 6px 8px 8px; }
 .tracce svg { display: block; width: 100%; height: 70px; }

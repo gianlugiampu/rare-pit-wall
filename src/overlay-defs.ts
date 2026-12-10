@@ -106,8 +106,16 @@ export const DEFS: Record<string, Def> = {
     name: "Frenata",
     desc: "Coach: prima di ogni curva la barra si riempie fino al punto di frenata del riferimento, poi «Frena ora». I bip 3-2-1 si scelgono nella scheda Voce.",
     defOn: false,
-    fields: [{ key: "info", label: "Marcia e velocità minima del riferimento, frenata del giro scorso", def: true }],
-    choices: [{ key: "from", label: "Mostra da", options: [["100", "100 m"], ["200", "200 m"], ["300", "300 m"]], def: "200" }],
+    fields: [
+      { key: "info", label: "Marcia e velocità minima del riferimento, frenata del giro scorso", def: true },
+      // T5 (10/12/2026)
+      { key: "boards", label: "Cartelli 150-100-50 sulla barra", def: true },
+      { key: "meters", label: "Metri scritti", def: true },
+    ],
+    choices: [
+      { key: "from", label: "Mostra da", options: [["100", "100 m"], ["150", "150 m"], ["200", "200 m"], ["300", "300 m"]], def: "200" },
+      { key: "vert", label: "Barra", options: [["orizzontale", "Orizzontale"], ["verticale", "Verticale (si riempie verso l'alto)"]], def: "orizzontale" },
+    ],
   },
   tracce: {
     name: "Gas e freno",

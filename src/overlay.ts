@@ -789,8 +789,13 @@ function buildMeteo(it: Item): View {
 function buildFrenata(it: Item): View {
   const o = (k: string) => opt(it, "frenata", k);
   const el = document.createElement("div");
-  el.className = "panel frenata tab";
-  el.innerHTML = `<div class="fr-top"><span class="d"></span><span class="m"></span></div><div class="fr-bar"><i></i><em></em></div><div class="fr-sub"><span class="muted"></span><span></span></div>`;
+  el.className = `panel frenata tab${o("vert") === "verticale" ? " vert" : ""}`;
+  // T5 (10/12/2026): cartelli 150-100-50 come a bordo pista, sulla barra
+  const fromM = Number(o("from"));
+  const boards = o("boards") ? [150, 100, 50].filter((b) => b < fromM) : [];
+  const marks = boards.map((b) => `<s style="--p:${((1 - b / fromM) * 100).toFixed(1)}%"></s>`).join("");
+  const labels = boards.length ? `<div class="fr-boards">${boards.map((b) => `<span style="--p:${((1 - b / fromM) * 100).toFixed(1)}%">${b}</span>`).join("")}<span style="--p:100%">frena</span></div>` : "";
+  el.innerHTML = `<div class="fr-top"><span class="d"></span><span class="m"></span></div><div class="fr-bar"><i></i><em></em>${marks}</div>${labels}<div class="fr-sub"><span class="muted"></span><span></span></div>`;
   const [lbl, m] = el.querySelectorAll<HTMLElement>(".fr-top span");
   const bar = el.querySelector(".fr-bar i") as HTMLElement;
   const [info, diff] = el.querySelectorAll<HTMLElement>(".fr-sub span");
@@ -806,7 +811,8 @@ function buildFrenata(it: Item): View {
       el.classList.toggle("now", nx.now);
       lbl.textContent = `C${nx.n} · ${nx.now ? "FRENA" : "FRENA TRA"}`;
       m.textContent = nx.now ? "ORA" : `${Math.round(nx.distM)} m`;
-      bar.style.width = nx.now ? "100%" : `${Math.max(0, Math.min(100, (1 - nx.distM / from) * 100))}%`;
+      bar.style.setProperty("--fill", nx.now ? "100%" : `${Math.max(0, Math.min(100, (1 - nx.distM / from) * 100))}%`);
+      if (!o("meters")) m.textContent = nx.now ? "ORA" : "";
       info.textContent = `riferimento: ${nx.gear ? `${nx.gear}ª, ` : ""}minima ${Math.round(nx.minSpd)} km/h`;
       diff.textContent = nx.lastDiffM == null ? "" : `giro scorso ${nx.lastDiffM > 0 ? "+" : "−"}${Math.abs(Math.round(nx.lastDiffM))} m`;
       diff.className = nx.lastDiffM == null ? "" : Math.abs(nx.lastDiffM) < 5 ? "pb" : "slow";
