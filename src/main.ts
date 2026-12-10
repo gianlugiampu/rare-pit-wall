@@ -398,6 +398,27 @@ window.addEventListener("DOMContentLoaded", async () => {
   for (const k of FLAGS) $<HTMLInputElement>(`e-${k}`).checked = eng.settings[k];
   $<HTMLSelectElement>("e-coach-ref").value = eng.settings.coachRef || "mio";
   $<HTMLSelectElement>("e-focus").value = eng.settings.focus || "";
+  // B3 · giro di riferimento da file (CSV di Garage61)
+  const fileRow = $("e-file-row");
+  const showFileRow = () => (fileRow.hidden = $<HTMLSelectElement>("e-coach-ref").value !== "file");
+  showFileRow();
+  $("e-coach-ref").addEventListener("change", showFileRow);
+  invoke<string | null>("coach_ref_file_name").then((n) => {
+    if (n) $("e-file-msg").textContent = `Caricato: ${n}`;
+  });
+  $("e-file-btn").addEventListener("click", () => $<HTMLInputElement>("e-file").click());
+  $("e-file").addEventListener("change", async (ev) => {
+    ev.stopPropagation();
+    const f = $<HTMLInputElement>("e-file").files?.[0];
+    if (!f) return;
+    const msg = $("e-file-msg");
+    try {
+      msg.textContent = await invoke<string>("coach_ref_file", { name: f.name, text: await f.text() });
+    } catch (e) {
+      msg.textContent = String(e);
+    }
+    $<HTMLInputElement>("e-file").value = "";
+  });
   $<HTMLSelectElement>("e-info").value = String(eng.settings.info || 2);
   for (const [k, idEl] of BEEPS) $<HTMLInputElement>(idEl).checked = eng.settings[k];
   const saveEng = () => {

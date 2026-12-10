@@ -260,8 +260,14 @@
                   <select id="e-coach-ref">
                     <option value="mio">Il tuo giro migliore della sessione</option>
                     <option value="compagno">Il compagno più veloce (stessa pista e auto, dal sito)</option>
+                    <option value="file">Un giro da file (CSV di Garage61)</option>
                   </select>
                 </label>
+                <div class="row" id="e-file-row" hidden>
+                  <button type="button" class="btn" id="e-file-btn">Carica giro da file…</button>
+                  <input type="file" id="e-file" accept=".csv,text/csv" hidden />
+                  <span class="muted" id="e-file-msg">Nessun file caricato: scarica il giro da Garage61 come CSV (va rifatto a ogni avvio del programma)</span>
+                </div>
                 <label class="field">Focus della sessione (il Coach parla solo di questo)
                   <select id="e-focus">
                     <option value="">Tutto</option>

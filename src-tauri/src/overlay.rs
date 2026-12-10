@@ -1831,6 +1831,7 @@ fn start_reader(app: AppHandle) {
                         slow.track_len_m = irsdk::yaml_value(&yaml, "TrackLength", None)
                             .and_then(|v| v.split_whitespace().next().and_then(|n| n.parse::<f32>().ok()))
                             .map(|km| km * 1000.0);
+                        *crate::reffile::TRACK_LEN.lock().unwrap() = slow.track_len_m.unwrap_or(0.0) as f64;
                         // B3: piazzola e limite in corsia («DriverPitTrkPct: 0.0412», «TrackPitSpeedLimit: 60.00 kph»)
                         slow.pit_stall_pct = irsdk::yaml_value(&yaml, "DriverPitTrkPct", None).and_then(|v| v.parse::<f32>().ok()).filter(|p| *p >= 0.0 && *p <= 1.0);
                         slow.pit_limit_kmh = irsdk::yaml_value(&yaml, "TrackPitSpeedLimit", None).and_then(|v| v.split_whitespace().next().and_then(|n| n.parse::<f32>().ok()));

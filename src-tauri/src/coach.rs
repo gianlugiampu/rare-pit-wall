@@ -206,6 +206,19 @@ pub fn prefer_mate() -> bool {
     PREF.lock().unwrap().as_str() == "compagno"
 }
 
+/// Il riferimento scelto che non è il tuo migliore: il compagno (della stessa pista e auto) o il giro da file (B3).
+/// (chiave per riconoscere quando cambia, nome, giro)
+pub fn chosen_ref() -> Option<(String, String, Lap)> {
+    match PREF.lock().unwrap().as_str() {
+        "compagno" => {
+            let m = MATE.lock().unwrap();
+            m.as_ref().filter(|(k, _, _)| *k == *CUR.lock().unwrap()).map(|(k, name, l)| (format!("m{k}{}", l.t.last().unwrap_or(&0.0)), name.clone(), l.clone()))
+        }
+        "file" => crate::reffile::FILE_REF.lock().unwrap().as_ref().map(|(name, l)| (format!("f{name}{}", l.t.last().unwrap_or(&0.0)), name.clone(), l.clone())),
+        _ => None,
+    }
+}
+
 struct Zone {
     s: usize,
     e: usize,
@@ -530,12 +543,7 @@ static PLAN: Mutex<Option<(String, std::sync::Arc<Plan>)>> = Mutex::new(None);
 
 /// Il piano del riferimento in uso (compagno, se scelto e scaricato per questa pista e auto, altrimenti il tuo migliore)
 pub fn current_plan() -> Option<std::sync::Arc<Plan>> {
-    let mate = if prefer_mate() {
-        let m = MATE.lock().unwrap();
-        m.as_ref().filter(|(k, _, _)| *k == *CUR.lock().unwrap()).map(|(k, name, l)| (format!("m{k}{}", l.t.last().unwrap_or(&0.0)), name.clone(), l.clone()))
-    } else {
-        None
-    };
+    let mate = chosen_ref();
     let (key, who, lap) = match mate {
         Some(x) => x,
         None => {

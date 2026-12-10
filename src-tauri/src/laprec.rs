@@ -432,12 +432,7 @@ impl LapRec {
             return; // in gara il coach sta zitto
         }
         let Some(lap) = crate::coach::Lap::from_json(data) else { return };
-        let key = self.ref_key();
-        let mate = if crate::coach::prefer_mate() {
-            crate::coach::MATE.lock().unwrap().clone().filter(|(k, _, _)| *k == key).map(|(_, name, l)| (name, l))
-        } else {
-            None
-        };
+        let mate = crate::coach::chosen_ref().map(|(_, name, l)| (name, l));
         let (who, reference) = match mate {
             Some(m) => m,
             None => match self.best_tel.as_ref() {
