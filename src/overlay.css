@@ -548,3 +548,28 @@ body.vis-hide { visibility: hidden; }
 .mappa .wind b { color: #fff; font-weight: 700; }
 .mappa .wind small { font-size: 8.5px; color: var(--ink-400); }
 .mappa.ruota .wind { position: absolute; left: 6px; bottom: 5px; padding: 0; }
+
+/* Novità del 10/12/2026: luci di cambiata, dato a scelta, avviso giro più veloce */
+.luci { padding: 8px 12px 10px; width: 340px; }
+.luci .leds { display: flex; gap: 5px; justify-content: center; }
+.luci .leds i { width: 20px; height: 20px; border-radius: 50%; background: rgb(255 255 255 / .08); }
+.luci .leds i.g { background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
+.luci .leds i.y { background: #ffc93c; box-shadow: 0 0 8px #ffc93c; }
+.luci .leds i.r { background: #ff4d6a; box-shadow: 0 0 8px #ff4d6a; }
+.luci .leds i.b { background: #4da3ff; box-shadow: 0 0 10px #4da3ff; }
+.luci .leds.bar { gap: 2px; }
+.luci .leds.bar i { width: auto; flex: 1; height: 10px; border-radius: 2px; }
+.luci .gear { display: flex; justify-content: center; align-items: baseline; gap: 14px; margin-top: 6px; font-size: 12px; }
+.luci .gear b { font: 700 30px/1 "Good Timing", sans-serif; color: #fff; min-width: 24px; text-align: center; }
+.light .luci .leds i { box-shadow: none !important; }
+.dato { padding: 6px 12px 8px; width: max-content; min-width: 120px; }
+.dato .k { font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-400); font-weight: 700; }
+.dato .v b { font: 700 24px/1.1 "Good Timing", sans-serif; color: #fff; font-variant-numeric: tabular-nums; }
+.dato .v small { font: 700 12px Montserrat, sans-serif; color: var(--ink-400); margin-left: 3px; }
+.dato .v.slow b { color: var(--lap-slow); }
+.dato .v.bad b { color: var(--lap-invalid); }
+.giroveloce { display: flex; align-items: center; gap: 10px; padding: 8px 14px; width: max-content; min-width: 300px; box-shadow: 0 0 0 1px var(--lap-best) inset; }
+.giroveloce .gv-k { font-size: 10px; letter-spacing: .1em; color: var(--lap-best); }
+.giroveloce .gv-n { color: #fff; font-weight: 700; font-size: 13px; }
+.giroveloce .gv-t { margin-left: auto; font: 700 18px "Good Timing", sans-serif; color: var(--lap-best); font-variant-numeric: tabular-nums; }
+.giroveloce.mine .gv-n { color: var(--purple-200); }

@@ -58,6 +58,11 @@ const OV: Record<string, { tip?: string; also?: string[]; note?: string }> = {
   direzione: { tip: "Tienilo in alto al centro: compare solo quando c'è un messaggio e sparisce da solo. La bandiera grande resta nell'overlay Bandiere.", also: ["ov-bandiere", "ov-incidenti"] },
   deltagiro: { tip: "Guardalo nei rettilinei o a fine giro: i rettangoli rossi sono le curve dove perdi di più rispetto al riferimento del Delta.", also: ["ov-delta", "ov-mappa"] },
   velcurve: { tip: "Se in una curva la minima è più bassa del riferimento, prova a frenare un po' meno o a rilasciare prima. Serve il Coach acceso.", also: ["ov-curva", "ov-frenata"] },
+  luci: { tip: "Cambia quando diventano tutte blu: i giri giusti sono quelli che iRacing indica per la tua auto.", also: ["ov-pedali"] },
+  dato: { tip: "Ne hai tre (Dato a scelta 1, 2 e 3): mettili dove ti servono con «Sposta». Le soglie colorano il numero di giallo e rosso.", also: ["ov-sessione"] },
+  dato2: { tip: "Come «Dato a scelta 1», con un altro valore.", also: ["ov-dato"] },
+  dato3: { tip: "Come «Dato a scelta 1», con un altro valore.", also: ["ov-dato"] },
+  giroveloce: { tip: "Con «Solo Rare» compare solo quando tu o un compagno fate il giro più veloce.", also: ["ov-classifica"] },
   pedali: { tip: "Utile in allenamento per vedere se freni a fondo o se dai gas troppo presto in uscita.", also: ["ov-tracce"] },
 };
 

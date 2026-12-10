@@ -74,6 +74,12 @@ pub const KINDS: &[Kind] = &[
     Kind { on: false, ..kind("direzione", "Direzione gara", (330.0, 150.0), (0.5, 0.2)) },
     Kind { on: false, ..kind("deltagiro", "Delta lungo il giro", (400.0, 170.0), (0.5, 0.7)) },
     Kind { on: false, ..kind("velcurve", "Velocità in curva", (330.0, 190.0), (0.16, 0.5)) },
+    // novità del 10/12/2026 (bozze approvate da Gianluca), spente di base
+    Kind { on: false, ..kind("luci", "Luci di cambiata", (340.0, 80.0), (0.5, 0.08)) },
+    Kind { on: false, ..kind("dato", "Dato a scelta 1", (150.0, 60.0), (0.1, 0.62)) },
+    Kind { on: false, ..kind("dato2", "Dato a scelta 2", (150.0, 60.0), (0.1, 0.7)) },
+    Kind { on: false, ..kind("dato3", "Dato a scelta 3", (150.0, 60.0), (0.1, 0.78)) },
+    Kind { on: false, ..kind("giroveloce", "Avviso giro più veloce", (320.0, 54.0), (0.5, 0.14)) },
     // P8.4: box del pit wall (spento di base, compare solo quando arriva un messaggio) e radar a luci
     Kind { on: false, ..kind("box", "Box del pit wall", (330.0, 34.0), (0.16, 0.34)) },
     // radar a barre: due barre ai lati della tua auto, spostabili e ridimensionabili (scelta di Gianluca del 24/11/2026)
@@ -1168,6 +1174,10 @@ struct Fast {
     long_g: f32,
     /// B3 (8/12/2026): nella corsia box (overlay Aiuto ai box)
     on_pit_road: bool,
+    /// R4 (10/12/2026): giri del motore per le luci di cambiata (prima luce, cambiata, lampeggio)
+    sl_first: f32,
+    sl_shift: f32,
+    sl_blink: f32,
 }
 
 /// Dati lenti (4 volte al secondo): giri, tempi, benzina, sessione
@@ -1223,7 +1233,18 @@ struct Slow {
     /// gomme: temperatura esterno/centro/interno (°C) e usura (0–1) di ant. sx, ant. dx, post. sx, post. dx
     tyre_temp: Vec<[f32; 3]>,
     tyre_wear: Vec<[f32; 3]>,
+    /// R5: valori di iRacing per «Dato a scelta» (nome della variabile → valore)
+    data: BTreeMap<String, f32>,
 }
+
+/// R5 · variabili di iRacing che si possono scegliere nell'overlay «Dato a scelta»
+const DATA_VARS: &[&str] = &[
+    "WaterTemp", "OilTemp", "OilPress", "FuelPress", "Voltage", "ManifoldPress", "FuelLevel", "FuelUsePerHour",
+    "dcBrakeBias", "dcTractionControl", "dcTractionControl2", "dcABS", "dcAntiRollFront", "dcAntiRollRear", "dcEnginePower",
+    "dcFuelMixture", "dcThrottleShape", "dcWeightJackerRight", "TrackTempCrew", "AirTemp", "RelativeHumidity",
+    "LFtempCM", "RFtempCM", "LRtempCM", "RRtempCM", "LFwearM", "RFwearM", "LRwearM", "RRwearM",
+    "LFcoldPressure", "RFcoldPressure", "LRcoldPressure", "RRcoldPressure", "PlayerCarMyIncidentCount",
+];
 
 /// M4 · secondi persi con una sosta, dal calcolo del rientro dello Stratega (thread di Serena)
 pub static PIT_LOSS: Mutex<Option<f32>> = Mutex::new(None);
@@ -1705,6 +1726,9 @@ fn start_reader(app: AppHandle) {
                     fast.gear = s.get("Gear").map(|v| v.as_i32()).unwrap_or(0);
                     fast.speed_kmh = f(s, "Speed") * 3.6;
                     fast.rpm = f(s, "RPM");
+                    fast.sl_first = f(s, "PlayerCarSLFirstRPM");
+                    fast.sl_shift = f(s, "PlayerCarSLShiftRPM");
+                    fast.sl_blink = f(s, "PlayerCarSLBlinkRPM");
                     fast.lap_pct = f(s, "LapDistPct");
                     fast.lap_cur = f(s, "LapCurrentLapTime");
                     fast.delta_best = ok(s, "LapDeltaToBestLap_OK").then(|| f(s, "LapDeltaToBestLap"));
@@ -1886,6 +1910,15 @@ fn start_reader(app: AppHandle) {
                         // B3: gomme per l'Aiuto ai box (iRacing aggiorna questi valori quando sei ai box)
                         slow.tyre_temp = ["LF", "RF", "LR", "RR"].iter().map(|w| [f(s, &format!("{w}tempCL")), f(s, &format!("{w}tempCM")), f(s, &format!("{w}tempCR"))]).collect();
                         slow.tyre_wear = ["LF", "RF", "LR", "RR"].iter().map(|w| [f(s, &format!("{w}wearL")), f(s, &format!("{w}wearM")), f(s, &format!("{w}wearR"))]).collect();
+                        // R5 (10/12/2026): valori per «Dato a scelta», solo con uno di quegli overlay aperto
+                        slow.data.clear();
+                        if ["dato", "dato2", "dato3"].iter().any(|id| app.get_webview_window(&label(id)).is_some()) || OBS_SEEN.lock().unwrap().is_some() {
+                            for k in DATA_VARS {
+                                if let Some(v) = s.get(k) {
+                                    slow.data.insert(k.to_string(), v.as_f64() as f32);
+                                }
+                            }
+                        }
                         slow.session_state = s.get("SessionState").map(|v| v.as_i32()).unwrap_or(0);
                         slow.laps_total = s.get("SessionLapsTotal").map(|v| v.as_i32()).filter(|v| *v > 0 && *v < 32000);
                         slow.me = s.get("PlayerCarIdx").map(|v| v.as_i32()).unwrap_or(-1);
@@ -1941,7 +1974,7 @@ fn start_reader(app: AppHandle) {
             // R0 (10/12/2026): con Relative, Classifica, Mappa e gli altri overlay delle auto il cronometro gira a ogni
             // lettura (60 al secondo); le auto si mandano 60 volte al secondo con la Mappa o il radar a barre aperti,
             // 30 negli altri casi (prima erano 10)
-            let cars_win = obs || ["relative", "classifica", "mappa", "stratega", "cartello"].iter().any(|id| app.get_webview_window(&label(id)).is_some());
+            let cars_win = obs || ["relative", "classifica", "mappa", "stratega", "cartello", "giroveloce"].iter().any(|id| app.get_webview_window(&label(id)).is_some());
             let smooth = bars_open || app.get_webview_window(&label("mappa")).is_some();
             let read_cars = cars_win || bars_open || (director && tick % 60 == 0);
             let need_cars = (bars_open || cars_win) && (smooth || tick % 2 == 0) || (director && tick % 60 == 0);

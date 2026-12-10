@@ -423,6 +423,61 @@ export const DEFS: Record<string, Def> = {
     fields: [{ key: "exit", label: "Velocità massima prima della frenata dopo", def: true }],
     choices: [{ key: "rows", label: "Curve", options: [["3", "Ultime 3"], ["5", "Ultime 5"]], def: "3" }],
   },
+  // ——— Novità del 10/12/2026 (bozze approvate da Gianluca) ———
+  luci: {
+    name: "Luci di cambiata",
+    desc: "Le luci di cambiata come nel cruscotto del telefono: verdi, gialle e rosse salendo di giri, tutte blu quando è il momento di cambiare. I giri giusti li dà iRacing per ogni auto.",
+    defOn: false,
+    fields: [
+      { key: "info", label: "Marcia, giri e velocità", def: true },
+      { key: "blink", label: "Lampeggio quando sei al limitatore", def: true },
+    ],
+    choices: [{ key: "style", label: "Forma", options: [["pallini", "Pallini"], ["barra", "Barra"]], def: "pallini" }],
+  },
+  dato: {
+    name: "Dato a scelta 1",
+    desc: "Un riquadro con un solo valore di iRacing scelto da te (temperature, pressioni, ripartizione dei freni, mappe…). Giallo e rosso oltre le soglie che scegli (0 = niente colore). Le gomme iRacing le misura solo al box.",
+    defOn: false,
+    fields: [{ key: "name", label: "Nome del dato", def: true }],
+    choices: [{ key: "what", label: "Dato", options: [["water","Temp. acqua"],["oil","Temp. olio"],["oilp","Pressione olio"],["fuelp","Pressione benzina"],["volt","Batteria"],["boost","Pressione collettore (turbo)"],["fuel","Benzina nel serbatoio"],["fuelh","Consumo all'ora"],["bias","Ripartizione freni"],["tc","Controllo trazione"],["tc2","Controllo trazione 2"],["abs","ABS"],["arbf","Barra antirollio anteriore"],["arbr","Barra antirollio posteriore"],["map","Mappa motore"],["track","Temp. pista"],["air","Temp. aria"],["hum","Umidità"],["tlf","Gomma ant. sx (letta al box)"],["trf","Gomma ant. dx (letta al box)"],["tlr","Gomma post. sx (letta al box)"],["trr","Gomma post. dx (letta al box)"],["plf","Pressione ant. sx a freddo"],["prf","Pressione ant. dx a freddo"],["inc","Incidenti"],["rpm","Giri motore"],["speed","Velocità"],["gear","Marcia"],["brake","Freno"],["thr","Gas"],["latg","Forza G laterale"]], def: "water" }],
+    ranges: [
+      { key: "warn", label: "Giallo da", min: 0, max: 400, step: 1, def: 0, unit: "" },
+      { key: "alarm", label: "Rosso da", min: 0, max: 400, step: 1, def: 0, unit: "" },
+    ],
+  },
+  dato2: {
+    name: "Dato a scelta 2",
+    desc: "Un riquadro con un solo valore di iRacing scelto da te (temperature, pressioni, ripartizione dei freni, mappe…). Giallo e rosso oltre le soglie che scegli (0 = niente colore). Le gomme iRacing le misura solo al box.",
+    defOn: false,
+    fields: [{ key: "name", label: "Nome del dato", def: true }],
+    choices: [{ key: "what", label: "Dato", options: [["water","Temp. acqua"],["oil","Temp. olio"],["oilp","Pressione olio"],["fuelp","Pressione benzina"],["volt","Batteria"],["boost","Pressione collettore (turbo)"],["fuel","Benzina nel serbatoio"],["fuelh","Consumo all'ora"],["bias","Ripartizione freni"],["tc","Controllo trazione"],["tc2","Controllo trazione 2"],["abs","ABS"],["arbf","Barra antirollio anteriore"],["arbr","Barra antirollio posteriore"],["map","Mappa motore"],["track","Temp. pista"],["air","Temp. aria"],["hum","Umidità"],["tlf","Gomma ant. sx (letta al box)"],["trf","Gomma ant. dx (letta al box)"],["tlr","Gomma post. sx (letta al box)"],["trr","Gomma post. dx (letta al box)"],["plf","Pressione ant. sx a freddo"],["prf","Pressione ant. dx a freddo"],["inc","Incidenti"],["rpm","Giri motore"],["speed","Velocità"],["gear","Marcia"],["brake","Freno"],["thr","Gas"],["latg","Forza G laterale"]], def: "bias" }],
+    ranges: [
+      { key: "warn", label: "Giallo da", min: 0, max: 400, step: 1, def: 0, unit: "" },
+      { key: "alarm", label: "Rosso da", min: 0, max: 400, step: 1, def: 0, unit: "" },
+    ],
+  },
+  dato3: {
+    name: "Dato a scelta 3",
+    desc: "Un riquadro con un solo valore di iRacing scelto da te (temperature, pressioni, ripartizione dei freni, mappe…). Giallo e rosso oltre le soglie che scegli (0 = niente colore). Le gomme iRacing le misura solo al box.",
+    defOn: false,
+    fields: [{ key: "name", label: "Nome del dato", def: true }],
+    choices: [{ key: "what", label: "Dato", options: [["water","Temp. acqua"],["oil","Temp. olio"],["oilp","Pressione olio"],["fuelp","Pressione benzina"],["volt","Batteria"],["boost","Pressione collettore (turbo)"],["fuel","Benzina nel serbatoio"],["fuelh","Consumo all'ora"],["bias","Ripartizione freni"],["tc","Controllo trazione"],["tc2","Controllo trazione 2"],["abs","ABS"],["arbf","Barra antirollio anteriore"],["arbr","Barra antirollio posteriore"],["map","Mappa motore"],["track","Temp. pista"],["air","Temp. aria"],["hum","Umidità"],["tlf","Gomma ant. sx (letta al box)"],["trf","Gomma ant. dx (letta al box)"],["tlr","Gomma post. sx (letta al box)"],["trr","Gomma post. dx (letta al box)"],["plf","Pressione ant. sx a freddo"],["prf","Pressione ant. dx a freddo"],["inc","Incidenti"],["rpm","Giri motore"],["speed","Velocità"],["gear","Marcia"],["brake","Freno"],["thr","Gas"],["latg","Forza G laterale"]], def: "oil" }],
+    ranges: [
+      { key: "warn", label: "Giallo da", min: 0, max: 400, step: 1, def: 0, unit: "" },
+      { key: "alarm", label: "Rosso da", min: 0, max: 400, step: 1, def: 0, unit: "" },
+    ],
+  },
+  giroveloce: {
+    name: "Avviso giro più veloce",
+    desc: "Compare per qualche secondo quando qualcuno fa il giro più veloce della sessione: chi è e il tempo. Viola come nei tempi.",
+    defOn: false,
+    fields: [],
+    choices: [
+      { key: "cls", label: "Di quale classe", options: [["mine", "La tua"], ["all", "Tutte"]], def: "mine" },
+      { key: "who", label: "Di chi", options: [["all", "Tutti"], ["rare", "Solo Rare (e tu)"]], def: "all" },
+      { key: "secs", label: "Per quanto", options: [["4", "4 secondi"], ["6", "6 secondi"], ["10", "10 secondi"]], def: "6" },
+    ],
+  },
   benzina: {
     name: "Benzina",
     desc: "Litri, consumi e quanto mettere al box per arrivare in fondo.",

@@ -20,6 +20,8 @@ type Fast = {
   abs?: boolean; inGarage?: boolean;
   /** B2: forza G laterale e longitudinale */
   latG?: number; longG?: number;
+  /** R4: giri del motore per le luci di cambiata */
+  slFirst?: number; slShift?: number; slBlink?: number;
   /** B3: auto nella corsia box */
   onPitRoad?: boolean;
 };
@@ -37,6 +39,8 @@ type Slow = {
   pitLoss?: number | null;
   /** B3: piazzola, limite in corsia box, gomme (LF, RF, LR, RR × esterno/centro/interno) */
   pitStallPct?: number | null; pitLimitKmh?: number | null; tyreTemp?: number[][]; tyreWear?: number[][];
+  /** R5: valori di iRacing per «Dato a scelta» */
+  data?: Record<string, number>;
 };
 type Frame = { fast: Fast; slow?: Slow; cars?: Car[] };
 type View = { el: HTMLElement; update: (f: Fast, s: Slow | null, cars?: Car[] | null) => void };
@@ -1645,6 +1649,151 @@ function buildDeltaGiro(it: Item): View {
 
 // Velocità in curva: minima di ogni curva del Coach contro il riferimento del Coach
 type VcRow = { i: number; min: number; exit: number | null };
+// ——— Novità del 10/12/2026 (bozze approvate da Gianluca) ———
+
+// R4 · Luci di cambiata: verde, giallo, rosso salendo di giri; tutte blu quando è il momento di cambiare
+function buildLuci(it: Item): View {
+  const o = (k: string) => opt(it, "luci", k);
+  const N = 10;
+  const el = document.createElement("div");
+  const bar = o("style") === "barra";
+  el.className = "panel luci tab";
+  el.innerHTML = `<div class="leds${bar ? " bar" : ""}">${"<i></i>".repeat(N)}</div>${o("info") ? `<div class="gear"><span class="muted rpm"></span><b></b><span class="muted kmh"></span></div>` : ""}`;
+  const leds = [...el.querySelectorAll(".leds i")] as HTMLElement[];
+  const gear = el.querySelector(".gear b") as HTMLElement | null;
+  const rpmEl = el.querySelector(".rpm") as HTMLElement | null;
+  const kmh = el.querySelector(".kmh") as HTMLElement | null;
+  return {
+    el,
+    update(f) {
+      let { rpm } = f;
+      let first = f.slFirst ?? 0, shift = f.slShift ?? 0, blink = f.slBlink ?? 0;
+      if (demoMode()) {
+        const ph = (performance.now() / 2600) % 1;
+        first = 5800; shift = 7600; blink = 7800; rpm = 5200 + ph * 2700;
+      }
+      const ok = shift > first && first > 0;
+      el.hidden = !ok && !cfg.edit;
+      const frac = ok ? Math.max(0, Math.min(1, (rpm - first) / (shift - first))) : 0;
+      const lit = Math.round(frac * N);
+      const now = ok && rpm >= shift;
+      const off = now && !!o("blink") && rpm >= (blink || shift) && Math.floor(performance.now() / 90) % 2 === 0;
+      leds.forEach((l, k) => {
+        l.className = now ? (off ? "" : "b") : k < lit ? (k < N * 0.4 ? "g" : k < N * 0.8 ? "y" : "r") : "";
+      });
+      if (gear) gear.textContent = f.gear < 0 ? "R" : f.gear === 0 ? "N" : String(f.gear);
+      if (rpmEl) rpmEl.textContent = `${Math.round(rpm).toLocaleString("it-IT")} giri`;
+      if (kmh) kmh.textContent = `${Math.round(f.speedKmh)} km/h`;
+    },
+  };
+}
+
+// R5 · Dato a scelta: un solo valore di iRacing, giallo e rosso oltre le soglie scelte
+export const DATI: Record<string, { label: string; unit: string; get: (f: Fast, d: Record<string, number>) => number | undefined; dec: number }> = {
+  water: { label: "Temp. acqua", unit: "°C", get: (_, d) => d.WaterTemp, dec: 0 },
+  oil: { label: "Temp. olio", unit: "°C", get: (_, d) => d.OilTemp, dec: 0 },
+  oilp: { label: "Pressione olio", unit: "bar", get: (_, d) => d.OilPress, dec: 1 },
+  fuelp: { label: "Pressione benzina", unit: "bar", get: (_, d) => d.FuelPress, dec: 1 },
+  volt: { label: "Batteria", unit: "V", get: (_, d) => d.Voltage, dec: 1 },
+  boost: { label: "Pressione collettore", unit: "bar", get: (_, d) => d.ManifoldPress, dec: 2 },
+  fuel: { label: "Benzina", unit: "l", get: (_, d) => d.FuelLevel, dec: 1 },
+  fuelh: { label: "Consumo all'ora", unit: "kg/h", get: (_, d) => d.FuelUsePerHour, dec: 0 },
+  bias: { label: "Ripartizione freni", unit: "%", get: (_, d) => d.dcBrakeBias, dec: 1 },
+  tc: { label: "Controllo trazione", unit: "", get: (_, d) => d.dcTractionControl, dec: 0 },
+  tc2: { label: "Controllo trazione 2", unit: "", get: (_, d) => d.dcTractionControl2, dec: 0 },
+  abs: { label: "ABS", unit: "", get: (_, d) => d.dcABS, dec: 0 },
+  arbf: { label: "Barra antirollio ant.", unit: "", get: (_, d) => d.dcAntiRollFront, dec: 0 },
+  arbr: { label: "Barra antirollio post.", unit: "", get: (_, d) => d.dcAntiRollRear, dec: 0 },
+  map: { label: "Mappa motore", unit: "", get: (_, d) => d.dcEnginePower ?? d.dcFuelMixture, dec: 0 },
+  track: { label: "Temp. pista", unit: "°C", get: (_, d) => d.TrackTempCrew, dec: 1 },
+  air: { label: "Temp. aria", unit: "°C", get: (_, d) => d.AirTemp, dec: 1 },
+  hum: { label: "Umidità", unit: "%", get: (_, d) => (d.RelativeHumidity != null ? d.RelativeHumidity * 100 : undefined), dec: 0 },
+  tlf: { label: "Gomma ant. sx (al box)", unit: "°C", get: (_, d) => d.LFtempCM, dec: 0 },
+  trf: { label: "Gomma ant. dx (al box)", unit: "°C", get: (_, d) => d.RFtempCM, dec: 0 },
+  tlr: { label: "Gomma post. sx (al box)", unit: "°C", get: (_, d) => d.LRtempCM, dec: 0 },
+  trr: { label: "Gomma post. dx (al box)", unit: "°C", get: (_, d) => d.RRtempCM, dec: 0 },
+  plf: { label: "Pressione ant. sx (a freddo)", unit: "bar", get: (_, d) => (d.LFcoldPressure != null ? d.LFcoldPressure / 100 : undefined), dec: 2 },
+  prf: { label: "Pressione ant. dx (a freddo)", unit: "bar", get: (_, d) => (d.RFcoldPressure != null ? d.RFcoldPressure / 100 : undefined), dec: 2 },
+  inc: { label: "Incidenti", unit: "x", get: (_, d) => d.PlayerCarMyIncidentCount, dec: 0 },
+  rpm: { label: "Giri motore", unit: "", get: (f) => f.rpm, dec: 0 },
+  speed: { label: "Velocità", unit: "km/h", get: (f) => f.speedKmh, dec: 0 },
+  gear: { label: "Marcia", unit: "", get: (f) => f.gear, dec: 0 },
+  brake: { label: "Freno", unit: "%", get: (f) => f.brake * 100, dec: 0 },
+  thr: { label: "Gas", unit: "%", get: (f) => f.throttle * 100, dec: 0 },
+  latg: { label: "Forza G laterale", unit: "g", get: (f) => (f.latG != null ? Math.abs(f.latG) : undefined), dec: 2 },
+};
+const DEMO_DATA: Record<string, number> = { WaterTemp: 104, OilTemp: 112, OilPress: 5.4, FuelPress: 6, Voltage: 13.4, ManifoldPress: 1.02, FuelLevel: 22.4, FuelUsePerHour: 118, dcBrakeBias: 54.2, dcTractionControl: 6, dcABS: 4, TrackTempCrew: 31.2, AirTemp: 22.4, RelativeHumidity: 0.62, LFtempCM: 86, RFtempCM: 88, LRtempCM: 84, RRtempCM: 85, LFcoldPressure: 165, RFcoldPressure: 165, PlayerCarMyIncidentCount: 4 };
+function buildDato(kind: string) {
+  return (it: Item): View => {
+    const o = (k: string) => opt(it, kind, k);
+    const what = DATI[String(o("what"))] ?? DATI.water;
+    const el = document.createElement("div");
+    el.className = "panel dato tab";
+    el.innerHTML = `${o("name") ? `<div class="k">${what.label}</div>` : ""}<div class="v"><b></b><small>${what.unit}</small></div>`;
+    const v = el.querySelector(".v b") as HTMLElement;
+    const box = el.querySelector(".v") as HTMLElement;
+    return {
+      el,
+      update(f, s) {
+        const sl = s ?? lastSlow;
+        const data = demoMode() && !sl?.data?.WaterTemp ? DEMO_DATA : sl?.data ?? {};
+        const x = what.get(f, data);
+        v.textContent = x == null || Number.isNaN(x) ? "–" : x.toLocaleString("it-IT", { minimumFractionDigits: what.dec, maximumFractionDigits: what.dec });
+        const y = Number(o("warn")) || 0, r = Number(o("alarm")) || 0;
+        box.className = `v${x != null && r > 0 && x >= r ? " bad" : x != null && y > 0 && x >= y ? " slow" : ""}`;
+      },
+    };
+  };
+}
+
+// A4 · Avviso giro più veloce: chi fa il giro più veloce della sessione, per qualche secondo
+function buildGiroVeloce(it: Item): View {
+  const o = (k: string) => opt(it, "giroveloce", k);
+  const el = document.createElement("div");
+  el.className = "panel giroveloce tab";
+  el.innerHTML = `<span class="gv-k d">GIRO PIÙ VELOCE</span><span class="gv-n"></span><span class="gv-t"></span>`;
+  const nEl = el.querySelector(".gv-n") as HTMLElement, tEl = el.querySelector(".gv-t") as HTMLElement;
+  let best = Infinity, sess = "", until = 0, seeded = false;
+  return {
+    el,
+    update(_f, s, cars) {
+      const sl = s ?? lastSlow;
+      const list = cars ?? lastCars;
+      const secs = Number(o("secs")) || 6;
+      if (demoMode()) {
+        const d = driverOf(2);
+        nEl.textContent = `#${d?.number ?? "41"} ${d?.name ?? "K. Müller"}`;
+        tEl.textContent = lapTime(105.21, 3);
+        el.hidden = false;
+        return;
+      }
+      if (sl && sl.session !== sess) { sess = sl.session; best = Infinity; seeded = false; until = 0; }
+      if (sl && list?.length) {
+        const myCls = driverOf(sl.me)?.classId;
+        let top: Car | null = null;
+        for (const c of list) {
+          if (!(c.best > 0)) continue;
+          if (o("cls") === "mine" && myCls != null && driverOf(c.i)?.classId !== myCls) continue;
+          if (!top || c.best < top.best) top = c;
+        }
+        if (top && top.best < best - 0.0005) {
+          // al primo giro di lettura si prende il migliore com'è, senza avviso
+          if (seeded && (o("who") !== "rare" || driverOf(top.i)?.rare || top.i === sl.me)) {
+            const d = driverOf(top.i);
+            nEl.textContent = top.i === sl.me ? "Il tuo" : `#${d?.number ?? ""} ${d?.name ?? ""}`;
+            tEl.textContent = lapTime(top.best, 3);
+            el.classList.toggle("mine", top.i === sl.me);
+            until = Date.now() + secs * 1000;
+          }
+          best = top.best;
+          seeded = true;
+        } else if (!seeded && list.length) seeded = true;
+      }
+      el.hidden = Date.now() > until;
+    },
+  };
+}
+
 function buildVelCurve(it: Item): View {
   const o = (k: string) => opt(it, "velcurve", k);
   const rows = Number(o("rows")) || 3;
@@ -2116,6 +2265,7 @@ const BUILDERS: Record<string, (it: Item) => View> = {
   frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar, tempi: buildTempi, benzinamini: buildBenzinaMini, countdown: buildCountdown, cartello: buildCartello,
   forzag: buildForzaG, grafico: buildGrafico, arriva: buildArriva, linea: carView(buildLinea),
   aibox: buildAiBox, distacchi: buildDistacchi, direzione: buildDirezione, deltagiro: buildDeltaGiro, velcurve: buildVelCurve,
+  luci: buildLuci, dato: buildDato("dato"), dato2: buildDato("dato2"), dato3: buildDato("dato3"), giroveloce: buildGiroVeloce,
   mappa: (it) => {
     const v = buildMappa(it);
     return {
