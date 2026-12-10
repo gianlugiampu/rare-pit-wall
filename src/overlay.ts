@@ -691,7 +691,7 @@ function buildRadarBars(it: Item): View {
 // ——— Coach in overlay (bozza v1 approvata): Curve, Frenata, Gas e freno ———
 type CoachView = {
   rev: number; who: string; total: number | null; cur: number; loss: (number | null)[]; zones?: [number, number][];
-  next: { n: number; distM: number; now: boolean; gear: number; minSpd: number; lastDiffM: number | null; dir?: string; how?: string } | null;
+  next: { n: number; distM: number; now: boolean; gear: number; minSpd: number; lastDiffM: number | null; dir?: string; how?: string; grade?: number; then?: string } | null;
 };
 const demoCoach = (t: number): CoachView => {
   const ph = (t / 6000) % 1;

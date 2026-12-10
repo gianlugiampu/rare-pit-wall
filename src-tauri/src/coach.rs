@@ -118,6 +118,31 @@ pub fn mate_delta(pct: f32, lap_cur: f32) -> Option<(f32, f32, String)> {
 
 /// Modalità Scoperta (scelta di Gianluca del 26/11/2026): in prova, prima di ogni curva, verso, marcia e frenata
 pub static DISCOVER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// T3 · note di curva a voce nella Scoperta (10/12/2026): «Curva 3, tre a destra, terza, frena»
+pub static RALLY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// T3 · note di curva come un copilota di rally (bozza approvata il 10/12/2026): da 1 (tornante) a 6 (quasi dritto),
+/// dalla velocità minima del riferimento del Coach in quella curva. Vale su tutte le piste senza scrivere niente a mano.
+pub fn grade(min_spd_kmh: f64) -> u8 {
+    match min_spd_kmh {
+        v if v < 65.0 => 1,
+        v if v < 95.0 => 2,
+        v if v < 125.0 => 3,
+        v if v < 155.0 => 4,
+        v if v < 190.0 => 5,
+        _ => 6,
+    }
+}
+const GRADE_WORDS: [&str; 7] = ["", "uno", "due", "tre", "quattro", "cinque", "sei"];
+
+/// T3: «Curva 3 a destra, terza, frena» → «Curva 3, tre a destra, terza, frena» (solo la prima frase della curva)
+pub fn rally_line(line: &str, n: usize, g: u8) -> String {
+    let head = format!("Curva {n}");
+    match line.strip_prefix(&head) {
+        Some(rest) => format!("{head}, {}{rest}", GRADE_WORDS[g.min(6) as usize]),
+        None => line.to_string(),
+    }
+}
 
 /// V3 · ultimo consiglio dato (per «dove perdo tempo?»)
 pub static LAST: Mutex<Option<String>> = Mutex::new(None);
@@ -561,6 +586,9 @@ pub struct NextBrake {
     /// overlay «Prossima curva» (2/12/2026): verso («a destra», «esse sinistra destra») e cosa fare («frena forte»)
     pub dir: String,
     pub how: String,
+    /// T3 (10/12/2026): nota della curva da 1 a 6 e la curva dopo («5 a sinistra, in pieno»)
+    pub grade: u8,
+    pub then: String,
 }
 
 impl Live {
@@ -594,7 +622,11 @@ impl Live {
                     let tp = (at - lead / len).rem_euclid(1.0);
                     let crossed = if pct >= self.last_pct { self.last_pct < tp && pct >= tp } else { tp > self.last_pct || tp <= pct };
                     if crossed {
-                        crate::say_text(line);
+                        if RALLY.load(std::sync::atomic::Ordering::Relaxed) {
+                            crate::say_text(&rally_line(line, i + 1, grade(zp.min_spd)));
+                        } else {
+                            crate::say_text(line);
+                        }
                     }
                 }
             }
@@ -626,11 +658,18 @@ impl Live {
             if (dist > 0.0 && dist <= 400.0) || braking_now {
                 if next.as_ref().map_or(true, |x| dist < x.dist_m as f64) {
                     // dalla frase della Scoperta: «Curva 5 a destra, terza, frena forte»
-                    let call = zp.calls.first().map(|c| c.1.clone()).unwrap_or_default();
-                    let parts: Vec<&str> = call.split(',').map(|x| x.trim()).collect();
-                    let dir = parts.first().map(|p| p.trim_start_matches(&format!("Curva {}", i + 1)).trim().to_string()).unwrap_or_default();
-                    let how = if parts.len() >= 3 { parts[parts.len() - 1].to_string() } else { String::new() };
-                    next = Some(NextBrake { n: i + 1, dist_m: dist.max(0.0) as f32, now: braking_now, gear: zp.gear, min_spd: zp.min_spd as f32, last_diff_m: self.brake_diff[i], dir, how });
+                    let words = |k: usize, zp: &ZonePlan| {
+                        let call = zp.calls.first().map(|c| c.1.clone()).unwrap_or_default();
+                        let parts: Vec<String> = call.split(',').map(|x| x.trim().to_string()).collect();
+                        let dir = parts.first().map(|p| p.trim_start_matches(&format!("Curva {}", k + 1)).trim().to_string()).unwrap_or_default();
+                        let how = if parts.len() >= 3 || parts.last().is_some_and(|p| p == "in pieno") { parts[parts.len() - 1].clone() } else { String::new() };
+                        (dir, how)
+                    };
+                    let (dir, how) = words(i, zp);
+                    let j = (i + 1) % z;
+                    let (d2, h2) = words(j, &plan.zones[j]);
+                    let then = format!("{} {}{}", grade(plan.zones[j].min_spd), d2, if h2.is_empty() { String::new() } else { format!(", {h2}") }).replace("  ", " ");
+                    next = Some(NextBrake { n: i + 1, dist_m: dist.max(0.0) as f32, now: braking_now, gear: zp.gear, min_spd: zp.min_spd as f32, last_diff_m: self.brake_diff[i], dir, how, grade: grade(zp.min_spd), then });
                 }
             }
             // bip 3-2-1: a 50, 33 e 17 m, lungo al punto di frenata, doppio quando rilasciare
