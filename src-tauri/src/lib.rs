@@ -9,6 +9,7 @@ pub mod coach;
 mod controls;
 mod dash;
 mod engineer;
+mod handling;
 mod irsdk;
 mod laprec;
 mod live;
@@ -1701,6 +1702,8 @@ fn apply_engineer(app: &AppHandle, shared: &Arc<Shared>, settings: engineer::Set
     *coach::PREF.lock().unwrap() = settings.coach_ref.clone();
     coach::DISCOVER.store(settings.discover, std::sync::atomic::Ordering::Relaxed);
     coach::RALLY.store(settings.rally, std::sync::atomic::Ordering::Relaxed);
+    handling::ON.store(settings.handling, std::sync::atomic::Ordering::Relaxed);
+    handling::ONLY_REPEATED.store(settings.handling_rep, std::sync::atomic::Ordering::Relaxed);
     *voice::OUT_DEVICE.lock().unwrap() = settings.out_device.clone();
     *coach::BEEP.lock().unwrap() = (settings.beep, [settings.beep_practice, settings.beep_quali, settings.beep_race], settings.volume as f32 / 100.0);
     let mut c = load_config(app);
@@ -1788,6 +1791,8 @@ fn settings_restore(app: AppHandle, shared: tauri::State<Arc<Shared>>) -> Result
         *coach::PREF.lock().unwrap() = e.coach_ref.clone();
         coach::DISCOVER.store(e.discover, std::sync::atomic::Ordering::Relaxed);
         coach::RALLY.store(e.rally, std::sync::atomic::Ordering::Relaxed);
+        handling::ON.store(e.handling, std::sync::atomic::Ordering::Relaxed);
+        handling::ONLY_REPEATED.store(e.handling_rep, std::sync::atomic::Ordering::Relaxed);
         *voice::OUT_DEVICE.lock().unwrap() = e.out_device.clone();
         c.engineer = e;
     }
@@ -2025,6 +2030,8 @@ pub fn run() {
             *coach::PREF.lock().unwrap() = eng_settings.coach_ref.clone();
             coach::DISCOVER.store(eng_settings.discover, std::sync::atomic::Ordering::Relaxed);
             coach::RALLY.store(eng_settings.rally, std::sync::atomic::Ordering::Relaxed);
+            handling::ON.store(eng_settings.handling, std::sync::atomic::Ordering::Relaxed);
+            handling::ONLY_REPEATED.store(eng_settings.handling_rep, std::sync::atomic::Ordering::Relaxed);
             *voice::OUT_DEVICE.lock().unwrap() = eng_settings.out_device.clone();
             *coach::BEEP.lock().unwrap() = (eng_settings.beep, [eng_settings.beep_practice, eng_settings.beep_quali, eng_settings.beep_race], eng_settings.volume as f32 / 100.0);
             *shared.engineer.lock().unwrap() = eng_settings;

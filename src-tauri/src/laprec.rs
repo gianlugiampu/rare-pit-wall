@@ -53,6 +53,9 @@ struct Sample {
     str_: f64,
     lat: f64,
     lon: f64,
+    /// T2: rotazione dell'auto (rad/s) e G laterale, per sottosterzo e sovrasterzo
+    yaw: f64,
+    lat_g: f64,
 }
 
 /// Giro ridotto a 500 punti alla stessa distanza (formato della pagina Telemetria, come lib/telemetry.ts del sito)
@@ -282,6 +285,8 @@ impl LapRec {
                 str_: gf(s, "SteeringWheelAngle"),
                 lat,
                 lon,
+                yaw: gf(s, "YawRate"),
+                lat_g: gf(s, "LatAccel") / 9.81,
             });
         }
         if crossed {
@@ -355,6 +360,12 @@ impl LapRec {
                             if let Some(d) = data.as_ref() {
                                 self.coach(d, last * 1000.0);
                             }
+                            // T2: sottosterzo e sovrasterzo, curva per curva (fuori gara, giri puliti)
+                            if clean && self.session_type != "Race" {
+                                if let Some(sm) = samples.as_deref() {
+                                    self.handling(sm);
+                                }
+                            }
                             // C4: i 3 giri puliti più veloci con la loro telemetria
                             if let Some(d) = data.as_ref() {
                                 let ms = last * 1000.0;
@@ -386,6 +397,31 @@ impl LapRec {
     /// P12: pista e auto (numeri iRacing) per il riferimento del compagno, es. «14-160»
     pub fn ref_key(&self) -> String {
         format!("{}-{}", self.track_id.unwrap_or(0), self.cars.get(&self.me).and_then(|c| c.iracing_car_id).unwrap_or(0))
+    }
+
+    /// T2: cerca sottosterzo e sovrasterzo nelle curve del Coach e aggiunge la frase al consiglio di fine giro
+    fn handling(&mut self, sm: &[Sample]) {
+        use std::sync::atomic::Ordering::Relaxed;
+        if !crate::handling::ON.load(Relaxed) {
+            return;
+        }
+        let Some(plan) = crate::coach::current_plan() else { return };
+        let zones: Vec<(f64, f64)> = plan.zones.iter().map(|z| (z.s, z.e)).collect();
+        let pts: Vec<crate::handling::Pt> = sm
+            .iter()
+            .map(|p| crate::handling::Pt { pct: p.pct, t: p.t, v: p.spd, thr: p.thr, brk: p.brk, steer: p.str_, yaw: p.yaw, lat_g: p.lat_g })
+            .collect();
+        let evs = crate::handling::analyze(&pts, &zones);
+        let key = format!("{}-{}", self.key, plan.rev);
+        let mut h = crate::handling::HISTORY.lock().unwrap();
+        let Some(text) = h.get_or_insert_with(Default::default).push(&key, evs, crate::handling::ONLY_REPEATED.load(Relaxed)) else { return };
+        let mut out = crate::coach::OUT.lock().unwrap();
+        let joined = match out.take() {
+            Some(prev) => format!("{prev}. {text}"),
+            None => text,
+        };
+        *crate::coach::LAST.lock().unwrap() = Some(joined.clone());
+        *out = Some(joined);
     }
 
     /// P12: confronta il tuo giro pulito con il riferimento (compagno, se scelto e scaricato, altrimenti il tuo migliore)
