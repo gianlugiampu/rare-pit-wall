@@ -137,6 +137,26 @@ impl Timing {
         c.stint_from.map(|f| (c.laps - f).max(0) as i32)
     }
 
+    /// R1 · Testa a testa (10/12/2026): tempi dei settori di un giro finito, `back` giri fa (0 = l'ultimo).
+    /// `bounds`: inizio di ogni settore in frazioni di giro (0, 0.33, 0.66). None se mancano dei passaggi.
+    pub fn sectors(&self, i: usize, bounds: &[f32], back: i64) -> Option<Vec<f32>> {
+        let c = self.cars.get(&i)?;
+        let lap = c.last_prog.floor() - 1.0 - back as f64;
+        if lap < 0.0 || bounds.is_empty() {
+            return None;
+        }
+        let mut pts: Vec<f64> = bounds.iter().map(|b| lap + *b as f64).collect();
+        pts.push(lap + 1.0 + bounds[0] as f64);
+        let ts: Vec<f64> = pts.iter().map(|p| self.time_at(i, *p)).collect::<Option<_>>()?;
+        Some(ts.windows(2).map(|w| (w[1] - w[0]) as f32).collect())
+    }
+
+    /// R1: media dei settori degli ultimi 3 giri finiti (solo se ci sono tutti e 3)
+    pub fn sectors3(&self, i: usize, bounds: &[f32]) -> Option<Vec<f32>> {
+        let laps: Vec<Vec<f32>> = (0..3).map(|b| self.sectors(i, bounds, b)).collect::<Option<_>>()?;
+        Some((0..laps[0].len()).map(|k| laps.iter().map(|l| l[k]).sum::<f32>() / 3.0).collect())
+    }
+
     /// quando l'auto `i` è passata dal punto `p` (avanzamento nella gara), interpolato tra due punti
     fn time_at(&self, i: usize, p: f64) -> Option<f64> {
         let c = self.cars.get(&i)?;
@@ -214,6 +234,10 @@ mod tests {
         let r = tm.relative(1, 2).unwrap();
         assert!((r + 2.0).abs() < 0.05, "relative dietro {r}");
         assert!(tm.progress(1).unwrap() > tm.progress(2).unwrap());
+        // R1: settori del giro finito, 100 s divisi in tre
+        let s = tm.sectors(1, &[0.0, 0.3, 0.7], 0).unwrap();
+        assert!((s[0] - 30.0).abs() < 0.05 && (s[1] - 40.0).abs() < 0.05 && (s[2] - 30.0).abs() < 0.05, "settori {s:?}");
+        assert!(tm.sectors3(1, &[0.0, 0.5]).is_none());
     }
 
     /// auto doppiata: un giro dietro, sulla stessa parte di pista

@@ -1657,6 +1657,68 @@ function buildDeltaGiro(it: Item): View {
 type VcRow = { i: number; min: number; exit: number | null };
 // ——— Novità del 10/12/2026 (bozze approvate da Gianluca) ———
 
+// R1 · Testa a testa: i tuoi settori contro chi ti precede e chi ti segue (e il compagno), per sapere dove attaccare
+function buildTesta(it: Item): View {
+  const o = (k: string) => opt(it, "testa", k);
+  const avg3 = o("laps") === "3";
+  const el = document.createElement("div");
+  el.className = "panel testa tab";
+  el.innerHTML = `${headHtml("Testa a testa")}<table><thead></thead><tbody></tbody></table><div class="foot muted">verde = lì sei più veloce tu · rosso = lì è più veloce lui</div>`;
+  (el.querySelector(".head .r") as HTMLElement).textContent = avg3 ? "media 3 giri" : "ultimo giro";
+  const head = el.querySelector("thead") as HTMLElement, body = el.querySelector("tbody") as HTMLElement;
+  if (!o("legend")) (el.querySelector(".foot") as HTMLElement).hidden = true;
+  const fmt = (v: number) => (v >= 60 ? lapTime(v, 2) : v.toFixed(2).replace(".", ","));
+  const diff = (d: number) => `<td class="${d < -0.005 ? "pb" : d > 0.005 ? "bad" : ""}">${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d).toFixed(2).replace(".", ",")}</td>`;
+  let last = "";
+  return {
+    el,
+    update(_f, s, cars) {
+      const sl = s ?? lastSlow;
+      let list = cars ?? lastCars;
+      const demo = demoMode();
+      if (demo) list = demoCars(performance.now()).map((c, k) => ({ ...c, sec: [32.4 + ((k * 7) % 5) / 20, 41.1 - ((k * 3) % 4) / 15, 29.8 + ((k * 5) % 3) / 25] }));
+      const me = demo ? list!.find((c) => c.i === (sl?.me ?? 5)) ?? list![5] : list?.find((c) => c.i === sl?.me);
+      const race = (sl?.session ?? "").toLowerCase().includes("race") || demo;
+      el.hidden = !me || (o("when") === "race" && !race && !cfg.edit);
+      if (!me || !list) return;
+      const secOf = (c: Car) => (avg3 ? c.sec3 : c.sec) ?? (demo ? c.sec : undefined);
+      const mine = secOf(me);
+      const myCls = driverOf(me.i)?.classId;
+      const same = list.filter((c) => c.i !== me.i && (myCls == null || driverOf(c.i)?.classId === myCls) && c.cpos > 0);
+      const ahead = same.find((c) => c.cpos === me.cpos - 1);
+      const behind = same.find((c) => c.cpos === me.cpos + 1);
+      const rows: [Car, string][] = [];
+      if (ahead) rows.push([ahead, "davanti"]);
+      rows.push([me, "me"]);
+      if (behind) rows.push([behind, "dietro"]);
+      if (o("mate")) {
+        const mate = same.filter((c) => driverOf(c.i)?.rare && c !== ahead && c !== behind && c.best > 0).sort((a, b) => a.best - b.best)[0];
+        if (mate) rows.push([mate, "mate"]);
+      }
+      const n = mine?.length ?? secOf(rows[0][0])?.length ?? 3;
+      const th = `<tr><th>Pilota</th>${Array.from({ length: n }, (_, k) => `<th>S${k + 1}</th>`).join("")}<th>Giro</th></tr>`;
+      const tot = (v?: number[]) => (v?.length ? v.reduce((a, b) => a + b, 0) : null);
+      const html = rows
+        .map(([c, kind]) => {
+          const d = driverOf(c.i);
+          const who = kind === "me" ? "tu" : (d?.name ?? `#${c.i}`);
+          const name = `<td>P${c.cpos || c.pos} · ${who}${kind === "mate" ? ' <small class="muted">compagno</small>' : ""}</td>`;
+          const v = secOf(c);
+          if (kind === "me") return `<tr class="me">${name}${Array.from({ length: n }, (_, k) => `<td>${v?.[k] != null ? fmt(v[k]) : dash}</td>`).join("")}<td>${tot(v) != null ? fmt(tot(v)!) : dash}</td></tr>`;
+          const cells = Array.from({ length: n }, (_, k) => (v?.[k] != null && mine?.[k] != null ? diff(mine[k] - v[k]) : `<td>${dash}</td>`)).join("");
+          const tm = tot(mine), to = tot(v);
+          return `<tr>${name}${cells}${tm != null && to != null ? diff(tm - to) : `<td>${dash}</td>`}</tr>`;
+        })
+        .join("");
+      if (th + html !== last) {
+        last = th + html;
+        head.innerHTML = th;
+        body.innerHTML = html;
+      }
+    },
+  };
+}
+
 // R4 · Luci di cambiata: verde, giallo, rosso salendo di giri; tutte blu quando è il momento di cambiare
 function buildLuci(it: Item): View {
   const o = (k: string) => opt(it, "luci", k);
@@ -2294,7 +2356,7 @@ const BUILDERS: Record<string, (it: Item) => View> = {
   frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar, tempi: buildTempi, benzinamini: buildBenzinaMini, countdown: buildCountdown, cartello: buildCartello,
   forzag: buildForzaG, grafico: buildGrafico, arriva: buildArriva, linea: carView(buildLinea),
   aibox: buildAiBox, distacchi: buildDistacchi, direzione: buildDirezione, deltagiro: buildDeltaGiro, velcurve: buildVelCurve,
-  luci: buildLuci, dato: buildDato("dato"), dato2: buildDato("dato2"), dato3: buildDato("dato3"), giroveloce: buildGiroVeloce,
+  luci: buildLuci, dato: buildDato("dato"), dato2: buildDato("dato2"), dato3: buildDato("dato3"), giroveloce: buildGiroVeloce, testa: buildTesta,
   mappa: (it) => {
     const v = buildMappa(it);
     return {
@@ -2478,7 +2540,7 @@ function onFrame(fr: Frame) {
       if (mapRev === -1) setMap(demoMap());
       else if (IN_APP) invoke<TrackMap | null>("overlay_map").then(setMap);
     }
-    if (fr.slow.driversRev !== driversRev && (id === "relative" || id === "classifica" || id === "mappa" || id === "stratega" || id === "linea" || id === "arriva" || id === "distacchi" || id === "direzione")) {
+    if (fr.slow.driversRev !== driversRev && (id === "relative" || id === "classifica" || id === "mappa" || id === "stratega" || id === "linea" || id === "arriva" || id === "distacchi" || id === "direzione" || id === "giroveloce" || id === "testa")) {
       driversRev = fr.slow.driversRev;
       if (driversRev === -1) setDrivers(demoDrivers());
       else if (IN_APP) invoke<Drivers>("overlay_drivers").then(setDrivers);

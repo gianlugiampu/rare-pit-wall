@@ -5,6 +5,8 @@ import { opt, type Item } from "./overlay-defs";
 export type Car = {
   i: number; pos: number; cpos: number; lap: number; lapc: number; pct: number; est: number; f2: number;
   last: number; best: number; pit: boolean; surf: number;
+  /** R1 · Testa a testa: settori dell'ultimo giro e media degli ultimi 3, dal cronometro del programma */
+  sec?: number[]; sec3?: number[];
   /** ultimo giro sporco (uscita di pista), cronometrato dal programma */
   dirty?: boolean;
   /** R0 (10/12/2026), dal cronometro del programma: avanzamento nella gara (giri + % del giro, -1 = non visto),

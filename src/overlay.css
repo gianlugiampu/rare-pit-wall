@@ -597,3 +597,13 @@ body.vis-hide { visibility: hidden; }
 .curva .cv-dir.grade { font-size: 15px; }
 .curva .cv-then { font-size: 11px; color: var(--ink-400); margin-top: 5px; border-top: 1px solid rgb(255 255 255 / .07); padding-top: 3px; width: 100%; text-align: center; }
 .light .curva .cv-ic path { stroke: #000; }
+
+/* R1 · Testa a testa (10/12/2026) */
+.testa { width: max-content; min-width: 300px; }
+.testa table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.testa th { font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-400); font-weight: 700; padding: 4px 8px; text-align: right; }
+.testa th:first-child, .testa td:first-child { text-align: left; white-space: nowrap; }
+.testa td { padding: 4px 8px; text-align: right; border-top: 1px solid rgb(255 255 255 / .05); }
+.testa td.pb { color: var(--lap-pb); } .testa td.bad { color: var(--lap-invalid); }
+.testa tr.me td { color: #fff; font-weight: 700; background: rgb(150 0 255 / .14); }
+.testa .foot { font-size: 10.5px; padding: 4px 8px 6px; }

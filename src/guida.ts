@@ -62,6 +62,7 @@ const OV: Record<string, { tip?: string; also?: string[]; note?: string }> = {
   dato: { tip: "Ne hai tre (Dato a scelta 1, 2 e 3): mettili dove ti servono con «Sposta». Le soglie colorano il numero di giallo e rosso.", also: ["ov-sessione"] },
   dato2: { tip: "Come «Dato a scelta 1», con un altro valore.", also: ["ov-dato"] },
   dato3: { tip: "Come «Dato a scelta 1», con un altro valore.", also: ["ov-dato"] },
+  testa: { tip: "In gara guarda il settore verde verso chi ti precede: è lì che puoi preparare il sorpasso.", also: ["ov-relative"] },
   giroveloce: { tip: "Con «Solo Rare» compare solo quando tu o un compagno fate il giro più veloce.", also: ["ov-classifica"] },
   pedali: { tip: "Utile in allenamento per vedere se freni a fondo o se dai gas troppo presto in uscita.", also: ["ov-tracce"] },
 };

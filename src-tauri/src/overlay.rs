@@ -80,6 +80,7 @@ pub const KINDS: &[Kind] = &[
     Kind { on: false, ..kind("dato2", "Dato a scelta 2", (150.0, 60.0), (0.1, 0.7)) },
     Kind { on: false, ..kind("dato3", "Dato a scelta 3", (150.0, 60.0), (0.1, 0.78)) },
     Kind { on: false, ..kind("giroveloce", "Avviso giro più veloce", (320.0, 54.0), (0.5, 0.14)) },
+    Kind { on: false, ..kind("testa", "Testa a testa", (320.0, 150.0), (0.84, 0.3)) },
     // P8.4: box del pit wall (spento di base, compare solo quando arriva un messaggio) e radar a luci
     Kind { on: false, ..kind("box", "Box del pit wall", (330.0, 34.0), (0.16, 0.34)) },
     // radar a barre: due barre ai lati della tua auto, spostabili e ridimensionabili (scelta di Gianluca del 24/11/2026)
@@ -1281,6 +1282,11 @@ struct Car {
     #[serde(skip_serializing_if = "Option::is_none")]
     stint: Option<i32>,
     tyre: i32,
+    /// R1 · Testa a testa: settori dell'ultimo giro e media degli ultimi 3 (solo con quell'overlay aperto)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sec: Option<Vec<f32>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sec3: Option<Vec<f32>>,
 }
 
 /// Cronometro dei giri di ogni auto (richiesta di Gianluca del 4/12/2026: in Classifica e Relative mancavano i giri
@@ -1974,7 +1980,9 @@ fn start_reader(app: AppHandle) {
             // R0 (10/12/2026): con Relative, Classifica, Mappa e gli altri overlay delle auto il cronometro gira a ogni
             // lettura (60 al secondo); le auto si mandano 60 volte al secondo con la Mappa o il radar a barre aperti,
             // 30 negli altri casi (prima erano 10)
-            let cars_win = obs || ["relative", "classifica", "mappa", "stratega", "cartello", "giroveloce"].iter().any(|id| app.get_webview_window(&label(id)).is_some());
+            let cars_win = obs || ["relative", "classifica", "mappa", "stratega", "cartello", "giroveloce", "testa"].iter().any(|id| app.get_webview_window(&label(id)).is_some());
+            let want_sec = obs || app.get_webview_window(&label("testa")).is_some();
+            let sec_bounds: Vec<f32> = if slow.sectors.len() >= 2 { slow.sectors.clone() } else { vec![0.0, 1.0 / 3.0, 2.0 / 3.0] };
             let smooth = bars_open || app.get_webview_window(&label("mappa")).is_some();
             let read_cars = cars_win || bars_open || (director && tick % 60 == 0);
             let need_cars = (bars_open || cars_win) && (smooth || tick % 2 == 0) || (director && tick % 60 == 0);
@@ -2028,6 +2036,8 @@ fn start_reader(app: AppHandle) {
                         offs: timing.offs(i),
                         stint: timing.stint(i),
                         tyre: s.get_at("CarIdxTireCompound", i).map(|v| v.as_i32()).unwrap_or(-1),
+                        sec: if want_sec { timing.sectors(i, &sec_bounds, 0) } else { None },
+                        sec3: if want_sec { timing.sectors3(i, &sec_bounds) } else { None },
                         ..Default::default()
                     });
                 }

@@ -479,6 +479,19 @@ export const DEFS: Record<string, Def> = {
       { key: "alarm", label: "Rosso da", min: 0, max: 400, step: 1, def: 0, unit: "" },
     ],
   },
+  testa: {
+    name: "Testa a testa",
+    desc: "I tuoi settori contro chi ti precede e chi ti segue nella tua classe: verde dove sei più veloce tu (lì puoi attaccare), rosso dove è più veloce lui (lì difenditi). I settori sono quelli di iRacing.",
+    defOn: false,
+    fields: [
+      { key: "mate", label: "Anche il compagno di squadra più veloce", def: false },
+      { key: "legend", label: "Spiegazione dei colori", def: true },
+    ],
+    choices: [
+      { key: "laps", label: "Confronta", options: [["1", "L'ultimo giro"], ["3", "La media degli ultimi 3 giri"]], def: "1" },
+      { key: "when", label: "Quando", options: [["race", "Solo in gara"], ["always", "Sempre"]], def: "race" },
+    ],
+  },
   giroveloce: {
     name: "Avviso giro più veloce",
     desc: "Compare per qualche secondo quando qualcuno fa il giro più veloce della sessione: chi è e il tempo. Viola come nei tempi.",
