@@ -9,7 +9,7 @@
 //! - Le impostazioni (accesi/spenti, trasparenza, grandezza, informazioni da mostrare) sono in `overlay.json`.
 
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, EventTarget, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -1228,7 +1228,7 @@ struct Slow {
 /// M4 · secondi persi con una sosta, dal calcolo del rientro dello Stratega (thread di Serena)
 pub static PIT_LOSS: Mutex<Option<f32>> = Mutex::new(None);
 
-/// P8.3 · un'auto in pista (10 volte al secondo, solo con Relative o Classifica aperti)
+/// P8.3 · un'auto in pista (30-60 volte al secondo dal 10/12/2026, solo con gli overlay delle auto aperti)
 #[derive(Serialize, Default)]
 struct Car {
     i: usize,
@@ -1246,6 +1246,20 @@ struct Car {
     surf: i32,
     /// ultimo giro sporco (uscita di pista): tempo cronometrato dal programma, iRacing non lo dà (4/12/2026)
     dirty: bool,
+    /// R0 (10/12/2026), dal nostro cronometro (timing.rs): avanzamento nella gara (giri + % del giro), distacco dal primo
+    /// della classe e dall'auto davanti nella classe (None = doppiata, si mostrano i giri), distacco sulla pista da te
+    /// (positivo = davanti), uscite di pista, giri dall'ultima sosta, mescola delle gomme (-1 = non si sa)
+    prog: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    gap: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    int: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rel: Option<f32>,
+    offs: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    stint: Option<i32>,
+    tyre: i32,
 }
 
 /// Cronometro dei giri di ogni auto (richiesta di Gianluca del 4/12/2026: in Classifica e Relative mancavano i giri
@@ -1297,6 +1311,92 @@ impl LapClock {
     }
 }
 
+/// R0 (10/12/2026) · ordine dal vivo e distacchi dal nostro cronometro.
+/// In gara, mentre si corre, la posizione è quella sulla pista (giri + punto del giro) e cambia nel momento del sorpasso;
+/// iRacing la aggiorna solo quando un'auto passa sul traguardo. Prima del via vale la griglia, dopo la bandiera a
+/// scacchi l'ordine ufficiale (chi arriva prima resta davanti anche se poi rallenta).
+fn live_order(cars: &mut [Car], timing: &crate::timing::Timing, slow: &Slow) {
+    let race = slow.session == "Race";
+    let racing = race && slow.session_state == 4;
+    let d = DRIVERS.lock().unwrap();
+    let class_of: HashMap<usize, i32> = d.list.iter().map(|x| (x.idx, x.class_id)).collect();
+    if racing {
+        let mut order: Vec<usize> = (0..cars.len()).collect();
+        order.sort_by(|&a, &b| {
+            let (ca, cb) = (&cars[a], &cars[b]);
+            match (ca.prog >= 0.0, cb.prog >= 0.0) {
+                (true, true) => cb.prog.partial_cmp(&ca.prog).unwrap_or(std::cmp::Ordering::Equal),
+                (true, false) => std::cmp::Ordering::Less,
+                (false, true) => std::cmp::Ordering::Greater,
+                _ => (if ca.pos > 0 { ca.pos } else { 999 }).cmp(&(if cb.pos > 0 { cb.pos } else { 999 })),
+            }
+        });
+        let mut per_class: HashMap<i32, i32> = HashMap::new();
+        for (k, &ix) in order.iter().enumerate() {
+            let c = &mut cars[ix];
+            c.pos = k as i32 + 1;
+            let n = per_class.entry(class_of.get(&c.i).copied().unwrap_or(0)).or_default();
+            *n += 1;
+            c.cpos = *n;
+        }
+    } else if race && slow.session_state < 4 {
+        // prima del via: la griglia (iRacing dà 0)
+        for c in cars.iter_mut() {
+            if let Some(&(p, cp)) = d.start.get(&c.i) {
+                if c.pos <= 0 {
+                    c.pos = p;
+                }
+                if c.cpos <= 0 {
+                    c.cpos = cp;
+                }
+            }
+        }
+    }
+    // distacchi (solo in gara, dal via): dal primo della classe e dall'auto davanti nella classe
+    if race && slow.session_state >= 4 {
+        let mut by_class: HashMap<i32, Vec<usize>> = HashMap::new();
+        for (k, c) in cars.iter().enumerate() {
+            if c.cpos > 0 {
+                by_class.entry(class_of.get(&c.i).copied().unwrap_or(0)).or_default().push(k);
+            }
+        }
+        let overall = cars.iter().filter(|c| c.pos > 0).min_by_key(|c| c.pos).map(|c| (c.i, c.prog));
+        for list in by_class.values_mut() {
+            list.sort_by_key(|&k| cars[k].cpos);
+            let (li, lp) = (cars[list[0]].i, cars[list[0]].prog);
+            for w in 0..list.len() {
+                let k = list[w];
+                let (ci, cp) = (cars[k].i, cars[k].prog);
+                let behind = |a: usize, ap: f64| if cp >= 0.0 && ap - cp < 1.0 { timing.gap(a, ci) } else { None };
+                cars[k].gap = if w == 0 { Some(0.0) } else { behind(li, lp) };
+                if w > 0 {
+                    let a = list[w - 1];
+                    cars[k].int = behind(cars[a].i, cars[a].prog);
+                }
+            }
+        }
+        // F2Time di iRacing sostituito dal nostro distacco dal primo assoluto, quando c'è (Stratega, Cartello, OBS)
+        if let Some((oi, op)) = overall {
+            for c in cars.iter_mut() {
+                if c.i == oi {
+                    c.f2 = 0.0;
+                } else if c.prog >= 0.0 && op - c.prog < 5.0 {
+                    if let Some(g) = timing.gap(oi, c.i) {
+                        c.f2 = g;
+                    }
+                }
+            }
+        }
+    }
+    // distacco sulla pista da te (Relative, Mappa)
+    if slow.me >= 0 {
+        let me = slow.me as usize;
+        for c in cars.iter_mut() {
+            c.rel = if c.i == me { Some(0.0) } else { timing.relative(me, c.i) };
+        }
+    }
+}
+
 /// P8.3 · pilota dall'elenco della sessione
 #[derive(Serialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
@@ -1333,6 +1433,8 @@ pub struct Drivers {
     start: BTreeMap<usize, (i32, i32)>,
     /// P8.5: pista (barra del pilota nelle dirette)
     track: String,
+    /// R0: nomi delle mescole della tua auto (DriverTires), nell'ordine di CarIdxTireCompound
+    tyres: Vec<String>,
 }
 
 static DRIVERS: LazyLock<Mutex<Drivers>> = LazyLock::new(Default::default);
@@ -1530,7 +1632,8 @@ fn parse_drivers(yaml: &str, rev: i32) -> Drivers {
         }
     }
     let track = irsdk::yaml_value(yaml, "TrackDisplayName", None).unwrap_or_default();
-    Drivers { rev, list, start, track }
+    let tyres = entries(yaml, "DriverTires:", "TireIndex").iter().map(|t| t.get("TireCompoundType").copied().unwrap_or("").to_string()).collect();
+    Drivers { rev, list, start, track, tyres }
 }
 
 #[derive(Serialize)]
@@ -1577,6 +1680,8 @@ fn start_reader(app: AppHandle) {
         // cronometro dei giri di ogni auto, per i giri sporchi (4/12/2026)
         let mut clocks: std::collections::HashMap<usize, LapClock> = Default::default();
         let mut clock_session = -1;
+        // R0 (10/12/2026): cronometro su 200 punti del giro per ordine dal vivo e distacchi
+        let mut timing = crate::timing::Timing::default();
         loop {
             if sdk.is_none() {
                 sdk = irsdk::Irsdk::open();
@@ -1833,11 +1938,15 @@ fn start_reader(app: AppHandle) {
             // il radar a barre vuole le auto più spesso (30 volte al secondo) per muoversi fluido
             let bars_open = app.get_webview_window(&label("radar-barre")).is_some();
             let director = STATE.lock().unwrap().settings.director && fast.connected && !fast.on_track;
-            let need_cars = (bars_open && tick % 2 == 0)
-                || (director && tick % 60 == 0)
-                || (tick % 6 == 0 && (obs || ["relative", "classifica", "mappa", "stratega", "cartello"].iter().any(|id| app.get_webview_window(&label(id)).is_some())));
+            // R0 (10/12/2026): con Relative, Classifica, Mappa e gli altri overlay delle auto il cronometro gira a ogni
+            // lettura (60 al secondo); le auto si mandano 60 volte al secondo con la Mappa o il radar a barre aperti,
+            // 30 negli altri casi (prima erano 10)
+            let cars_win = obs || ["relative", "classifica", "mappa", "stratega", "cartello"].iter().any(|id| app.get_webview_window(&label(id)).is_some());
+            let smooth = bars_open || app.get_webview_window(&label("mappa")).is_some();
+            let read_cars = cars_win || bars_open || (director && tick % 60 == 0);
+            let need_cars = (bars_open || cars_win) && (smooth || tick % 2 == 0) || (director && tick % 60 == 0);
             let mut cars: Vec<Car> = vec![];
-            if let (true, Some(s)) = (need_cars && fast.connected, sdk.as_mut()) {
+            if let (true, Some(s)) = (read_cars && fast.connected, sdk.as_mut()) {
                 let gi = |s: &mut irsdk::Irsdk, k: &str, i: usize| s.get_at(k, i).map(|v| v.as_i32()).unwrap_or(0);
                 let gf = |s: &mut irsdk::Irsdk, k: &str, i: usize| s.get_at(k, i).map(|v| v.as_f64() as f32).unwrap_or(0.0);
                 let idxs: Vec<usize> = DRIVERS.lock().unwrap().list.iter().map(|d| d.idx).collect();
@@ -1846,6 +1955,7 @@ fn start_reader(app: AppHandle) {
                 if clock_session != session_num {
                     clock_session = session_num;
                     clocks.clear();
+                    timing.reset();
                 }
                 for i in idxs {
                     let (r_best, r_last, r_pos) = results.get(&i).copied().unwrap_or((0.0, 0.0, 0));
@@ -1855,6 +1965,9 @@ fn start_reader(app: AppHandle) {
                     let pct = gf(s, "CarIdxLapDistPct", i);
                     let surf = gi(s, "CarIdxTrackSurface", i);
                     let mine = clocks.entry(i).or_default().step(now_t, pct, surf, last);
+                    let lap_n = gi(s, "CarIdxLap", i);
+                    let pit = s.get_at("CarIdxOnPitRoad", i).map(|v| v.as_bool()).unwrap_or(false);
+                    timing.step(now_t, &crate::timing::Sample { i, lap: lap_n, pct, surf, pit });
                     let (last, dirty) = match mine {
                         Some((t, d)) => (t, d),
                         None => (if last > 0.0 { last } else { r_last }, false),
@@ -1864,7 +1977,7 @@ fn start_reader(app: AppHandle) {
                         // posizione e tempi: se la telemetria non li ha ancora, quelli ufficiali della sessione
                         pos: if pos > 0 { pos } else { r_pos },
                         cpos: gi(s, "CarIdxClassPosition", i),
-                        lap: gi(s, "CarIdxLap", i),
+                        lap: lap_n,
                         lapc: gi(s, "CarIdxLapCompleted", i),
                         pct,
                         est: gf(s, "CarIdxEstTime", i),
@@ -1876,10 +1989,16 @@ fn start_reader(app: AppHandle) {
                             (true, false) => best,
                             _ => r_best,
                         },
-                        pit: s.get_at("CarIdxOnPitRoad", i).map(|v| v.as_bool()).unwrap_or(false),
+                        pit,
                         surf,
+                        prog: timing.progress(i).unwrap_or(-1.0),
+                        offs: timing.offs(i),
+                        stint: timing.stint(i),
+                        tyre: s.get_at("CarIdxTireCompound", i).map(|v| v.as_i32()).unwrap_or(-1),
+                        ..Default::default()
                     });
                 }
+                live_order(&mut cars, &timing, &slow);
             }
             // F39 · regia automatica, una volta al secondo: battaglia più vicina, almeno 10 s su ognuna
             if director && !cars.is_empty() && tick % 60 == 0 {

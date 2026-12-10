@@ -520,3 +520,31 @@ body.vis-hide { visibility: hidden; }
 .dnote { flex: none; margin-left: 3px; font-size: 10px; color: var(--lap-slow); }
 .row.tag-note { display: block; height: auto; padding: 4px 10px; font-size: 10.5px; color: var(--ink-400); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row.tag-note .dnote { margin: 0 2px 0 0; }
+
+/* R0 (10/12/2026, bozze approvate): colonne nuove di Relative e Classifica */
+.row .tyre { width: 20px; flex: none; display: flex; align-items: center; justify-content: center; }
+.row .tyre b { width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; font-size: 8.5px; color: #0c0015; box-shadow: inset 0 0 0 2px rgb(0 0 0 / .35); }
+.row .off { width: 24px; flex: none; text-align: center; font-size: 10px; font-weight: 700; color: var(--lap-slow); }
+.row .off.zero { color: var(--ink-400); font-weight: 400; }
+.row .stint { width: 28px; flex: none; text-align: right; font-size: 10.5px; color: var(--ink-400); }
+.row .l3 { width: 30px; flex: none; display: flex; gap: 2px; justify-content: center; }
+.row .l3 i { width: 7px; height: 7px; border-radius: 2px; background: var(--lap-slow); }
+.row .l3 i.best { background: var(--lap-best); }
+.row .l3 i.pb { background: var(--lap-pb); }
+.row .l3 i.bad { background: var(--lap-invalid); }
+.row .lapdn { width: 30px; flex: none; text-align: right; font-size: 10px; color: #7cc4ff; font-weight: 700; }
+.row .move { font-size: 9px; }
+.row .move.up { color: var(--lap-pb); }
+.row .move.dn { color: var(--lap-invalid); }
+.classifica .row.cols .tyre, .classifica .row.cols .stint, .classifica .row.cols .off { font-weight: 400; color: var(--ink-400); font-size: 9.5px; }
+
+/* R0 (10/12/2026): Mappa a nastro, mini mappa che gira, vento */
+.mappa .edge { fill: none; stroke: rgb(255 255 255 / .45); stroke-linejoin: round; }
+.mappa.nastro .track { stroke: rgb(38 28 52); }
+.mappa.nastro .secg path { opacity: .55; }
+.mappa.ruota svg { clip-path: circle(50%); transition: none; }
+.mappa .wind { display: flex; justify-content: flex-end; padding: 0 8px 5px; align-items: center; gap: 3px; font-size: 10px; color: var(--ink-200); pointer-events: none; }
+.mappa .wind svg { width: 13px; height: 13px; fill: #7cc4ff; }
+.mappa .wind b { color: #fff; font-weight: 700; }
+.mappa .wind small { font-size: 8.5px; color: var(--ink-400); }
+.mappa.ruota .wind { position: absolute; left: 6px; bottom: 5px; padding: 0; }

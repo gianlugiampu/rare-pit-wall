@@ -27,8 +27,8 @@ const kbd = (t: string) => `<span class="kbd">${t}</span>`;
 
 // ——— overlay: consigli e collegamenti scritti a mano (il resto viene da overlay-defs.ts) ———
 const OV: Record<string, { tip?: string; also?: string[]; note?: string }> = {
-  relative: { tip: "Il colore del nome ti dice chi è un giro avanti (rosa) o doppiato (azzurro): con i doppiati non serve difendersi.", also: ["ov-classifica", "ov-radar"] },
-  classifica: { tip: "La freccia verde/rossa accanto alla posizione dice quante posizioni hai guadagnato o perso dal via.", also: ["ov-relative", "ov-stratega"] },
+  relative: { tip: "Il colore del nome ti dice chi è un giro avanti (rosa) o doppiato (azzurro): con i doppiati non serve difendersi. «+1 G» e «−1 G» a destra dicono di quanti giri. I quadratini sono gli ultimi 3 giri: viola il più veloce della classe, verde il suo migliore, giallo più lento, rosso con un'uscita.", also: ["ov-classifica", "ov-radar"] },
+  classifica: { tip: "La freccia verde/rossa accanto alla posizione dice quante posizioni hai guadagnato o perso dal via. In gara l'ordine cambia nel momento del sorpasso (non più al traguardo) e la piccola freccia accanto al nome resta 4 secondi dopo un sorpasso fatto o subito. Con «Stint» vedi chi ha gomme vecchie e deve ancora fermarsi.", also: ["ov-relative", "ov-stratega"] },
   stratega: { tip: "Guarda «tra quanti giri vi prendete»: se è più dei giri che mancano, puoi gestire.", also: ["ov-classifica", "ov-benzina"], note: "Si vede solo in gara. L'immagine in pista arriverà con la prossima versione della Guida." },
   bandiere: { tip: "Serena dice la bandiera a voce: l'overlay serve per vederla anche con la radio spenta.", also: ["ov-incidenti"] },
   frenata: { tip: "Funziona meglio dopo qualche giro pulito: il riferimento è il tuo giro migliore o quello del compagno (scheda Voce → Coach).", also: ["ov-curva", "ov-tracce", "serena-coach"] },
@@ -36,7 +36,7 @@ const OV: Record<string, { tip?: string; also?: string[]; note?: string }> = {
   delta: { tip: "I giri con tagli o uscite di pista non contano come riferimento: il delta resta affidabile anche dopo un errore. Il riferimento si cambia anche a voce («delta migliore», «delta compagno»…).", also: ["ov-tempi", "ov-deltabar", "ov-lanciato"] },
   box: { tip: "Il team scrive dal sito, nella pagina Live della gara. Il messaggio arriva anche in cuffia.", also: ["tab-pista"] },
   radar: { tip: "Se usi lo spotter di Serena, spegni quello di iRacing per non sentire due voci.", also: ["ov-relative", "serena-spotter"] },
-  mappa: { tip: "I pallini viola sono le auto Rare. Bordo giallo = primo della tua classe, verde = chi ti precede, rosso = chi ti segue; il cerchio tratteggiato «BOX» è dove rientreresti fermandoti adesso. Dopo il tuo primo giro pulito la mappa si tara da sola sulla tua traiettoria.", also: ["ov-relative"] },
+  mappa: { tip: "I pallini viola sono le auto Rare. Bordo giallo = primo della tua classe, verde = chi ti precede, rosso = chi ti segue; il cerchio tratteggiato «BOX» è dove rientreresti fermandoti adesso. Dopo il tuo primo giro pulito la mappa si tara da sola sulla tua traiettoria. Lo stile «nastro» disegna la pista larga con i settori colorati sopra; la vista «gira con te» tiene la tua auto sempre verso l'alto. La freccia azzurra in basso è il vento: punta dove soffia.", also: ["ov-relative"] },
   meteo: { tip: "Si può scegliere in orizzontale o in verticale. La freccia del vento è girata rispetto alla tua auto: punta dove soffia.", also: ["ov-sessione"] },
   cartello: { tip: "Compare da solo dopo il traguardo: non serve guardarlo in curva.", also: ["ov-stratega", "ov-classifica"] },
   countdown: { tip: "Quando diventa rosso non c'è più tempo per un giro intero: quello che stai facendo potrebbe essere l'ultimo.", also: ["ov-sessione"] },

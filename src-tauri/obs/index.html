@@ -160,12 +160,15 @@ b { color: #fff; font-weight: 700; }
     return list;
   }
   const isRace = () => slow?.session === "Race";
-  function gapTo(c, ref) {
+  // R0 (10/12/2026): avanzamento e distacchi dal cronometro del programma, se ci sono
+  const progOf = (c) => (c.prog != null && c.prog >= 0 ? c.prog : c.lap + c.pct);
+  function gapTo(c, ref, list) {
     if (!ref || c === ref) return dash;
     if (isRace()) {
-      const laps = Math.floor(ref.lap + ref.pct - (c.lap + c.pct));
+      const laps = Math.floor(progOf(ref) - progOf(c));
       if (laps >= 1) return `+${laps} G`;
-      const g = c.f2 - ref.f2;
+      const own = list && ref === list[0] ? c.gap : list && ref === list[list.indexOf(c) - 1] ? c.int : undefined;
+      const g = own ?? c.f2 - ref.f2;
       return g > 0 ? `+${g.toFixed(1)}` : dash;
     }
     return c.best > 0 && ref.best > 0 ? `+${(c.best - ref.best).toFixed(3)}` : dash;
@@ -188,7 +191,7 @@ b { color: #fff; font-weight: 700; }
       if (i < 0) return `<div class="sep"></div>`;
       const c = list[i], d = drivers.get(c.i);
       const st = start.get(c.i), chg = isRace() && st && c.cpos > 0 ? st - c.cpos : 0;
-      const gap = c.pit ? "PIT" : i === 0 ? (isRace() ? "Leader" : lapTime(c.best)) : gapTo(c, leader);
+      const gap = c.pit ? "PIT" : i === 0 ? (isRace() ? "Leader" : lapTime(c.best)) : gapTo(c, leader, list);
       return `<div class="row tab${c.i === f ? " focus" : ""}"><span class="cls" style="background:${esc(d?.classColor) || "transparent"}"></span>
         <span class="pos d">${c.cpos || i + 1}</span><span class="nm${d?.rare ? " rare" : ""}">${esc(surname(d?.full).toUpperCase())}</span>
         ${chg > 0 ? `<span class="up">▲${chg}</span>` : ""}<span class="gap${c.pit ? " pit" : ""}">${gap}</span></div>`;
@@ -204,7 +207,7 @@ b { color: #fff; font-weight: 700; }
     const list = standings(f);
     const k = list.findIndex((c) => c.i === f);
     if (k < 0) return "";
-    const pair = (a, b) => (a && b && !a.pit && !b.pit && Math.abs(a.lap + a.pct - b.lap - b.pct) < 1 ? { front: a, rear: b, gap: b.f2 - a.f2 } : null);
+    const pair = (a, b) => (a && b && !a.pit && !b.pit && Math.abs(progOf(a) - progOf(b)) < 1 ? { front: a, rear: b, gap: b.int ?? b.f2 - a.f2 } : null);
     const opts = [pair(list[k - 1], list[k]), pair(list[k], list[k + 1])].filter((p) => p && p.gap > 0 && p.gap <= battleMax);
     if (!opts.length) return "";
     const p = opts.sort((a, b) => a.gap - b.gap)[0];
@@ -228,7 +231,7 @@ b { color: #fff; font-weight: 700; }
     if (!d || !c) return "";
     const fastest = Math.min(...list.map((x) => (x.best > 0 ? x.best : Infinity)));
     const ahead = list[k - 1];
-    const gap = isRace() && ahead ? `<span class="kv tab">Distacco <b>${gapTo(c, ahead)}</b> <span>da ${esc(surname(drivers.get(ahead.i)?.full))}</span></span>` : "";
+    const gap = isRace() && ahead ? `<span class="kv tab">Distacco <b>${gapTo(c, ahead, list)}</b> <span>da ${esc(surname(drivers.get(ahead.i)?.full))}</span></span>` : "";
     return `<div class="pilota"><div class="brand"><div class="pattern"></div><div class="stripes"></div><span class="logo"></span></div>
       <div class="info"><span class="big d">${esc(d.number)}</span><div><span class="name d">${esc(surname(d.full))}</span><span class="sub">${esc([d.car, track].filter(Boolean).join(" · "))}</span></div>
       ${c.cpos > 0 ? `<span class="pill${c.cpos === 1 ? " p1" : ""}">P${c.cpos}</span>` : ""}

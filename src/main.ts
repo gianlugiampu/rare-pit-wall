@@ -105,6 +105,14 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.66.0": [
+    "Relative, Classifica e Mappa rifatte con un cronometro nuovo: il programma segna quando ogni auto passa su 200 punti del giro, come il cronometraggio delle gare vere. Distacchi giusti anche ai box, nei giri di uscita e con più classi.",
+    "Classifica dal vivo: in gara l'ordine cambia nel momento del sorpasso, non più solo al traguardo. Le auto si aggiornano 30–60 volte al secondo (prima 10).",
+    "Colonne nuove: gomme montate, uscite di pista, ultimi 3 giri a quadratini colorati, giri di differenza, stint e freccia del sorpasso.",
+    "Stima dell'iRating corretta: prima restava vuota prima del via e in ritardo di un giro, ora usa l'ordine dal vivo.",
+    "Mappa: stile «nastro» con i settori sopra, mini mappa che gira con te e freccia del vento.",
+    "Più precisi anche Stratega, Andamento dei distacchi, Cartello del box, «Arriva qualcuno» e le grafiche per la diretta (OBS).",
+  ],
   "0.65.0": [
     "Pronto per la nuova stagione di iRacing (2027 Season 1): il programma legge il nuovo formato delle informazioni di sessione. A fine gara i risultati arrivano di nuovo da soli sul sito e i nomi con gli accenti (piloti e piste) si leggono giusti.",
   ],

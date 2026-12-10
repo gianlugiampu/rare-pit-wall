@@ -7,6 +7,10 @@ export type Car = {
   last: number; best: number; pit: boolean; surf: number;
   /** ultimo giro sporco (uscita di pista), cronometrato dal programma */
   dirty?: boolean;
+  /** R0 (10/12/2026), dal cronometro del programma: avanzamento nella gara (giri + % del giro, -1 = non visto),
+   *  distacco dal primo della classe e da chi precede (assente = doppiato), distacco sulla pista da te
+   *  (positivo = davanti), uscite di pista, giri dall'ultima sosta, mescola delle gomme (-1 = non si sa) */
+  prog?: number; gap?: number; int?: number; rel?: number; offs?: number; stint?: number; tyre?: number;
 };
 export type Driver = {
   idx: number; name: string; full: string; number: string; classId: number; className: string; classColor: string; classLap: number;
@@ -14,7 +18,7 @@ export type Driver = {
   /** B4: etichetta del team sul pilota (pulito, pericoloso, veloce, attento), nota e chi l'ha scritta */
   cust?: number; tag?: string; note?: string; noteBy?: string;
 };
-export type Drivers = { rev: number; list: Driver[]; start: Record<string, [number, number]> };
+export type Drivers = { rev: number; list: Driver[]; start: Record<string, [number, number]>; tyres?: string[] };
 /** Solo i dati della sessione che servono qui */
 export type SessionInfo = { session: string; sessionState: number; lap: number; lapsTotal: number | null; lapsRemain: number | null; timeRemain: number | null; bestLap: number | null; me: number; trackLenM?: number | null; sectors?: number[] };
 
@@ -31,6 +35,10 @@ const wasInPit = new Map<number, boolean>();
 const outLap = new Map<number, number>();
 /** B1: ultimo giro appena chiuso, per colorarlo qualche secondo nella Classifica */
 const lastSeen = new Map<number, [number, number]>();
+/** R0: ultimi 3 giri di ogni auto (tempo, sporco) e quando ha guadagnato/perso l'ultima posizione */
+const last3 = new Map<number, [number, boolean][]>();
+const posMove = new Map<number, [number, number, number]>(); // auto → (posizione, di quante, quando)
+let tyreNames: string[] = [];
 let pitSession = "";
 
 /** P13: pilota di un'auto (per lo Stratega) */
@@ -48,6 +56,7 @@ export function setNicks(m: Record<string, string> | undefined) {
 
 export function setDrivers(d: Drivers) {
   lastDrivers = d;
+  tyreNames = d.tyres ?? [];
   drivers = new Map(d.list.map((x) => {
     const nick = nicks.get(x.full.trim().toLowerCase()) ?? nicks.get(x.name.trim().toLowerCase());
     return [x.idx, nick ? { ...x, name: nick } : x];
@@ -68,6 +77,8 @@ function track(cars: Car[], s: SessionInfo) {
     wasInPit.clear();
     outLap.clear();
     lastSeen.clear();
+    last3.clear();
+    posMove.clear();
     if (!drivers.size || !recordedStart) startPos.clear();
   }
   const racing = s.session === "Race" && s.sessionState >= 4;
@@ -80,8 +91,54 @@ function track(cars: Car[], s: SessionInfo) {
     if (wasInPit.get(c.i) && !c.pit) outLap.set(c.i, c.lap);
     wasInPit.set(c.i, c.pit);
     const ls = lastSeen.get(c.i);
-    if (!ls || ls[0] !== c.last) lastSeen.set(c.i, [c.last, ls ? Date.now() : 0]);
+    if (!ls || ls[0] !== c.last) {
+      lastSeen.set(c.i, [c.last, ls ? Date.now() : 0]);
+      if (c.last > 0) last3.set(c.i, [...(last3.get(c.i) ?? []), [c.last, !!c.dirty] as [number, boolean]].slice(-3));
+    }
+    // R0: freccia del sorpasso, accesa per 4 secondi quando un'auto cambia posizione di classe (solo in gara)
+    const pm = posMove.get(c.i);
+    if (c.cpos > 0) {
+      if (!pm) posMove.set(c.i, [c.cpos, 0, 0]);
+      else if (pm[0] !== c.cpos) posMove.set(c.i, [c.cpos, racing ? pm[0] - c.cpos : 0, Date.now()]);
+    }
   }
+}
+
+// ——— R0 (10/12/2026, bozze approvate): colonne nuove ———
+const TYRE_COL: Record<string, string> = { s: "#ff4d6a", m: "#ffc93c", h: "#f2f2f2", w: "#4ea3ff", i: "#3ddc84" };
+/** mescola: lettera colorata (S rossa, M gialla, H bianca, W blu); solo se l'auto ha più mescole */
+function tyreHtml(c: Car): string {
+  if (c.tyre == null || c.tyre < 0 || tyreNames.length < 2) return `<span class="tyre"></span>`;
+  const name = tyreNames[c.tyre] ?? "";
+  const l = (name.trim()[0] ?? String(c.tyre)).toUpperCase();
+  const col = TYRE_COL[l.toLowerCase()] ?? "#b9b2c7";
+  return `<span class="tyre" title="${esc(name)}"><b style="background:${col}">${esc(l)}</b></span>`;
+}
+const offsHtml = (c: Car) => `<span class="off${c.offs ? "" : " zero"}">${c.offs ?? 0}</span>`;
+/** ultimi 3 giri come quadratini: viola il più veloce della classe, verde il suo migliore, giallo più lento, rosso sporco */
+function l3Html(c: Car, fastest: number): string {
+  const l = last3.get(c.i) ?? [];
+  return `<span class="l3">${l.map(([t, dirty]) => `<i class="${dirty ? "bad" : t <= fastest + 0.0005 ? "best" : c.best > 0 && t <= c.best + 0.0005 ? "pb" : "slow"}" title="${lapTime(t)}"></i>`).join("")}</span>`;
+}
+/** giri dalla sosta (prima della prima sosta: i giri fatti) */
+const stintHtml = (c: Car) => `<span class="stint">${c.stint ?? Math.max(c.lapc, 0)}</span>`;
+/** freccia del sorpasso appena fatto/subito (4 secondi) */
+function moveHtml(c: Car): string {
+  const pm = posMove.get(c.i);
+  if (!pm || !pm[1] || Date.now() - pm[2] > 4000) return "";
+  return ` <span class="move ${pm[1] > 0 ? "up" : "dn"}">${pm[1] > 0 ? "▲" : "▼"}</span>`;
+}
+/** avanzamento nella gara: quello del cronometro, se no giri + % */
+const progOf = (c: Car) => (c.prog != null && c.prog >= 0 ? c.prog : c.lap + c.pct);
+/** rinfresco del testo al massimo 12 volte al secondo (le auto arrivano 30-60 volte) */
+function throttle(ms: number) {
+  let t = 0;
+  return () => {
+    const n = performance.now();
+    if (n - t < ms) return false;
+    t = n;
+    return true;
+  };
 }
 
 // ——— Pezzi grafici ———
@@ -204,13 +261,16 @@ export function irChanges(list: { i: number; ir: number; pos: number }[]): Map<n
 }
 const irText = (v: number | undefined) => (v == null ? "" : v > 0 ? `+${v}` : v < 0 ? `−${Math.abs(v)}` : "0");
 const irCls = (v: number | undefined) => (v == null || v === 0 ? "muted" : v > 0 ? "pb" : "bad");
-/** stima per tutte le auto della classe di `ref`, solo in gara */
+/** stima per tutte le auto della classe di `ref`, solo in gara.
+ *  R0 (10/12/2026, «il calcolo dell'iRating non funziona»): prima usava la posizione ufficiale di iRacing, che vale 0
+ *  prima del via e cambia solo al traguardo, quindi la stima restava vuota o in ritardo di un giro. Ora la posizione è
+ *  quella dal vivo del programma (prima del via la griglia). */
 function irFor(cars: Car[], s: SessionInfo, ref: number): Map<number, number> {
   if (s.session !== "Race") return new Map();
   const cls = drivers.get(ref)?.classId;
   const list = cars
     .filter((c) => drivers.has(c.i) && (cls == null || drivers.get(c.i)!.classId === cls))
-    .map((c) => ({ i: c.i, ir: drivers.get(c.i)!.irating, pos: c.cpos }));
+    .map((c) => ({ i: c.i, ir: drivers.get(c.i)!.irating, pos: clsPos(c, true) }));
   return irChanges(list);
 }
 
@@ -240,11 +300,13 @@ export function buildRelative(it: Item): CarView {
     const gain = h[0][1] - dt; // positivo: ti avvicini a chi è davanti o ti allontani da chi è dietro
     return gain > 0.05 ? `<span class="trend up">▲</span>` : gain < -0.05 ? `<span class="trend dn">▼</span>` : `<span class="trend"></span>`;
   };
+  const ready = throttle(80);
   return {
     el,
     update(cars, s) {
       if (!cars || !s) return;
       track(cars, s);
+      if (!ready()) return;
       const me = cars.find((c) => c.i === s.me);
       const meD = drivers.get(s.me);
       h.right.textContent = drivers.size ? `SOF ${ir(sof([...drivers.values()]))} · ${drivers.size} auto` : "";
@@ -253,19 +315,24 @@ export function buildRelative(it: Item): CarView {
         return;
       }
       const L = meD?.classLap || s.bestLap || 90;
-      const myProg = me.lap + me.pct;
+      const myProg = progOf(me);
       const others = cars
         .filter((c) => c.i !== me.i && c.surf !== -1 && c.lap >= 0)
         .map((c) => {
-          let dt = c.est - me.est;
-          while (dt > L / 2) dt -= L;
-          while (dt < -L / 2) dt += L;
-          const lapDiff = c.lap + c.pct - myProg;
-          return { c, dt, tone: lapDiff > 0.5 ? "up" : lapDiff < -0.5 ? "down" : "" };
+          // R0: distacco dal cronometro del programma; se non c'è ancora (appena entrati) la stima di iRacing
+          let dt = c.rel;
+          if (dt == null) {
+            dt = c.est - me.est;
+            while (dt > L / 2) dt -= L;
+            while (dt < -L / 2) dt += L;
+          }
+          const lapDiff = progOf(c) - myProg;
+          return { c, dt, tone: lapDiff > 0.5 ? "up" : lapDiff < -0.5 ? "down" : "", laps: Math.round(lapDiff) };
         });
       const ahead = others.filter((x) => x.dt > 0).sort((a, b) => a.dt - b.dt).slice(0, n).reverse();
       const behind = others.filter((x) => x.dt <= 0).sort((a, b) => b.dt - a.dt).slice(0, n);
-      const rows = [...ahead, { c: me, dt: 0, tone: "me" }, ...behind];
+      const rows = [...ahead, { c: me, dt: 0, tone: "me", laps: 0 }, ...behind];
+      const fastestCls = Math.min(...cars.filter((c) => !meD || drivers.get(c.i)?.classId === meD.classId).map((c) => (c.best > 0 ? c.best : Infinity)));
       const ird = o("irDelta") ? irFor(cars, s, s.me) : new Map<number, number>();
       // B4: in fondo la nota del team sul pilota più vicino che ne ha una
       const noteRow = (list: { c: Car; dt: number }[]) => {
@@ -275,7 +342,7 @@ export function buildRelative(it: Item): CarView {
         return d ? `<div class="row tag-note"><span class="dnote">✎ #${esc(d.number)}</span> «${esc(d.note!)}»${d.noteBy ? ` · <i>${esc(d.noteBy)}</i>` : ""}</div>` : "";
       };
       body.innerHTML = rows
-        .map(({ c, dt, tone }) => {
+        .map(({ c, dt, tone, laps }) => {
           const d = drivers.get(c.i);
           const isMe = tone === "me";
           const nameCls = isMe ? "me" : d?.rare ? "rare" : tone;
@@ -295,8 +362,10 @@ export function buildRelative(it: Item): CarView {
             <span class="num d">${esc(d?.number ?? "")}</span>
             ${compact ? "" : `${o("flag") ? flagHtml(d) : ""}<span class="name ${nameCls}">${esc(d?.name ?? "")}</span>${extra}${o("tags") && !isMe ? tagChip(d) : ""}${other && d ? `<span class="cls-tag" style="border-color:${d.classColor || "#888"}">${esc(d.className)}</span>` : ""}`}
             <span class="pit-slot">${c.pit ? `<span class="pit">PIT</span>` : out ? `<span class="pit out">OUT</span>` : ""}</span>
+            ${!compact && o("tyre") ? tyreHtml(c) : ""}${!compact && o("offs") ? offsHtml(c) : ""}${!compact && o("l3") ? l3Html(c, fastestCls) : ""}
             ${!compact && o("lic") ? licChip(d) : ""}
             ${!compact && o("last") ? `<span class="t-last${c.dirty ? " bad" : ""}">${lapTime(c.last)}</span>` : ""}
+            ${o("lapdn") ? `<span class="lapdn">${s.session === "Race" && laps ? `${laps > 0 ? "+" : "−"}${Math.abs(laps)} G` : ""}</span>` : ""}
             ${!compact && o("irDelta") ? `<span class="ird ${irCls(ird.get(c.i))}">${irText(ird.get(c.i))}</span>` : ""}
             ${o("trend") ? (isMe ? `<span class="trend"></span>` : trendOf(c.i, dt)) : ""}<span class="gap${isMe ? " mine" : ""}">${isMe ? "0.0" : `${dt > 0 ? "-" : "+"}${gapText(dt)}`}</span>${meters}
           </div>`;
@@ -326,13 +395,15 @@ export function buildClassifica(it: Item): CarView {
   const order = String(o("order")) === "times" ? ["last", "best", "gap", "interval"] : ["gap", "interval", "last", "best"];
   const cells = (m: Record<string, string>) => order.map((k) => m[k] ?? "").join("");
   cols.innerHTML = `${o("classColor") ? `<span class="cls"></span>` : ""}<span class="pill-w"></span>${o("chg") ? `<span class="chg"></span>` : ""}<span class="num"></span>
-    <span class="name">Pilota</span>${o("lic") ? `<span class="lic-h">Patente</span>` : ""}<span class="pit-slot"></span>${o("pits") ? `<span class="pits">Box</span>` : ""}
+    <span class="name">Pilota</span>${o("lic") ? `<span class="lic-h">Patente</span>` : ""}<span class="pit-slot"></span>${o("tyre") ? `<span class="tyre">Gom.</span>` : ""}${o("stint") ? `<span class="stint">Stint</span>` : ""}${o("offs") ? `<span class="off">Usc.</span>` : ""}${o("pits") ? `<span class="pits">Box</span>` : ""}
     ${cells({ gap: `<span class="gap">Distacco</span>`, interval: o("interval") ? `<span class="gap">Interv.</span>` : "", last: o("last") ? `<span class="t-last">Ultimo</span>` : "", best: o("best") ? `<span class="t-best">Migliore</span>` : "" })}${o("irDelta") ? `<span class="ird">iR</span>` : ""}`;
+  const ready = throttle(80);
   return {
     el,
     update(cars, s) {
       if (!cars || !s) return;
       track(cars, s);
+      if (!ready()) return;
       const meD = drivers.get(s.me);
       const race = s.session === "Race";
       const multi = o("classes") === "all" && new Set([...drivers.values()].map((d) => d.classId)).size > 1;
@@ -352,9 +423,11 @@ export function buildClassifica(it: Item): CarView {
         const gapTo = (c: Car, ref: Car | undefined): string => {
           if (!ref || c === ref) return c === leader ? (race ? "Leader" : lapTime(c.best)) : dash;
           if (race) {
-            const laps = Math.floor(ref.lap + ref.pct - (c.lap + c.pct));
+            const laps = Math.floor(progOf(ref) - progOf(c));
             if (laps >= 1) return `+${laps} G`;
-            const g = c.f2 - ref.f2;
+            // R0: distacchi dal cronometro del programma (dal primo e da chi precede), se no quelli di iRacing
+            const own = ref === leader ? c.gap : ref === list[list.indexOf(c) - 1] ? c.int : undefined;
+            const g = own ?? c.f2 - ref.f2;
             return g > 0 ? `+${g.toFixed(1)}` : dash;
           }
           return c.best > 0 && ref.best > 0 ? `+${(c.best - ref.best).toFixed(3)}` : dash;
@@ -396,16 +469,17 @@ export function buildClassifica(it: Item): CarView {
             const isMe = c.i === s.me;
             const k = list.indexOf(c);
             const st = startPos.get(c.i);
-            const chg = race && st && c.cpos > 0 ? st - c.cpos : 0;
+            const chg = race && st && c.cpos > 0 && s.sessionState >= 4 ? st - c.cpos : 0;
             const bestCls = c.best > 0 && c.best === fastest ? "best" : isMe ? "pb" : "muted";
             return `<div class="row${isMe ? " mine" : d?.rare ? " mate" : ""}">
             ${o("classColor") ? `<span class="cls" style="background:${d?.classColor || "transparent"}"></span>` : ""}
             ${posPill(clsPos(c, race) || k + 1)}
             ${o("chg") ? `<span class="chg ${chg > 0 ? "pb" : "bad"}">${chg ? `${chg > 0 ? "▲" : "▼"}${Math.abs(chg)}` : ""}</span>` : ""}
             <span class="num d">${esc(d?.number ?? "")}</span>
-            ${o("flag") ? flagHtml(d) : ""}<span class="name ${isMe ? "me" : d?.rare ? "rare" : ""}">${esc(d?.name ?? "")}</span>${o("tags") && !isMe ? tagChip(d) : ""}
+            ${o("flag") ? flagHtml(d) : ""}<span class="name ${isMe ? "me" : d?.rare ? "rare" : ""}">${esc(d?.name ?? "")}${race && o("move") ? moveHtml(c) : ""}</span>${o("tags") && !isMe ? tagChip(d) : ""}
             <span class="pit-slot">${c.pit ? `<span class="pit">PIT</span>` : ""}</span>
             ${o("lic") ? licChip(d) : ""}
+            ${o("tyre") ? tyreHtml(c) : ""}${o("stint") ? stintHtml(c) : ""}${o("offs") ? offsHtml(c) : ""}
             ${o("pits") ? `<span class="pits">${pits.get(c.i) ?? 0}</span>` : ""}
             ${cells({
               gap: `<span class="gap">${gapTo(c, leader)}</span>`,
@@ -524,6 +598,7 @@ const DEMO_LIC: [string, string, number][] = [
 export function demoDrivers(): Drivers {
   return {
     rev: -1,
+    tyres: ["Medium", "Soft"],
     start: Object.fromEntries(DEMO_NAMES.map((_, i) => [String(i), [[3, 1, 4, 7, 5, 11, 7, 8, 11, 10, 12, 13, 9, 14][i], [3, 1, 4, 7, 5, 11, 7, 8, 11, 10, 12, 13, 9, 14][i]]])),
     list: DEMO_NAMES.map((full, i) => ({
       idx: i, full, name: `${full[0]}. ${full.split(" ").slice(1).join(" ")}`, number: String([7, 12, 41, 22, 14, 28, 3, 31, 98, 55, 77, 19, 64, 8][i]),
@@ -540,6 +615,8 @@ export function demoCars(t: number): Car[] {
     return {
       i, pos: i + 1, cpos: i + 1, lap, lapc: lap - 1, pct: prog - lap, est: (prog - lap) * 105, f2: i * 1.35 + (i > 8 ? 60 : 0),
       last: 105.6 + i * 0.13, best: i === 0 ? 105.21 : 105.39 + i * 0.07, pit: i === 8, surf: 3,
+      prog, gap: i > 8 ? undefined : i * 1.35, int: i === 0 || i > 8 ? undefined : 1.35,
+      offs: [0, 1, 0, 2, 0, 0, 1, 0, 3, 0, 0, 1, 0, 0][i], stint: 6 + (i % 4), tyre: i % 3 === 1 ? 1 : 0,
     };
   });
 }
@@ -868,6 +945,8 @@ export type MapInfo = {
   me: number; progress: number | null; pct: number; yaw: number; onTrack: boolean; zones?: [number, number][]; loss?: (number | null)[];
   /** M4–M6 (4/12/2026): tempo del giro in corso, lunghezza della pista, settori, gara, secondi persi con una sosta, tempo di riferimento del giro */
   lapCur?: number; trackLenM?: number | null; sectors?: number[]; race?: boolean; pitLoss?: number | null; refLap?: number | null;
+  /** A8 (R0, 10/12/2026): vento, velocità in m/s e direzione come la dà iRacing (rad) */
+  windVel?: number | null; windDir?: number | null;
 };
 
 /** Mappa. 4/12/2026 (richiesta di Gianluca, spunti da RaceLab): colori di classe, leader, chi ti precede e ti segue,
@@ -884,6 +963,7 @@ export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | 
     return e;
   };
   const svg = mk("svg");
+  const edge = mk("path", "edge"); // R0: bordo della pista nello stile «nastro»
   const track = mk("path", "track");
   const finish = mk("line", "finish");
   const secG = mk("g", "secg"); // M5: tratti dei settori colorati
@@ -893,11 +973,22 @@ export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | 
   const rejoin = mk("g", "rejoin"); // M4: dove rientri dopo il box
   rejoin.innerHTML = `<circle r="7"></circle><text text-anchor="middle" dy="-10">BOX</text>`;
   const dotsG = mk("g");
-  for (const e of [track, secG, lossG]) e.setAttribute("vector-effect", "non-scaling-stroke");
-  svg.append(track, secG, lossG, secLines, finish, numG, rejoin, dotsG);
+  for (const e of [edge, track, secG, lossG]) e.setAttribute("vector-effect", "non-scaling-stroke");
+  svg.append(edge, track, secG, lossG, secLines, finish, numG, rejoin, dotsG);
   const msg = document.createElement("div");
   msg.className = "msg";
-  el.append(svg, msg);
+  // A8 (R0): freccia del vento (dove soffia) e velocità, in basso a sinistra
+  const wind = document.createElement("div");
+  wind.className = "wind";
+  wind.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 2 20 20 12 15 4 20Z"/></svg><b></b><small>km/h</small>`;
+  const windArrow = wind.firstElementChild as SVGSVGElement;
+  el.append(svg, msg, wind);
+  // R0 (bozze approvate il 10/12/2026): stile «nastro» (pista larga) o «linea» sottile; mini mappa che gira con te
+  const ribbon = o("style") === "nastro";
+  const spin = o("view") === "ruota";
+  if (ribbon) el.classList.add("nastro");
+  if (spin) el.classList.add("ruota");
+  let heading = NaN; // direzione della tua auto sullo schermo (gradi), levigata
   let drawnKey = "", lossKey = "", numKey = "", secKey = "";
   let tf: (p: [number, number]) => [number, number] = (p) => p;
   const W = 230;
@@ -920,7 +1011,7 @@ export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | 
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const pad = 12;
     const k = (W - pad * 2) / Math.max(x1 - x0, 1);
-    H = zoom > 1 ? 170 : Math.min(320, Math.max(90, (y1 - y0) * k + pad * 2));
+    H = spin ? W : zoom > 1 ? 170 : Math.min(320, Math.max(90, (y1 - y0) * k + pad * 2));
     const ky = Math.min(k, (H - pad * 2) / Math.max(y1 - y0, 1));
     const ox = pad + ((W - pad * 2) - (x1 - x0) * ky) / 2, oy = pad + ((H - pad * 2) - (y1 - y0) * ky) / 2;
     tf = (p) => { const r = raw(p); return [ox + (r[0] - x0) * ky, oy + (r[1] - y0) * ky]; };
@@ -928,7 +1019,10 @@ export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | 
     svg.setAttribute("width", String(W));
     svg.setAttribute("height", String(Math.round(H)));
     track.setAttribute("d", pathOf(m, 0, m.points.length) + "Z");
-    track.style.strokeWidth = String(3 * sz);
+    track.style.strokeWidth = String((ribbon ? 8 : 3) * sz);
+    edge.setAttribute("d", ribbon ? pathOf(m, 0, m.points.length) + "Z" : "");
+    edge.style.strokeWidth = String(10.5 * sz);
+    secG.style.strokeWidth = String((ribbon ? 7 : 3) * sz);
     // linea del traguardo: perpendicolare alla pista nel punto 0
     const [ax, ay] = tf(m.points[0]), [bx, by] = tf(m.points[2]);
     const len = Math.hypot(bx - ax, by - ay) || 1, nx = (-(by - ay) / len) * 6 * sz / zoom, ny = ((bx - ax) / len) * 6 * sz / zoom;
@@ -952,15 +1046,35 @@ export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | 
   const stopped = new Map<number, number>();
   let myId = -1, myPct = -1, myT = 0;
   let rejoinLaps: number | null = null; // M4: quanto indietro (in giri) rientreresti
+  let windRel: number | null = null; // A8: da dove soffia il vento rispetto al muso (gradi)
   let curMap: TrackMap | null = null;
   const frame = () => {
     const m = curMap;
     if (m && el.isConnected) {
       const now = performance.now();
-      const inv = zoom > 1 ? ` scale(${(1 / zoom).toFixed(3)})` : "";
       // la tua posizione: dati a 60 Hz se sei in pista, altrimenti quella stimata dall'elenco delle auto
       const ms = motion.get(myId);
       const mine = myPct >= 0 && now - myT < 500 ? myPct : ms ? ms.pct + ms.v * Math.min(now - ms.t, 400) : -1;
+      // R0: direzione della pista dove sei (per la mini mappa che gira e per la freccia del vento)
+      if (mine >= 0) {
+        const [ax, ay] = at(m, mine - 0.002), [bx, by] = at(m, mine + 0.004);
+        const a = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
+        if (Number.isNaN(heading)) heading = a;
+        else {
+          let d = a - heading;
+          while (d > 180) d -= 360;
+          while (d < -180) d += 360;
+          heading += d * 0.12;
+        }
+      }
+      const turn = spin && zoom > 1 && !Number.isNaN(heading) ? -90 - heading : 0;
+      svg.style.transform = turn ? `rotate(${turn.toFixed(1)}deg)` : "";
+      const inv = (zoom > 1 ? ` scale(${(1 / zoom).toFixed(3)})` : "") + (turn ? ` rotate(${(-turn).toFixed(1)}deg)` : "");
+      // A8: il vento rispetto al muso della tua auto (come nell'overlay Meteo), girato come la tua auto sulla mappa
+      if (windRel != null && !Number.isNaN(heading)) {
+        windArrow.style.transform = `rotate(${(heading + turn + windRel + 180).toFixed(0)}deg)`;
+        windArrow.style.visibility = "";
+      } else windArrow.style.visibility = "hidden";
       for (const [i, g] of dots) {
         let pct: number;
         if (i === myId && myPct >= 0 && now - myT < 500) pct = myPct; // la tua auto: dati a 60 Hz
@@ -1030,7 +1144,7 @@ export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | 
       const sizeOpt = String(o("size"));
       const L = info.trackLenM ?? 0;
       sz = sizeOpt === "small" ? 0.7 : sizeOpt === "big" ? 1.3 : sizeOpt === "normal" ? 1 : L > 10000 ? 0.65 : L > 6500 ? 0.85 : 1;
-      zoom = o("view") === "segue" ? Number(o("zoom")) || 3 : 1;
+      zoom = o("view") === "segue" || spin ? Number(o("zoom")) || 3 : 1;
       const dk = `${m.key}#${mapVersion}#${sz}#${zoom}`;
       if (dk !== drawnKey) {
         drawnKey = dk;
@@ -1119,6 +1233,13 @@ export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | 
       }
       // M4: rientro dal box, in giri dietro di te (solo in gara, con il tempo di riferimento del giro)
       rejoinLaps = o("rejoin") && info.race && info.pitLoss && info.refLap && info.refLap > 20 ? info.pitLoss / info.refLap : null;
+      // A8: vento
+      const showWind = !!o("wind") && info.windVel != null;
+      wind.style.display = showWind ? "" : "none";
+      if (showWind) {
+        (wind.querySelector("b") as HTMLElement).textContent = String(Math.round(info.windVel! * 3.6));
+        windRel = info.onTrack && info.windDir != null ? ((info.windDir - info.yaw) * 180) / Math.PI * (o("mirror") === "si" ? -1 : 1) : null;
+      } else windRel = null;
       if (!cars) return;
       // nuove posizioni: velocità stimata dalla differenza con la precedente (gestendo il passaggio sul traguardo)
       const now = performance.now();
@@ -1139,7 +1260,7 @@ export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | 
         else if (!stopped.has(c.i)) stopped.set(c.i, now);
       }
       const me = cars.find((c) => c.i === info.me);
-      const myProg = me ? me.lap + me.pct : 0;
+      const myProg = me ? progOf(me) : 0;
       const myClass = drivers.get(info.me)?.classId;
       const multi = new Set([...drivers.values()].map((d) => d.classId)).size > 1;
       const seen = new Set<number>();
@@ -1160,7 +1281,7 @@ export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | 
         dotsG.append(g); // l'ordine decide chi sta sopra
         const isMe = c.i === info.me;
         const sameClass = d?.classId === myClass;
-        const lapped = me && !isMe && myProg - (c.lap + c.pct) > 0.5;
+        const lapped = me && !isMe && myProg - progOf(c) > 0.5;
         const cls = ["car"];
         if (isMe) cls.push("me");
         else if (d?.rare) cls.push("rare");

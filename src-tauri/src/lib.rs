@@ -13,6 +13,7 @@ mod irsdk;
 mod laprec;
 mod live;
 mod strategia;
+mod timing;
 mod moments;
 mod overlay;
 mod trackmap;

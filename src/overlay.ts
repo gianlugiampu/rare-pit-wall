@@ -1220,13 +1220,14 @@ function buildArriva(it: Item): View {
             if (c.i === me.i || c.pit || c.surf === -1 || c.lap < 0) continue;
             const d = driverOf(c.i);
             if (!d) continue;
-            let dt = me.est - c.est; // positivo: l'auto è dietro di te
+            // positivo: l'auto è dietro di te (R0, 10/12/2026: dal cronometro del programma, se c'è)
+            let dt = c.rel != null ? -c.rel : me.est - c.est;
             while (dt > L / 2) dt -= L;
             while (dt < -L / 2) dt += L;
             const limit = c.i === shownCar ? secs + 0.5 : secs;
             if (dt <= 0 || dt > limit) continue;
             const faster = d.classId !== myD.classId && d.classLap > 0 && myD.classLap > 0 && d.classLap < myD.classLap * 0.98;
-            const lapping = c.lap + c.pct - (me.lap + me.pct) > 0.5;
+            const lapping = (c.prog != null && c.prog >= 0 ? c.prog : c.lap + c.pct) - (me.prog != null && me.prog >= 0 ? me.prog : me.lap + me.pct) > 0.5;
             if (!faster && !lapping) continue;
             if (!hit || dt < hit.dt) hit = { c, dt, kind: faster ? "cls" : "lap" };
           }
@@ -1395,8 +1396,9 @@ function recordGaps(s: Slow | null, cars: Car[] | null) {
   const mate = same.find((c) => c.i !== me.i && driverOf(c.i)?.rare);
   gapRecs.push({
     lap: me.lapc,
-    ahead: ahead && me.f2 >= ahead.f2 ? me.f2 - ahead.f2 : null, aIdx: ahead?.i ?? -1,
-    behind: behind && behind.f2 >= me.f2 ? behind.f2 - me.f2 : null, bIdx: behind?.i ?? -1,
+    // R0 (10/12/2026): intervallo dal cronometro del programma, se c'è
+    ahead: ahead ? me.int ?? (me.f2 >= ahead.f2 ? me.f2 - ahead.f2 : null) : null, aIdx: ahead?.i ?? -1,
+    behind: behind ? behind.int ?? (behind.f2 >= me.f2 ? behind.f2 - me.f2 : null) : null, bIdx: behind?.i ?? -1,
     mate: mate ? mate.f2 - me.f2 : null,
   });
   if (gapRecs.length > 60) gapRecs.shift();
@@ -1764,13 +1766,15 @@ function buildCartello(it: Item): View {
       const cars = lastCars ?? [];
       const me = cars.find((c) => c.i === sl.me);
       const L = sl.bestLap ?? sl.lastLap ?? 90;
-      const prog = (c: { lap: number; pct: number }) => c.lap + c.pct;
+      const prog = (c: Car) => (c.prog != null && c.prog >= 0 ? c.prog : c.lap + c.pct);
       const pos = me ? me.pos : 0;
       const ahead = me ? cars.find((c) => c.pos === me.pos - 1) : undefined;
       const behind = me ? cars.find((c) => c.pos === me.pos + 1) : undefined;
       q(".cb-pos").textContent = pos > 0 ? `P${pos}` : cfg.edit ? "P6" : "P–";
-      q(".cb-a").textContent = me && ahead ? g1((prog(ahead) - prog(me)) * L) : cfg.edit ? "1,2" : "–";
-      q(".cb-b").textContent = me && behind ? g1((prog(me) - prog(behind)) * L) : cfg.edit ? "0,8" : "–";
+      // R0 (10/12/2026): in gara il distacco vero dal cronometro del programma (differenza dal primo), se no la stima dai giri
+      const gapOf = (a: Car, b: Car) => (sl.session === "Race" && sl.sessionState >= 4 && b.f2 >= a.f2 && prog(a) - prog(b) < 1 ? b.f2 - a.f2 : (prog(a) - prog(b)) * L);
+      q(".cb-a").textContent = me && ahead ? g1(gapOf(ahead, me)) : cfg.edit ? "1,2" : "–";
+      q(".cb-b").textContent = me && behind ? g1(gapOf(me, behind)) : cfg.edit ? "0,8" : "–";
       const toGo = lapsToGo(sl, f);
       q(".cb-l").textContent = toGo != null ? String(Math.max(0, Math.ceil(toGo - 1))) : "–";
     },
@@ -2122,7 +2126,7 @@ const BUILDERS: Record<string, (it: Item) => View> = {
         v.update(cars ?? null, {
           me: sl?.me ?? -1, progress: sl?.mapProgress ?? null, pct: f.lapPct, yaw: f.yaw, onTrack: f.onTrack && live, zones: c?.zones, loss: c?.loss,
           lapCur: f.lapCur, trackLenM: sl?.trackLenM, sectors: sl?.sectors, race: sl?.session === "Race", pitLoss: sl?.pitLoss,
-          refLap: sl?.bestLap || sl?.lastLap || f.cleanLap || null,
+          refLap: sl?.bestLap || sl?.lastLap || f.cleanLap || null, windVel: sl?.windVel, windDir: sl?.windDir,
         });
       },
     };

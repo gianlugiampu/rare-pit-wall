@@ -31,6 +31,11 @@ export const DEFS: Record<string, Def> = {
       { key: "pitFade", label: "Auto ai box sbiadite", def: true },
       { key: "out", label: "«OUT» sul giro di uscita dai box", def: true },
       { key: "meters", label: "Distanza in metri (oltre ai secondi)", def: false },
+      // R0 (10/12/2026, bozze approvate)
+      { key: "tyre", label: "Gomme montate (solo auto con più mescole)", def: true },
+      { key: "l3", label: "Ultimi 3 giri a quadratini colorati", def: true },
+      { key: "lapdn", label: "Giri di differenza (+1 G / −1 G)", def: true },
+      { key: "offs", label: "Uscite di pista nella sessione", def: false },
     ],
     choices: [
       { key: "rows", label: "Auto davanti e dietro", options: [["1", "1 + 1"], ["2", "2 + 2"], ["3", "3 + 3"], ["4", "4 + 4"], ["5", "5 + 5"]], def: "3" },
@@ -38,7 +43,7 @@ export const DEFS: Record<string, Def> = {
   },
   classifica: {
     name: "Classifica",
-    desc: "La classifica della tua classe: distacchi, giri e posizioni guadagnate. Giro viola = il più veloce, verde = il tuo.",
+    desc: "La classifica della tua classe: in gara l'ordine cambia nel momento del sorpasso. Distacchi, giri e posizioni guadagnate. Giro viola = il più veloce, verde = il tuo.",
     fields: [
       { key: "header", label: "Intestazione (giro e ora)", def: true },
       { key: "chg", label: "Posizioni guadagnate / perse", def: true },
@@ -54,6 +59,11 @@ export const DEFS: Record<string, Def> = {
       // B1 (8/12/2026, idee da RaceLab)
       { key: "clsHead", label: "Intestazione della classe con SOF e numero di auto", def: false },
       { key: "lastFlash", label: "Ultimo giro colorato per 5 secondi (viola il più veloce, verde il suo migliore)", def: true },
+      // R0 (10/12/2026, bozze approvate)
+      { key: "move", label: "Freccia del sorpasso appena fatto o subito", def: true },
+      { key: "tyre", label: "Gomme montate (solo auto con più mescole)", def: true },
+      { key: "stint", label: "Giri dall'ultima sosta (stint)", def: false },
+      { key: "offs", label: "Uscite di pista nella sessione", def: false },
     ],
     choices: [
       { key: "rows", label: "Righe", options: [["top", "Primi 3 + intorno a te"], ["all", "Tutta la classe"]], def: "top" },
@@ -177,9 +187,13 @@ export const DEFS: Record<string, Def> = {
       { key: "warn", label: "Auto ferma o fuori pista in giallo", def: true },
       { key: "rejoin", label: "In gara: dove rientri se ti fermi adesso al box", def: true },
       { key: "sectors", label: "Settori: linee e colore del tuo ultimo giro (verde tuo migliore, giallo più lento)", def: false },
+      // A8 (R0, 10/12/2026)
+      { key: "wind", label: "Vento: freccia (dove soffia) e velocità", def: true },
     ],
     choices: [
-      { key: "view", label: "Vista", options: [["intera", "Pista intera"], ["segue", "Mini mappa che ti segue"]], def: "intera" },
+      // R0 (10/12/2026, bozze approvate): stile della pista e mini mappa che gira con te
+      { key: "style", label: "Stile", options: [["linea", "Linea sottile"], ["nastro", "Nastro: pista larga con i settori sopra"]], def: "linea" },
+      { key: "view", label: "Vista", options: [["intera", "Pista intera"], ["segue", "Mini mappa che ti segue"], ["ruota", "Mini mappa che ti segue e gira con te (vai sempre in su)"]], def: "intera" },
       { key: "zoom", label: "Mini mappa: zoom", options: [["2", "2×"], ["3", "3×"], ["4", "4×"], ["6", "6×"]], def: "3" },
       { key: "size", label: "Pallini e pista", options: [["auto", "Da soli (più sottili sulle piste lunghe)"], ["small", "Piccoli"], ["normal", "Normali"], ["big", "Grandi"]], def: "auto" },
       { key: "direction", label: "Verso di percorrenza", options: [["auto", "Lo capisce da solo"], ["normale", "Normale"], ["invertito", "Invertito"]], def: "auto" },
