@@ -573,3 +573,11 @@ body.vis-hide { visibility: hidden; }
 .giroveloce .gv-n { color: #fff; font-weight: 700; font-size: 13px; }
 .giroveloce .gv-t { margin-left: auto; font: 700 18px "Good Timing", sans-serif; color: var(--lap-best); font-variant-numeric: tabular-nums; }
 .giroveloce.mine .gv-n { color: var(--purple-200); }
+
+/* T3 · note di curva (10/12/2026) */
+.curva .cv-top { display: flex; align-items: center; gap: 10px; }
+.curva .cv-top > div { display: flex; flex-direction: column; align-items: center; }
+.curva .cv-ic { width: 40px; height: 40px; flex: none; }
+.curva .cv-dir.grade { font-size: 15px; }
+.curva .cv-then { font-size: 11px; color: var(--ink-400); margin-top: 5px; border-top: 1px solid rgb(255 255 255 / .07); padding-top: 3px; width: 100%; text-align: center; }
+.light .curva .cv-ic path { stroke: #000; }

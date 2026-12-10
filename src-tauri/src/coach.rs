@@ -866,6 +866,15 @@ mod tests_plan {
             }
         }
     }
+    #[test]
+    fn note_di_curva() {
+        assert_eq!(grade(55.0), 1);
+        assert_eq!(grade(110.0), 3);
+        assert_eq!(grade(230.0), 6);
+        assert_eq!(rally_line("Curva 3 a destra, terza, frena", 3, 3), "Curva 3, tre a destra, terza, frena");
+        assert_eq!(rally_line("poi a sinistra, seconda", 3, 2), "poi a sinistra, seconda");
+    }
+
 
     #[test]
     fn scoperta() {

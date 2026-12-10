@@ -307,7 +307,11 @@ export const DEFS: Record<string, Def> = {
       { key: "gear", label: "Marcia", def: true },
       { key: "speed", label: "Velocità minima", def: true },
       { key: "how", label: "Cosa fare (frena forte, alza il piede…)", def: true },
+      { key: "grade", label: "Nota della curva da 1 (tornante) a 6 (quasi dritta)", def: true },
+      { key: "shape", label: "Disegno della curva", def: true },
+      { key: "then", label: "La curva dopo", def: true },
     ],
+    choices: [{ key: "gstyle", label: "Nota", options: [["numero", "Numero (1-6)"], ["parole", "Parole (stretta, veloce…)"]], def: "numero" }],
   },
   incidenti: {
     name: "Incidenti",

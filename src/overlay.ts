@@ -698,7 +698,7 @@ const demoCoach = (t: number): CoachView => {
   return {
     rev: 1, who: "", total: 0.21, cur: 5, loss: [-0.04, 0.12, -0.02, 0.18, -0.09, -0.01, null, null, null, null, null, null],
     zones: [[0.05, 0.1], [0.14, 0.2], [0.24, 0.3], [0.34, 0.4], [0.44, 0.5], [0.54, 0.6], [0.64, 0.7], [0.72, 0.76], [0.8, 0.84], [0.86, 0.9], [0.92, 0.95], [0.96, 0.99]],
-    next: { n: 7, distM: ph < 0.7 ? Math.round(200 - ph * 280) : 0, now: ph >= 0.7, gear: 3, minSpd: 92, lastDiffM: -6, dir: "a destra", how: "frena forte" },
+    next: { n: 7, distM: ph < 0.7 ? Math.round(200 - ph * 280) : 0, now: ph >= 0.7, gear: 3, minSpd: 92, lastDiffM: -6, dir: "a destra", how: "frena forte", grade: 3, then: "5 a sinistra, in pieno" },
   };
 };
 function coachOf(f: Fast): CoachView | null {
@@ -2195,12 +2195,25 @@ function buildDeltaBar(it: Item): View {
 
 // ——— Prossima curva (2/12/2026): la modalità Scoperta da guardare ———
 const GEARS = ["R", "N", "prima", "seconda", "terza", "quarta", "quinta", "sesta", "settima", "ottava"];
+const GRADE_WORDS = ["", "tornante", "stretta", "media", "veloce", "molto veloce", "quasi dritta"];
+/** T3: freccia della curva, più chiusa con la nota più bassa (side 1 = destra, -1 = sinistra) */
+function curveIcon(g: number, side: number): string {
+  const ang = [0, 170, 125, 90, 60, 38, 20][g] * (Math.PI / 180);
+  const x0 = 32 - side * 10, len = 26;
+  const ex = x0 + side * Math.sin(ang) * len, ey = 30 - Math.cos(ang) * len;
+  const hx = (a: number) => (ex - Math.sin(ang + side * a) * side * 10).toFixed(1), hy = (a: number) => (ey + Math.cos(ang + side * a) * 10).toFixed(1);
+  return `M${x0} 60 L${x0} 30 L${ex.toFixed(1)} ${ey.toFixed(1)} M${hx(0.6)} ${hy(0.6)} L${ex.toFixed(1)} ${ey.toFixed(1)} L${hx(-0.6)} ${hy(-0.6)}`;
+}
 function buildCurva(it: Item): View {
   const o = (k: string) => opt(it, "curva", k);
   const el = document.createElement("div");
   el.className = "panel curva";
-  el.innerHTML = `<div class="cv-n d"></div><div class="cv-dir"></div><div class="cv-row"></div><div class="cv-dist"></div>`;
+  el.innerHTML = `<div class="cv-top"><svg class="cv-ic" viewBox="0 0 64 64"><path fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><div><div class="cv-n d"></div><div class="cv-dir"></div></div></div><div class="cv-row"></div><div class="cv-dist"></div><div class="cv-then"></div>`;
   const nEl = el.querySelector(".cv-n") as HTMLElement;
+  const ic = el.querySelector(".cv-ic") as SVGSVGElement;
+  const icPath = ic.querySelector("path") as SVGPathElement;
+  const thenEl = el.querySelector(".cv-then") as HTMLElement;
+  const words = o("gstyle") === "parole";
   const dirEl = el.querySelector(".cv-dir") as HTMLElement;
   const row = el.querySelector(".cv-row") as HTMLElement;
   const dist = el.querySelector(".cv-dist") as HTMLElement;
@@ -2212,8 +2225,18 @@ function buildCurva(it: Item): View {
       el.hidden = !nx;
       if (!nx) return;
       nEl.textContent = `CURVA ${nx.n}`;
-      dirEl.textContent = nx.dir || "";
-      dirEl.hidden = !o("dir") || !nx.dir;
+      // T3 · nota della curva da 1 (tornante) a 6 (quasi dritta), come un copilota di rally
+      const g = o("grade") && nx.grade ? nx.grade : 0;
+      const gTxt = g ? (words ? GRADE_WORDS[g] : String(g)) : "";
+      dirEl.textContent = [gTxt, o("dir") ? nx.dir : ""].filter(Boolean).join(" ");
+      dirEl.classList.toggle("grade", !!g);
+      dirEl.hidden = !dirEl.textContent;
+      const side = /destra/.test(nx.dir ?? "") && !/sinistra/.test(nx.dir ?? "") ? 1 : /sinistra/.test(nx.dir ?? "") && !/destra/.test(nx.dir ?? "") ? -1 : 0;
+      const showIc = !!o("shape") && g > 0 && side !== 0;
+      ic.style.display = showIc ? "" : "none";
+      if (showIc) icPath.setAttribute("d", curveIcon(g, side));
+      thenEl.hidden = !o("then") || !nx.then;
+      thenEl.textContent = nx.then ? `poi: ${words ? nx.then.replace(/^(\d)/, (d) => GRADE_WORDS[+d]) : nx.then}` : "";
       const bits: string[] = [];
       if (o("gear")) bits.push(`<b>${GEARS[nx.gear + 1] ?? nx.gear}</b>`);
       if (o("speed")) bits.push(`<b>${Math.round(nx.minSpd)}</b> km/h`);
