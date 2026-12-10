@@ -47,6 +47,8 @@ pub struct Settings {
     /// T2 (10/12/2026): sottosterzo e sovrasterzo nel consiglio di fine giro; solo i problemi che si ripetono
     pub handling: bool,
     pub handling_rep: bool,
+    /// B1 (10/12/2026): focus della sessione («» = tutto)
+    pub focus: String,
     /// Dispositivo audio per Serena e i bip (vuoto = quello predefinito di Windows)
     pub out_device: String,
     /// Spotter Rare (2/12/2026): auto affiancate dette da Serena, per chi spegne la voce di iRacing
@@ -61,7 +63,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { enabled: true, voice: None, volume: 80, fuel: true, laptime: true, gaps: true, flags: true, race: true, strategy: true, coach: true, coach_ref: "mio".into(), beep: true, beep_practice: true, beep_quali: true, beep_race: false, auto_pit: false, auto_pit_tyres: "iracing".into(), auto_pit_margin: 1.0, discover: false, rally: false, handling: true, handling_rep: true, out_device: String::new(), spotter: false, speed: 100, short: false, info: 2 }
+        Settings { enabled: true, voice: None, volume: 80, fuel: true, laptime: true, gaps: true, flags: true, race: true, strategy: true, coach: true, coach_ref: "mio".into(), beep: true, beep_practice: true, beep_quali: true, beep_race: false, auto_pit: false, auto_pit_tyres: "iracing".into(), auto_pit_margin: 1.0, discover: false, rally: false, handling: true, handling_rep: true, focus: String::new(), out_device: String::new(), spotter: false, speed: 100, short: false, info: 2 }
     }
 }
 

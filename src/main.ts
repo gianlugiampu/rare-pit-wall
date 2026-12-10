@@ -94,7 +94,7 @@ async function loadMoments() {
   }
 }
 
-type EngSettings = { enabled: boolean; voice: string | null; volume: number; fuel: boolean; laptime: boolean; gaps: boolean; flags: boolean; race: boolean; strategy: boolean; coach: boolean; coachRef: string; beep: boolean; beepPractice: boolean; beepQuali: boolean; beepRace: boolean; autoPit: boolean; autoPitTyres: string; autoPitMargin: number; discover: boolean; rally: boolean; handling: boolean; handlingRep: boolean; outDevice: string; spotter: boolean; speed: number; short: boolean; info: number };
+type EngSettings = { enabled: boolean; voice: string | null; volume: number; fuel: boolean; laptime: boolean; gaps: boolean; flags: boolean; race: boolean; strategy: boolean; coach: boolean; coachRef: string; beep: boolean; beepPractice: boolean; beepQuali: boolean; beepRace: boolean; autoPit: boolean; autoPitTyres: string; autoPitMargin: number; discover: boolean; rally: boolean; handling: boolean; handlingRep: boolean; focus: string; outDevice: string; spotter: boolean; speed: number; short: boolean; info: number };
 type VoiceStatus = { state: string; percent: number; message: string };
 type EngState = { settings: EngSettings; voices: { id: string; name: string }[]; voiceStatus: VoiceStatus };
 const FLAGS = ["enabled", "laptime", "fuel", "gaps", "flags", "race", "strategy", "coach", "beep", "discover", "rally", "handling", "handlingRep", "spotter", "short"] as const;
@@ -397,6 +397,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   outSel.addEventListener("focus", fillOut);
   for (const k of FLAGS) $<HTMLInputElement>(`e-${k}`).checked = eng.settings[k];
   $<HTMLSelectElement>("e-coach-ref").value = eng.settings.coachRef || "mio";
+  $<HTMLSelectElement>("e-focus").value = eng.settings.focus || "";
   $<HTMLSelectElement>("e-info").value = String(eng.settings.info || 2);
   for (const [k, idEl] of BEEPS) $<HTMLInputElement>(idEl).checked = eng.settings[k];
   const saveEng = () => {
@@ -406,6 +407,7 @@ window.addEventListener("DOMContentLoaded", async () => {
       volume: Number($<HTMLInputElement>("e-volume").value),
       speed: Number($<HTMLInputElement>("e-speed").value),
       coachRef: $<HTMLSelectElement>("e-coach-ref").value,
+      focus: $<HTMLSelectElement>("e-focus").value,
       info: Number($<HTMLSelectElement>("e-info").value),
       outDevice: $<HTMLSelectElement>("e-out").value,
       autoPit: $<HTMLInputElement>("ap-on").checked,

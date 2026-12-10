@@ -1700,6 +1700,7 @@ pub fn toggle_profile(app: &AppHandle) {
 fn apply_engineer(app: &AppHandle, shared: &Arc<Shared>, settings: engineer::Settings) {
     *shared.engineer.lock().unwrap() = settings.clone();
     *coach::PREF.lock().unwrap() = settings.coach_ref.clone();
+    *coach::FOCUS.lock().unwrap() = settings.focus.clone();
     coach::DISCOVER.store(settings.discover, std::sync::atomic::Ordering::Relaxed);
     coach::RALLY.store(settings.rally, std::sync::atomic::Ordering::Relaxed);
     handling::ON.store(settings.handling, std::sync::atomic::Ordering::Relaxed);
@@ -1789,6 +1790,7 @@ fn settings_restore(app: AppHandle, shared: tauri::State<Arc<Shared>>) -> Result
     if let Some(e) = v.get("ingegnere").and_then(|e| serde_json::from_value::<engineer::Settings>(e.clone()).ok()) {
         *shared.engineer.lock().unwrap() = e.clone();
         *coach::PREF.lock().unwrap() = e.coach_ref.clone();
+        *coach::FOCUS.lock().unwrap() = e.focus.clone();
         coach::DISCOVER.store(e.discover, std::sync::atomic::Ordering::Relaxed);
         coach::RALLY.store(e.rally, std::sync::atomic::Ordering::Relaxed);
         handling::ON.store(e.handling, std::sync::atomic::Ordering::Relaxed);
@@ -2028,6 +2030,7 @@ pub fn run() {
                 *shared.voice_status.lock().unwrap() = voice::VoiceStatus { state: "pronta".into(), percent: 100, message: "Voce Serena pronta".into() };
             }
             *coach::PREF.lock().unwrap() = eng_settings.coach_ref.clone();
+            *coach::FOCUS.lock().unwrap() = eng_settings.focus.clone();
             coach::DISCOVER.store(eng_settings.discover, std::sync::atomic::Ordering::Relaxed);
             coach::RALLY.store(eng_settings.rally, std::sync::atomic::Ordering::Relaxed);
             handling::ON.store(eng_settings.handling, std::sync::atomic::Ordering::Relaxed);

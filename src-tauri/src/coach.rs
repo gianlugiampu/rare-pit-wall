@@ -184,6 +184,20 @@ pub fn corner_lines(a: &Lap, b: &Lap) -> Vec<(f64, String)> {
 
 /// F14 · tratto dello stile da migliorare del pilota (dal sito): "brake", "corner", "trail", "gas" o vuoto
 pub static STYLE: Mutex<String> = Mutex::new(String::new());
+/// B1 · focus della sessione (scelta di Gianluca del 10/12/2026): «» tutto, «brake» frenata, «corner» velocità in curva,
+/// «gas» gas in uscita, «gear» marce, «handling» sottosterzo e sovrasterzo. Il Coach parla solo di quello.
+pub static FOCUS: Mutex<String> = Mutex::new(String::new());
+
+/// B1: il consiglio riguarda il focus scelto?
+pub fn on_focus(focus: &str, tip: &str) -> bool {
+    match focus {
+        "brake" => tip.starts_with("freni"),
+        "corner" => tip.starts_with("velocità minima"),
+        "gas" => tip.starts_with("gas pieno"),
+        "gear" => tip.starts_with("marcia"),
+        _ => true,
+    }
+}
 
 /// Consiglio pronto da dire (lo prende l'ingegnere)
 pub static OUT: Mutex<Option<String>> = Mutex::new(None);
@@ -262,6 +276,10 @@ pub fn advice(a: &Lap, b: &Lap, who: &str) -> Option<String> {
     if a.n != b.n || a.n < 50 || b.len_m <= 0.0 {
         return None;
     }
+    let focus = FOCUS.lock().unwrap().clone();
+    if focus == "handling" {
+        return None; // B1: con il focus su sottosterzo e sovrasterzo parla solo quello
+    }
     let n = a.n;
     let step = b.len_m / (n - 1) as f64;
     let up = |m: f64| (m / step).ceil() as usize;
@@ -306,6 +324,8 @@ pub fn advice(a: &Lap, b: &Lap, who: &str) -> Option<String> {
         if gear_a < 20.0 && gear_b < 20.0 && gear_a != gear_b {
             tips.push(format!("marcia {} invece di {}", gear_a as i64, gear_b as i64));
         }
+        // B1: solo i consigli del focus scelto (la curva dove perdi di più per quel motivo)
+        tips.retain(|t| on_focus(&focus, t));
         if tips.is_empty() {
             continue; // perdita senza un motivo chiaro: meglio non dire niente
         }
@@ -866,6 +886,14 @@ mod tests_plan {
             }
         }
     }
+    #[test]
+    fn focus_della_sessione() {
+        assert!(on_focus("brake", "freni 12 metri prima"));
+        assert!(!on_focus("brake", "gas pieno 20 metri dopo"));
+        assert!(on_focus("gear", "marcia 3 invece di 4"));
+        assert!(on_focus("", "velocità minima 5 chilometri orari più bassa"));
+    }
+
     #[test]
     fn note_di_curva() {
         assert_eq!(grade(55.0), 1);

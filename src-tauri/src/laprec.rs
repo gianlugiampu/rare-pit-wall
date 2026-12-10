@@ -402,7 +402,9 @@ impl LapRec {
     /// T2: cerca sottosterzo e sovrasterzo nelle curve del Coach e aggiunge la frase al consiglio di fine giro
     fn handling(&mut self, sm: &[Sample]) {
         use std::sync::atomic::Ordering::Relaxed;
-        if !crate::handling::ON.load(Relaxed) {
+        let focus = crate::coach::FOCUS.lock().unwrap().clone();
+        // B1: con un altro focus scelto non si parla dell'assetto; con questo focus sì, anche se spento
+        if (!crate::handling::ON.load(Relaxed) && focus != "handling") || (!focus.is_empty() && focus != "handling") {
             return;
         }
         let Some(plan) = crate::coach::current_plan() else { return };
