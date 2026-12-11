@@ -283,6 +283,54 @@ fn tenths(x: f64) -> String {
     }
 }
 
+/// C3 · la causa vera della perdita (11/12/2026, idea dai «coaching flows» di Track Titan): acceso di base
+pub static CHAIN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// Centesimi a voce: «8 centesimi», «14 centesimi», da 20 in su come tenths
+fn hundredths(x: f64) -> String {
+    let c = (x.abs() * 100.0).round() as i64;
+    if c < 20 {
+        format!("{} centesim{}", c.max(1), if c <= 1 { "o" } else { "i" })
+    } else {
+        tenths(x)
+    }
+}
+
+/// Le tre parti della curva: quanto perdi in entrata (fino al centro), a centro curva e in uscita (fino a 150 m dopo)
+pub fn phase_losses(a: &Lap, b: &Lap, s: usize, lo: usize, hi: usize, e: usize, step: f64) -> [f64; 3] {
+    let end = (e + (150.0 / step).ceil() as usize).min(a.n - 1);
+    let seg = |l: &Lap, x: usize, y: usize| l.t[y] - l.t[x];
+    [seg(a, s, lo) - seg(b, s, lo), seg(a, lo, hi) - seg(b, lo, hi), seg(a, hi, end) - seg(b, hi, end)]
+}
+
+/// C3: l'errore all'inizio della catena (freni presto → entri lento → esci lento) e quanto costa ogni pezzo.
+/// Solo se la perdita continua dopo l'errore: altrimenti resta il consiglio normale.
+pub fn chain_line(n: usize, who: &str, brake_m: Option<i64>, min_diff: f64, gas_m: Option<i64>, ph: [f64; 3]) -> Option<String> {
+    let tot: f64 = ph.iter().sum();
+    if tot < 0.1 {
+        return None;
+    }
+    let (root, start, fix) = if let Some(m) = brake_m.filter(|m| *m <= -8) {
+        let dopo = (((-m) as f64 * 0.7 / 5.0).round() as i64 * 5).max(5);
+        (format!("freni {} metri prima", -m), 0, format!("prova a frenare {dopo} metri dopo"))
+    } else if brake_m.is_some_and(|m| m >= 8) && min_diff > 3.0 {
+        (format!("freni {} metri dopo e arrivi lungo", brake_m.unwrap()), 0, "frena un po' prima per uscire meglio".to_string())
+    } else if min_diff > 3.0 {
+        ("entri troppo lento".to_string(), 1, format!("porta {} chilometri orari in più al centro curva", min_diff.round() as i64))
+    } else {
+        return None; // gas tardi è già l'ultimo anello: basta il consiglio normale
+    };
+    // la catena c'è solo se anche le parti dopo l'errore perdono
+    if ph[start + 1..].iter().all(|x| *x < 0.03) {
+        return None;
+    }
+    let _ = gas_m;
+    let names = ["in entrata", "a centro curva", "in uscita"];
+    let parts: Vec<String> = (0..3).filter(|i| ph[*i] >= 0.02).map(|i| format!("{} {}", hundredths(ph[i]), names[i])).collect();
+    let vs = if who.is_empty() { String::new() } else { format!(" rispetto a {who}") };
+    Some(format!("Curva {n}: perdi {}{vs}. La causa: {root}, e da lì perdi il resto: {}. {}{}", tenths(tot), parts.join(", "), fix[..1].to_uppercase(), &fix[1..]))
+}
+
 /// Un solo consiglio: la curva dove il giro `a` perde di più rispetto a `b`, con il motivo.
 /// `who`: «» per il tuo migliore, «Luca» per il compagno.
 pub fn advice(a: &Lap, b: &Lap, who: &str) -> Option<String> {
@@ -360,6 +408,16 @@ pub fn advice(a: &Lap, b: &Lap, who: &str) -> Option<String> {
             tips.insert(0, format!("{lead}{t}"));
         }
         tips.truncate(2);
+        // C3: se l'errore si porta dietro il resto della curva, si dice la causa e quanto costa ogni pezzo
+        if focus.is_empty() && CHAIN.load(std::sync::atomic::Ordering::Relaxed) {
+            let ph = phase_losses(a, b, z.s, lo, hi, z.e, step);
+            if let Some(line) = chain_line(idx + 1, who, brake_m, min_b - min_a, gas_m, ph) {
+                // F14: anche qui il tuo errore di sempre detto in modo personale
+                let line = if tips[0].starts_with("come al solito") { line.replacen("La causa: ", "La causa: come al solito ", 1) } else { line };
+                best = Some((loss, line));
+                continue;
+            }
+        }
         let vs = if who.is_empty() { String::new() } else { format!(" rispetto a {who}") };
         best = Some((loss, format!("Curva {}: perdi {}{vs}, {}", idx + 1, tenths(loss), tips.join(" e "))));
     }
@@ -976,5 +1034,31 @@ mod traguardo {
         assert!(at_line_glitch(0.01, 105.9, 106.0));
         assert!(!at_line_glitch(0.5, 53.0, 106.0));
         assert!(!at_line_glitch(0.02, 1.5, 106.0));
+    }
+}
+
+#[cfg(test)]
+mod causa_vera {
+    use super::*;
+
+    #[test]
+    fn frenata_presto_e_catena() {
+        let l = chain_line(4, "", Some(-9), 4.0, Some(12), [0.08, 0.11, 0.14]).unwrap();
+        assert!(l.starts_with("Curva 4: perdi 3 decimi. La causa: freni 9 metri prima"), "{l}");
+        assert!(l.contains("8 centesimi in entrata, 11 centesimi a centro curva, 14 centesimi in uscita"), "{l}");
+        assert!(l.ends_with("Prova a frenare 5 metri dopo"), "{l}");
+    }
+
+    #[test]
+    fn niente_catena_se_il_resto_non_perde() {
+        assert!(chain_line(2, "", Some(-10), 0.0, None, [0.12, 0.01, 0.0]).is_none());
+        // solo gas tardi: resta il consiglio normale
+        assert!(chain_line(2, "", None, 0.0, Some(20), [0.0, 0.05, 0.2]).is_none());
+    }
+
+    #[test]
+    fn entrata_lenta() {
+        let l = chain_line(7, "Luca", None, 6.0, Some(15), [0.0, 0.09, 0.12]).unwrap();
+        assert!(l.contains("rispetto a Luca") && l.contains("entri troppo lento") && l.contains("6 chilometri orari"), "{l}");
     }
 }
