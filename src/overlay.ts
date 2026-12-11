@@ -25,6 +25,7 @@ type Fast = {
   /** B3: auto nella corsia box */
   onPitRoad?: boolean;
 };
+type PitPass = { entry: number; lane: number; stop: number; exit: number; brakeM: number | null };
 type Slow = {
   session: string; lap: number; lapsRemain: number | null; timeRemain: number | null;
   lastLap: number | null; bestLap: number | null; sessionBest: number | null;
@@ -37,6 +38,8 @@ type Slow = {
   sessionState: number; lapsTotal: number | null; me: number; driversRev: number; mapRev: number; mapProgress: number | null;
   /** M4: secondi persi con una sosta */
   pitLoss?: number | null;
+  /** C5: ultima sosta divisa in tre e il tuo meglio della sessione (secondi) */
+  pitReport?: { pass: PitPass; best: PitPass | null; at: number } | null;
   /** B3: piazzola, limite in corsia box, gomme (LF, RF, LR, RR × esterno/centro/interno) */
   pitStallPct?: number | null; pitLimitKmh?: number | null; tyreTemp?: number[][]; tyreWear?: number[][];
   /** R5: valori di iRacing per «Dato a scelta» */
@@ -1814,6 +1817,42 @@ function buildDato(kind: string) {
   };
 }
 
+// C5 · Ingresso e uscita box: dopo ogni sosta, per qualche secondo, le tre parti confrontate con il tuo meglio
+function buildSosta(it: Item): View {
+  const o = (k: string) => opt(it, "sosta", k);
+  const el = document.createElement("div");
+  el.className = "panel sosta tab";
+  el.innerHTML = `${headHtml("Sosta")}<table><thead><tr><th>TRATTO</th><th>TU</th><th>MEGLIO</th><th>DIFF.</th></tr></thead><tbody></tbody></table><div class="foot muted"></div>`;
+  const body = el.querySelector("tbody") as HTMLElement;
+  const foot = el.querySelector(".foot") as HTMLElement;
+  let shownAt = -1, until = 0;
+  const DEMO = { pass: { entry: 8.42, lane: 31.2, stop: 24.6, exit: 6.05, brakeM: 210 }, best: { entry: 7.91, lane: 31.18, stop: 24.1, exit: 6.19, brakeM: 170 }, at: 1 };
+  return {
+    el,
+    update(_f, s) {
+      const sl = s ?? lastSlow;
+      const r = demoMode() ? DEMO : sl?.pitReport;
+      if (!r) { el.hidden = true; return; }
+      if (r.at !== shownAt) { shownAt = r.at; until = Date.now() + (Number(o("secs")) || 20) * 1000; }
+      el.hidden = !demoMode() && Date.now() > until;
+      if (el.hidden) return;
+      const b = r.best;
+      const rows: [string, number, number | undefined][] = [["Ingresso", r.pass.entry, b?.entry], ["Corsia", r.pass.lane, b?.lane], ["Fermo", r.pass.stop, b?.stop], ["Uscita", r.pass.exit, b?.exit]];
+      body.innerHTML = rows
+        .filter(([k]) => k !== "Fermo" || o("stop") !== "off")
+        .map(([k, v, w]) => {
+          const d = w == null ? null : v - w;
+          const cls = d == null || Math.abs(d) < 0.05 ? "" : d > 0 ? "bad" : "pb";
+          return `<tr><td>${k}</td><td>${v.toFixed(2)}</td><td>${w == null ? "–" : w.toFixed(2)}</td><td class="${cls}">${d == null ? "–" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(2)}</td></tr>`;
+        })
+        .join("");
+      const bm = r.pass.brakeM, bb = b?.brakeM;
+      foot.textContent = !b ? "Prima sosta della sessione: diventa il tuo meglio" : bm != null && bb != null && Math.abs(bm - bb) >= 15 ? `Ingresso: freni per il limitatore ${Math.round(Math.abs(bm - bb))} m ${bm > bb ? "prima" : "dopo"} del tuo meglio` : "";
+      foot.hidden = !foot.textContent;
+    },
+  };
+}
+
 // A4 · Avviso giro più veloce: chi fa il giro più veloce della sessione, per qualche secondo
 function buildGiroVeloce(it: Item): View {
   const o = (k: string) => opt(it, "giroveloce", k);
@@ -2356,7 +2395,7 @@ const BUILDERS: Record<string, (it: Item) => View> = {
   frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar, tempi: buildTempi, benzinamini: buildBenzinaMini, countdown: buildCountdown, cartello: buildCartello,
   forzag: buildForzaG, grafico: buildGrafico, arriva: buildArriva, linea: carView(buildLinea),
   aibox: buildAiBox, distacchi: buildDistacchi, direzione: buildDirezione, deltagiro: buildDeltaGiro, velcurve: buildVelCurve,
-  luci: buildLuci, dato: buildDato("dato"), dato2: buildDato("dato2"), dato3: buildDato("dato3"), giroveloce: buildGiroVeloce, testa: buildTesta,
+  luci: buildLuci, dato: buildDato("dato"), dato2: buildDato("dato2"), dato3: buildDato("dato3"), giroveloce: buildGiroVeloce, testa: buildTesta, sosta: buildSosta,
   mappa: (it) => {
     const v = buildMappa(it);
     return {

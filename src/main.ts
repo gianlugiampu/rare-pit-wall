@@ -94,10 +94,10 @@ async function loadMoments() {
   }
 }
 
-type EngSettings = { enabled: boolean; voice: string | null; volume: number; fuel: boolean; laptime: boolean; gaps: boolean; flags: boolean; race: boolean; strategy: boolean; coach: boolean; coachRef: string; beep: boolean; beepPractice: boolean; beepQuali: boolean; beepRace: boolean; autoPit: boolean; autoPitTyres: string; autoPitMargin: number; discover: boolean; rally: boolean; chain: boolean; handling: boolean; handlingRep: boolean; focus: string; outDevice: string; spotter: boolean; speed: number; short: boolean; info: number };
+type EngSettings = { enabled: boolean; voice: string | null; volume: number; fuel: boolean; laptime: boolean; gaps: boolean; flags: boolean; race: boolean; strategy: boolean; coach: boolean; coachRef: string; beep: boolean; beepPractice: boolean; beepQuali: boolean; beepRace: boolean; autoPit: boolean; autoPitTyres: string; autoPitMargin: number; discover: boolean; rally: boolean; chain: boolean; pitAnalysis: boolean; handling: boolean; handlingRep: boolean; focus: string; outDevice: string; spotter: boolean; speed: number; short: boolean; info: number };
 type VoiceStatus = { state: string; percent: number; message: string };
 type EngState = { settings: EngSettings; voices: { id: string; name: string }[]; voiceStatus: VoiceStatus };
-const FLAGS = ["enabled", "laptime", "fuel", "gaps", "flags", "race", "strategy", "coach", "beep", "discover", "rally", "chain", "handling", "handlingRep", "spotter", "short"] as const;
+const FLAGS = ["enabled", "laptime", "fuel", "gaps", "flags", "race", "strategy", "coach", "beep", "discover", "rally", "chain", "pitAnalysis", "handling", "handlingRep", "spotter", "short"] as const;
 const BEEPS = [["beepPractice", "e-beep-practice"], ["beepQuali", "e-beep-quali"], ["beepRace", "e-beep-race"]] as const;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -477,7 +477,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   // profili veloci (2/12/2026): Gara = solo cose importanti; Allenamento = tutto
   const profile = (race: boolean) => {
     const on: Record<string, boolean> = race
-      ? { enabled: true, laptime: true, fuel: true, gaps: false, flags: true, race: true, strategy: true, coach: false, beep: false, discover: false, rally: false, chain: false, handling: false, handlingRep: true }
+      ? { enabled: true, laptime: true, fuel: true, gaps: false, flags: true, race: true, strategy: true, coach: false, beep: false, discover: false, rally: false, chain: false, pitAnalysis: true, handling: false, handlingRep: true }
       : { enabled: true, laptime: true, fuel: true, gaps: true, flags: true, race: true, strategy: true, coach: true, beep: true };
     for (const [k, v] of Object.entries(on)) {
       const el = document.getElementById(`e-${k}`) as HTMLInputElement | null;

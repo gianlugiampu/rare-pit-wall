@@ -46,6 +46,8 @@ pub struct Settings {
     pub rally: bool,
     /// C3 (11/12/2026): nel consiglio di fine giro la causa vera della perdita e quanto costa ogni pezzo
     pub chain: bool,
+    /// C5 (11/12/2026): dopo ogni sosta ingresso, corsia e uscita confrontati con il tuo meglio
+    pub pit_analysis: bool,
     /// T2 (10/12/2026): sottosterzo e sovrasterzo nel consiglio di fine giro; solo i problemi che si ripetono
     pub handling: bool,
     pub handling_rep: bool,
@@ -65,7 +67,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { enabled: true, voice: None, volume: 80, fuel: true, laptime: true, gaps: true, flags: true, race: true, strategy: true, coach: true, coach_ref: "mio".into(), beep: true, beep_practice: true, beep_quali: true, beep_race: false, auto_pit: false, auto_pit_tyres: "iracing".into(), auto_pit_margin: 1.0, discover: false, rally: false, chain: true, handling: true, handling_rep: true, focus: String::new(), out_device: String::new(), spotter: false, speed: 100, short: false, info: 2 }
+        Settings { enabled: true, voice: None, volume: 80, fuel: true, laptime: true, gaps: true, flags: true, race: true, strategy: true, coach: true, coach_ref: "mio".into(), beep: true, beep_practice: true, beep_quali: true, beep_race: false, auto_pit: false, auto_pit_tyres: "iracing".into(), auto_pit_margin: 1.0, discover: false, rally: false, chain: true, pit_analysis: true, handling: true, handling_rep: true, focus: String::new(), out_device: String::new(), spotter: false, speed: 100, short: false, info: 2 }
     }
 }
 

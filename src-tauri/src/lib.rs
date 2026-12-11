@@ -18,6 +18,7 @@ mod strategia;
 mod timing;
 mod moments;
 mod overlay;
+mod pitlane;
 mod trackmap;
 mod voice;
 
@@ -1804,7 +1805,7 @@ fn apply_engineer(app: &AppHandle, shared: &Arc<Shared>, settings: engineer::Set
     *coach::PREF.lock().unwrap() = settings.coach_ref.clone();
     *coach::FOCUS.lock().unwrap() = settings.focus.clone();
     coach::DISCOVER.store(settings.discover, std::sync::atomic::Ordering::Relaxed);
-    coach::RALLY.store(settings.rally, std::sync::atomic::Ordering::Relaxed); coach::CHAIN.store(settings.chain, std::sync::atomic::Ordering::Relaxed);
+    coach::RALLY.store(settings.rally, std::sync::atomic::Ordering::Relaxed); coach::CHAIN.store(settings.chain, std::sync::atomic::Ordering::Relaxed); pitlane::VOICE.store(settings.enabled && settings.pit_analysis, std::sync::atomic::Ordering::Relaxed);
     handling::ON.store(settings.handling, std::sync::atomic::Ordering::Relaxed);
     handling::ONLY_REPEATED.store(settings.handling_rep, std::sync::atomic::Ordering::Relaxed);
     *voice::OUT_DEVICE.lock().unwrap() = settings.out_device.clone();
@@ -1894,7 +1895,7 @@ fn settings_restore(app: AppHandle, shared: tauri::State<Arc<Shared>>) -> Result
         *coach::PREF.lock().unwrap() = e.coach_ref.clone();
         *coach::FOCUS.lock().unwrap() = e.focus.clone();
         coach::DISCOVER.store(e.discover, std::sync::atomic::Ordering::Relaxed);
-        coach::RALLY.store(e.rally, std::sync::atomic::Ordering::Relaxed); coach::CHAIN.store(e.chain, std::sync::atomic::Ordering::Relaxed);
+        coach::RALLY.store(e.rally, std::sync::atomic::Ordering::Relaxed); coach::CHAIN.store(e.chain, std::sync::atomic::Ordering::Relaxed); pitlane::VOICE.store(e.enabled && e.pit_analysis, std::sync::atomic::Ordering::Relaxed);
         handling::ON.store(e.handling, std::sync::atomic::Ordering::Relaxed);
         handling::ONLY_REPEATED.store(e.handling_rep, std::sync::atomic::Ordering::Relaxed);
         *voice::OUT_DEVICE.lock().unwrap() = e.out_device.clone();
@@ -2134,7 +2135,7 @@ pub fn run() {
             *coach::PREF.lock().unwrap() = eng_settings.coach_ref.clone();
             *coach::FOCUS.lock().unwrap() = eng_settings.focus.clone();
             coach::DISCOVER.store(eng_settings.discover, std::sync::atomic::Ordering::Relaxed);
-            coach::RALLY.store(eng_settings.rally, std::sync::atomic::Ordering::Relaxed); coach::CHAIN.store(eng_settings.chain, std::sync::atomic::Ordering::Relaxed);
+            coach::RALLY.store(eng_settings.rally, std::sync::atomic::Ordering::Relaxed); coach::CHAIN.store(eng_settings.chain, std::sync::atomic::Ordering::Relaxed); pitlane::VOICE.store(eng_settings.enabled && eng_settings.pit_analysis, std::sync::atomic::Ordering::Relaxed);
             handling::ON.store(eng_settings.handling, std::sync::atomic::Ordering::Relaxed);
             handling::ONLY_REPEATED.store(eng_settings.handling_rep, std::sync::atomic::Ordering::Relaxed);
             *voice::OUT_DEVICE.lock().unwrap() = eng_settings.out_device.clone();

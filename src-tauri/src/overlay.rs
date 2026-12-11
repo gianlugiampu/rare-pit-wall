@@ -81,6 +81,8 @@ pub const KINDS: &[Kind] = &[
     Kind { on: false, ..kind("dato3", "Dato a scelta 3", (150.0, 60.0), (0.1, 0.78)) },
     Kind { on: false, ..kind("giroveloce", "Avviso giro più veloce", (320.0, 54.0), (0.5, 0.14)) },
     Kind { on: false, ..kind("testa", "Testa a testa", (320.0, 150.0), (0.84, 0.3)) },
+    // C5 (11/12/2026): ingresso, corsia e uscita della sosta confrontati con il tuo meglio
+    Kind { on: false, ..kind("sosta", "Ingresso e uscita box", (340.0, 170.0), (0.5, 0.3)) },
     // P8.4: box del pit wall (spento di base, compare solo quando arriva un messaggio) e radar a luci
     Kind { on: false, ..kind("box", "Box del pit wall", (330.0, 34.0), (0.16, 0.34)) },
     // radar a barre: due barre ai lati della tua auto, spostabili e ridimensionabili (scelta di Gianluca del 24/11/2026)
@@ -1303,6 +1305,8 @@ struct Slow {
     tyre_wear: Vec<[f32; 3]>,
     /// R5: valori di iRacing per «Dato a scelta» (nome della variabile → valore)
     data: BTreeMap<String, f32>,
+    /// C5: ultima sosta divisa in ingresso, corsia e uscita, con il tuo meglio della sessione
+    pit_report: Option<crate::pitlane::Report>,
 }
 
 /// R5 · variabili di iRacing che si possono scegliere nell'overlay «Dato a scelta»
@@ -1767,6 +1771,7 @@ fn start_reader(app: AppHandle) {
         *MAP_DIR.lock().unwrap() = Some(map_dir.clone());
         let mut map_key = String::new();
         let mut coach_live = crate::coach::Live::default();
+        let mut pit_tracker = crate::pitlane::Tracker::default();
         // F39: regia automatica (auto inquadrata e da quando)
         let mut dir_target: Option<usize> = None;
         let mut dir_since = std::time::Instant::now() - Duration::from_secs(60);
@@ -1832,6 +1837,17 @@ fn start_reader(app: AppHandle) {
                         fast.clean_lap = Some(lap);
                     }
                     fast.on_pit_road = ok(s, "OnPitRoad");
+                    // C5: ingresso e uscita box
+                    if game.on_track {
+                        let sess_key = STATE_SESSION.lock().unwrap().clone();
+                        let len = *crate::reffile::TRACK_LEN.lock().unwrap();
+                        let now = s.get("SessionTime").map(|v| v.as_f64()).unwrap_or(0.0);
+                        if let Some(r) = pit_tracker.step(&sess_key, now, fast.lap_pct, fast.brake, fast.speed_kmh, fast.on_pit_road, len) {
+                            if crate::pitlane::VOICE.load(std::sync::atomic::Ordering::Relaxed) {
+                                crate::say_text(&crate::pitlane::line(&r));
+                            }
+                        }
+                    }
                     fast.lat_g = f(s, "LatAccel") / 9.81;
                     fast.long_g = f(s, "LongAccel") / 9.81;
                     fast.abs = ok(s, "BrakeABSactive");
@@ -1877,6 +1893,7 @@ fn start_reader(app: AppHandle) {
                     }
                     slow.map_rev = MAP_REV.load(std::sync::atomic::Ordering::Relaxed);
                     slow.pit_loss = *PIT_LOSS.lock().unwrap();
+                    slow.pit_report = crate::pitlane::LAST.lock().unwrap().clone();
                     if s.session_info_update() != info_rev {
                         info_rev = s.session_info_update();
                         let yaml = s.session_info();

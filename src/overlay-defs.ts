@@ -492,6 +492,16 @@ export const DEFS: Record<string, Def> = {
       { key: "when", label: "Quando", options: [["race", "Solo in gara"], ["always", "Sempre"]], def: "race" },
     ],
   },
+  sosta: {
+    name: "Ingresso e uscita box",
+    desc: "Dopo ogni sosta, per qualche secondo: il tempo in ingresso (ultimi 300 m prima della corsia), in corsia, da fermo e in uscita (primi 300 m dopo), confrontato con il tuo meglio della sessione, e dove freni per il limitatore.",
+    defOn: false,
+    fields: [],
+    choices: [
+      { key: "secs", label: "Per quanto", options: [["10", "10 secondi"], ["20", "20 secondi"], ["30", "30 secondi"]], def: "20" },
+      { key: "stop", label: "Tempo da fermo", options: [["on", "Sì"], ["off", "No"]], def: "on" },
+    ],
+  },
   giroveloce: {
     name: "Avviso giro più veloce",
     desc: "Compare per qualche secondo quando qualcuno fa il giro più veloce della sessione: chi è e il tempo. Viola come nei tempi.",

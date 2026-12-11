@@ -607,3 +607,12 @@ body.vis-hide { visibility: hidden; }
 .testa td.pb { color: var(--lap-pb); } .testa td.bad { color: var(--lap-invalid); }
 .testa tr.me td { color: #fff; font-weight: 700; background: rgb(150 0 255 / .14); }
 .testa .foot { font-size: 10.5px; padding: 4px 8px 6px; }
+
+/* C5 · Ingresso e uscita box (11/12/2026) */
+.sosta { width: 340px; padding: 0; }
+.sosta table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.sosta th { font-size: 9.5px; letter-spacing: .08em; color: var(--ink-400); font-weight: 700; padding: 4px 10px; text-align: right; }
+.sosta th:first-child, .sosta td:first-child { text-align: left; }
+.sosta td { padding: 4px 10px; text-align: right; border-top: 1px solid rgb(255 255 255 / .06); }
+.sosta td.pb { color: var(--lap-pb); } .sosta td.bad { color: var(--lap-invalid); }
+.sosta .foot { padding: 6px 10px 8px; font-size: 11.5px; }
