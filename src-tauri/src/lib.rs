@@ -366,6 +366,28 @@ fn fetch_reference(app: &AppHandle, key: String) {
             *coach::MATE.lock().unwrap() = Some((key, name, lap));
         }
     });
+    // C4: riferimento della serie della settimana scelto dal team per questa pista e auto
+    if let Some(token) = load_config(app).token {
+        let (t3, c3, k3) = (track_b.clone(), car_b.clone(), format!("{track_b}-{car_b}"));
+        tauri::async_runtime::spawn(async move {
+            let url = format!("{SITE}/api/pitwall/weekly-ref?track={t3}&car={c3}");
+            let Ok(r) = http().get(url).bearer_auth(token).timeout(Duration::from_secs(30)).send().await else { return };
+            if !r.status().is_success() {
+                *coach::WEEK.lock().unwrap() = None;
+                return;
+            }
+            let Ok(v) = r.json::<serde_json::Value>().await else { return };
+            if let Some(lap) = v.get("data").and_then(coach::Lap::from_json) {
+                let who = v["name"].as_str().unwrap_or("riferimento").split_whitespace().next().unwrap_or("riferimento").to_string();
+                let series = v["series"].as_str().unwrap_or_default().to_string();
+                *coach::WEEK.lock().unwrap() = Some((k3, who.clone(), lap));
+                if coach::PREF.lock().unwrap().as_str() == "settimana" {
+                    let s = if series.is_empty() { String::new() } else { format!(" della {series}") };
+                    say_text(&format!("Caricato il riferimento della settimana{s}: giro di {who}"));
+                }
+            }
+        });
+    }
     // Delta «migliore di sempre»: il tuo giro più veloce con questa pista e auto, dal sito
     if let Some(token) = load_config(app).token {
         let (t2, c2, k2) = (track_b.clone(), car_b.clone(), format!("{track_b}-{car_b}"));
@@ -1631,6 +1653,22 @@ pub(crate) fn push_settings(app: &AppHandle) {
     });
 }
 
+// ——— C4 · Riferimento della settimana da file (11/12/2026): un admin manda al sito il giro caricato da CSV ———
+#[tauri::command]
+async fn week_ref_share(app: AppHandle, series: String) -> Result<String, String> {
+    let token = load_config(&app).token.ok_or("Collega prima il programma al sito")?;
+    let (label, lap) = reffile::FILE_REF.lock().unwrap().clone().ok_or("Carica prima un giro da file")?;
+    let key = coach::CUR.lock().unwrap().clone();
+    let (track, car) = key.split_once('-').ok_or("Entra prima in pista con l'auto e la pista di questo giro")?;
+    let body = serde_json::json!({ "track": track.parse::<i64>().unwrap_or(0), "car": car.parse::<i64>().unwrap_or(0), "series": series.trim(), "label": label, "lapTimeMs": (lap.t.last().copied().unwrap_or(0.0) * 1000.0).round(), "data": lap.to_json() });
+    let r = http().post(format!("{SITE}/api/pitwall/weekly-ref")).bearer_auth(token).timeout(Duration::from_secs(30)).json(&body).send().await.map_err(|_| "Sito non raggiungibile".to_string())?;
+    if !r.status().is_success() {
+        let v: serde_json::Value = r.json().await.unwrap_or_default();
+        return Err(v["error"].as_str().unwrap_or("Non salvato").to_string());
+    }
+    Ok("✓ Riferimento della settimana salvato sul sito per questa pista e auto".into())
+}
+
 // ——— C2 · Disposizioni degli overlay condivise col team (11/12/2026) ———
 
 /// «Condividi col team»: il preset in uso va sul sito (stesso nome = si aggiorna)
@@ -2027,7 +2065,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shared.clone())
         .invoke_handler(tauri::generate_handler![get_state, pair, unpair, check_pairing, get_engineer, set_engineer, test_voice, say_phrase, last_session, dash_config_get, dash_config_set, dash_config_default, guide_voice, guide_open, voice_custom_get, voice_custom_add, voice_custom_remove, install_voice, set_live_manual, set_live_auto, get_moments, jump_to_moment, export_clips, clip_status, cancel_clips, open_videos, clip_files, send_clip, make_highlight,
-            overlay::overlay_state, overlay::overlay_save, overlay::overlay_edit, overlay::overlay_set_scale, overlay::presets_get, overlay::preset_copy_from, overlay::preset_use, overlay::preset_new, overlay::preset_rename, overlay::preset_fav, overlay::preset_delete, overlay::preset_save, overlay::preset_set_bg, overlay::preset_bg, layout_share, layouts_team, layout_take, overlay::sposta_close, overlay::overlay_list, overlay::overlay_toggle, overlay::overlay_snap, overlay::overlay_select, overlay::overlay_context, overlay::overlay_set_item, overlay::popup_close, audio_outputs, overlay::overlay_reset, overlay::overlay_open_settings, overlay::overlay_hello, overlay::overlay_drivers, overlay::overlay_map, overlay::overlay_map_dir, overlay::overlay_say, overlay::overlay_coach_ref, reffile::coach_ref_file, reffile::coach_ref_file_name,
+            overlay::overlay_state, overlay::overlay_save, overlay::overlay_edit, overlay::overlay_set_scale, overlay::presets_get, overlay::preset_copy_from, overlay::preset_use, overlay::preset_new, overlay::preset_rename, overlay::preset_fav, overlay::preset_delete, overlay::preset_save, overlay::preset_set_bg, overlay::preset_bg, layout_share, layouts_team, layout_take, week_ref_share, overlay::sposta_close, overlay::overlay_list, overlay::overlay_toggle, overlay::overlay_snap, overlay::overlay_select, overlay::overlay_context, overlay::overlay_set_item, overlay::popup_close, audio_outputs, overlay::overlay_reset, overlay::overlay_open_settings, overlay::overlay_hello, overlay::overlay_drivers, overlay::overlay_map, overlay::overlay_map_dir, overlay::overlay_say, overlay::overlay_coach_ref, reffile::coach_ref_file, reffile::coach_ref_file_name,
             listen_state, listen_install, listen_set_mic, get_autostart, set_autostart, settings_backup, settings_restore, goal_state, goal_set, train_set, set_commentary, report_error, send_bug,
             controls::controls_state, controls::controls_assign_button, controls::controls_set_key, controls::controls_clear_button, controls::controls_test])
         .setup(move |app| {

@@ -407,7 +407,20 @@ window.addEventListener("DOMContentLoaded", async () => {
   $<HTMLSelectElement>("e-focus").value = eng.settings.focus || "";
   // B3 · giro di riferimento da file (CSV di Garage61)
   const fileRow = $("e-file-row");
-  const showFileRow = () => (fileRow.hidden = $<HTMLSelectElement>("e-coach-ref").value !== "file");
+  const showFileRow = () => {
+    fileRow.hidden = $<HTMLSelectElement>("e-coach-ref").value !== "file";
+    $("e-week-row").hidden = fileRow.hidden;
+  };
+  // C4: il giro da file come riferimento della settimana del team (solo admin)
+  $("e-week-series").addEventListener("change", (ev) => ev.stopPropagation());
+  $("e-week-btn").addEventListener("click", async () => {
+    const msg = $("e-week-msg");
+    try {
+      msg.textContent = await invoke<string>("week_ref_share", { series: $<HTMLInputElement>("e-week-series").value });
+    } catch (e) {
+      msg.textContent = String(e);
+    }
+  });
   showFileRow();
   $("e-coach-ref").addEventListener("change", showFileRow);
   invoke<string | null>("coach_ref_file_name").then((n) => {

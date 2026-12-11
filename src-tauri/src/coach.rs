@@ -208,8 +208,31 @@ pub fn prefer_mate() -> bool {
 
 /// Il riferimento scelto che non è il tuo migliore: il compagno (della stessa pista e auto) o il giro da file (B3).
 /// (chiave per riconoscere quando cambia, nome, giro)
+/// C4 · riferimento della serie della settimana scelto dal team (dal sito): (chiave pista-auto, nome, giro)
+pub static WEEK: Mutex<Option<(String, String, Lap)>> = Mutex::new(None);
+
+impl Lap {
+    /// Nel formato del sito (lib/telemetry.ts), per mandare un giro letto da file come riferimento della settimana
+    pub fn to_json(&self) -> serde_json::Value {
+        let mut v = serde_json::json!({ "n": self.n, "lenM": self.len_m, "t": self.t, "spd": self.spd, "thr": self.thr, "brk": self.brk, "gear": self.gear });
+        if self.steer.len() == self.n {
+            v["str"] = serde_json::json!(self.steer);
+        }
+        v
+    }
+}
+
 pub fn chosen_ref() -> Option<(String, String, Lap)> {
     match PREF.lock().unwrap().as_str() {
+        // C4: quello della settimana; se il team non l'ha scelto, il compagno più veloce
+        "settimana" => {
+            let cur = CUR.lock().unwrap().clone();
+            let w = WEEK.lock().unwrap();
+            let src = w.as_ref().filter(|(k, _, _)| *k == cur).cloned();
+            drop(w);
+            let src = src.or_else(|| MATE.lock().unwrap().as_ref().filter(|(k, _, _)| *k == cur).cloned());
+            src.map(|(k, name, l)| (format!("w{k}{name}{}", l.t.last().unwrap_or(&0.0)), name, l))
+        }
         "compagno" => {
             let m = MATE.lock().unwrap();
             m.as_ref().filter(|(k, _, _)| *k == *CUR.lock().unwrap()).map(|(k, name, l)| (format!("m{k}{}", l.t.last().unwrap_or(&0.0)), name.clone(), l.clone()))
