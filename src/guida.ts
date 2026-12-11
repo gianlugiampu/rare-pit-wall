@@ -211,7 +211,8 @@ const PAGES: Page[] = [
       kv("Preset", [
         ["Cosa sono", "Disposizioni con un nome (per esempio «GT3 gara»), per GT o per Formula."],
         ["★ Preferito", "Il preset con la stella è quello usato da solo in iRacing quando guidi un'auto di quella categoria."],
-        ["Copia da…", "Copia la disposizione di un altro preset in quello in uso (per esempio da Formula a GT3)."],
+        ["Copia da…", "Copia la disposizione di un altro preset in quello in uso (per esempio da Formula a GT3), oppure una di quelle condivise dal team («Dal team»)."],
+        ["Condividi col team", "Manda al sito la disposizione del preset in uso: i compagni la prendono da «Copia da…» o dal sito (pagina Pit wall → «Usa»)."],
         ["Fuori da iRacing", "Si vede una foto di riferimento (abitacolo GT3 o Formula) e lo specchietto virtuale, per capire gli spazi."],
       ]) +
       tip(`${kbd("Ctrl+Maiusc+O")} mostra o nasconde tutti gli overlay dentro iRacing.`) +
@@ -243,7 +244,8 @@ const PAGES: Page[] = [
       head("Serena", "Coach, bip e Scoperta", "Gli aiuti per andare più forte, tutti nella scheda Voce.") +
       kv("Cosa fanno", [
         ["Coach", "In prova e qualifica, a fine giro ti dice la curva dove perdi di più rispetto al riferimento. Avvisa anche quando il passo cala."],
-        ["Riferimento", "Il tuo giro migliore della sessione o quello del compagno più veloce (stessa pista e auto, dal sito)."],
+        ["Riferimento", "Il tuo giro migliore della sessione, quello del compagno più veloce (stessa pista e auto, dal sito) o quello «della settimana» scelto dal team sul sito per la serie official."],
+        ["La causa vera", "Quando perdi in una curva, il Coach cerca da dove nasce (frenata presto, minimo lento) e dice quanto ti costa anche dopo, fino all'uscita. Si spegne nella scheda Voce."],
         ["Bip di frenata", "Tre bip a 50, 33 e 17 metri, uno lungo quando frenare e uno doppio quando rilasciare. Si scelgono per prova, qualifica e gara."],
         ["Modalità Scoperta", "Solo in prova: prima di ogni curva il verso, la marcia e se frenare. Per imparare una pista nuova."],
       ]) +

@@ -105,6 +105,13 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.68.0": [
+    "Disposizioni del team: in «Sposta overlay» il pulsante «Condividi col team»; le disposizioni dei compagni sono in «Copia da… → Dal team» e sul sito (pagina Pit wall → «Usa»).",
+    "Coach, la causa vera: quando perdi in una curva ti dice da dove nasce (frenata presto, minimo lento) e quanto ti costa fino all'uscita. Si spegne nella scheda Voce.",
+    "Riferimento della settimana: per la serie official il team sceglie un giro sul sito e il Coach lo carica da solo (scheda Voce → Riferimento: della settimana).",
+    "Overlay nuovi: «Ingresso e uscita box» (ingresso, corsia, fermo e uscita contro il tuo meglio, anche a voce) e «Dove ti raggiungono» (in quale curva ti prende la classe più veloce o prendi un doppiato, Serena lo dice un giro prima).",
+    "Leghe: se il campionato ha le classi scritte sul sito (Pro, Am… per numero di gara), Classifica, Relative e Mappa le usano nelle gare di lega.",
+  ],
   "0.67.0": [
     "Overlay nuovi (spenti di base, si accendono dal sito o da «Overlay»): Luci di cambiata, Dato a scelta (tre riquadri con il valore che vuoi: temperature, pressioni, freni, mappe…), Avviso giro più veloce e Testa a testa (i tuoi settori contro chi precede e chi segue).",
     "Prossima curva: nota della curva da 1 (tornante) a 6 (quasi dritta), disegno della curva e la curva dopo. Nella scheda Voce puoi sentire la nota anche nella modalità Scoperta.",
