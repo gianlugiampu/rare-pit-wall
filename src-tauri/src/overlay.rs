@@ -83,6 +83,8 @@ pub const KINDS: &[Kind] = &[
     Kind { on: false, ..kind("testa", "Testa a testa", (320.0, 150.0), (0.84, 0.3)) },
     // C5 (11/12/2026): ingresso, corsia e uscita della sosta confrontati con il tuo meglio
     Kind { on: false, ..kind("sosta", "Ingresso e uscita box", (340.0, 170.0), (0.5, 0.3)) },
+    // C6 (11/12/2026): in quale curva ti prende la classe più veloce, o prendi un doppiato
+    Kind { on: false, ..kind("incontro", "Dove ti raggiungono", (360.0, 90.0), (0.5, 0.84)) },
     // P8.4: box del pit wall (spento di base, compare solo quando arriva un messaggio) e radar a luci
     Kind { on: false, ..kind("box", "Box del pit wall", (330.0, 34.0), (0.16, 0.34)) },
     // radar a barre: due barre ai lati della tua auto, spostabili e ridimensionabili (scelta di Gianluca del 24/11/2026)
@@ -2065,7 +2067,7 @@ fn start_reader(app: AppHandle) {
             // R0 (10/12/2026): con Relative, Classifica, Mappa e gli altri overlay delle auto il cronometro gira a ogni
             // lettura (60 al secondo); le auto si mandano 60 volte al secondo con la Mappa o il radar a barre aperti,
             // 30 negli altri casi (prima erano 10)
-            let cars_win = obs || ["relative", "classifica", "mappa", "stratega", "cartello", "giroveloce", "testa"].iter().any(|id| app.get_webview_window(&label(id)).is_some());
+            let cars_win = obs || ["relative", "classifica", "mappa", "stratega", "cartello", "giroveloce", "testa", "incontro"].iter().any(|id| app.get_webview_window(&label(id)).is_some());
             let want_sec = obs || app.get_webview_window(&label("testa")).is_some();
             let sec_bounds: Vec<f32> = if slow.sectors.len() >= 2 { slow.sectors.clone() } else { vec![0.0, 1.0 / 3.0, 2.0 / 3.0] };
             let smooth = bars_open || app.get_webview_window(&label("mappa")).is_some();

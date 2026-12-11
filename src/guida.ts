@@ -63,6 +63,7 @@ const OV: Record<string, { tip?: string; also?: string[]; note?: string }> = {
   dato2: { tip: "Come «Dato a scelta 1», con un altro valore.", also: ["ov-dato"] },
   dato3: { tip: "Come «Dato a scelta 1», con un altro valore.", also: ["ov-dato"] },
   testa: { tip: "In gara guarda il settore verde verso chi ti precede: è lì che puoi preparare il sorpasso.", also: ["ov-relative"] },
+  incontro: { tip: "Serve il cronometro del programma: i calcoli partono dopo un giro. Le curve sono quelle del Coach; senza riferimento dice i metri dal traguardo.", also: ["ov-arriva", "ov-relative"] },
   sosta: { tip: "Il «meglio» è quello della sessione: la prima sosta diventa il riferimento. Serena dice lo stesso a voce (scheda Voce → Ingresso e uscita box).", also: ["ov-aibox"] },
   giroveloce: { tip: "Con «Solo Rare» compare solo quando tu o un compagno fate il giro più veloce.", also: ["ov-classifica"] },
   pedali: { tip: "Utile in allenamento per vedere se freni a fondo o se dai gas troppo presto in uscita.", also: ["ov-tracce"] },

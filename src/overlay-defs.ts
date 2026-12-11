@@ -492,6 +492,18 @@ export const DEFS: Record<string, Def> = {
       { key: "when", label: "Quando", options: [["race", "Solo in gara"], ["always", "Sempre"]], def: "race" },
     ],
   },
+  incontro: {
+    name: "Dove ti raggiungono",
+    desc: "In multiclasse: in quale curva ti prenderà il primo di una classe più veloce (o chi ti doppia) e in quale prenderai tu un'auto più lenta, calcolato con i distacchi e il passo di ognuno. Compare quando mancano 1-2 giri all'incontro.",
+    defOn: false,
+    fields: [],
+    choices: [
+      { key: "laps", label: "Quando compare", options: [["1", "Manca 1 giro"], ["2", "Mancano 2 giri"], ["3", "Mancano 3 giri"]], def: "2" },
+      { key: "who", label: "Chi", options: [["both", "Chi ti prende e chi prendi"], ["them", "Solo chi ti prende"]], def: "both" },
+      { key: "voice", label: "A voce", options: [["on", "Sì, un giro prima"], ["off", "No"]], def: "on" },
+      { key: "when", label: "In quali sessioni", options: [["race", "Solo in gara"], ["always", "Sempre"]], def: "race" },
+    ],
+  },
   sosta: {
     name: "Ingresso e uscita box",
     desc: "Dopo ogni sosta, per qualche secondo: il tempo in ingresso (ultimi 300 m prima della corsia), in corsia, da fermo e in uscita (primi 300 m dopo), confrontato con il tuo meglio della sessione, e dove freni per il limitatore.",

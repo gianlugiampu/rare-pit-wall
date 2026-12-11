@@ -1817,6 +1817,112 @@ function buildDato(kind: string) {
   };
 }
 
+// C6 · Dove ti raggiungono (11/12/2026): con i distacchi del cronometro e il passo di ognuno, in quale curva ti
+// prende il primo di una classe più veloce (o chi ti doppia) e in quale prendi tu un'auto più lenta
+type Meet = { c: Car; laps: number; pct: number; mine: boolean };
+/** passo sul giro di un'auto: l'ultimo giro se è credibile, altrimenti il migliore */
+function paceOf(c: Car): number {
+  if (c.last > 0 && (!(c.best > 0) || c.last < c.best * 1.1)) return c.last;
+  return c.best > 0 ? c.best : 0;
+}
+/** «curva 7», «prima della curva 7» o «dopo 1200 m» dalle curve del Coach */
+function placeOf(pct: number, zones: [number, number][] | undefined, lenM: number | null | undefined): string {
+  if (zones?.length) {
+    const k = zones.findIndex(([s, e]) => pct >= s - 0.005 && pct <= e + 0.005);
+    if (k >= 0) return `alla curva ${k + 1}`;
+    let n = zones.findIndex(([s]) => s > pct);
+    if (n < 0) n = 0;
+    return `nel rettilineo prima della curva ${n + 1}`;
+  }
+  return lenM ? `a ${Math.round((pct * lenM) / 100) * 100} m dal traguardo` : `al ${Math.round(pct * 100)}% del giro`;
+}
+function buildIncontro(it: Item): View {
+  const o = (k: string) => opt(it, "incontro", k);
+  const el = document.createElement("div");
+  el.className = "panel incontro tab";
+  el.innerHTML = `<div class="line"><div class="rail"></div></div><div class="rows"></div>`;
+  const rail = el.querySelector(".line") as HTMLElement;
+  const rows = el.querySelector(".rows") as HTMLElement;
+  const said = new Map<number, number>();
+  return {
+    el,
+    update(f) {
+      const sl = lastSlow;
+      const cars = lastCars;
+      const maxLaps = Number(o("laps")) || 2;
+      const zones = coachOf(f)?.zones;
+      let list: Meet[] = [];
+      let myPct = 0;
+      if (demoMode()) {
+        myPct = 0.38;
+        list = [
+          { c: { i: 3, pct: 0.12 } as Car, laps: 1.8, pct: 0.71, mine: false },
+          { c: { i: 7, pct: 0.55 } as Car, laps: 0.9, pct: 0.27, mine: true },
+        ];
+      } else if (sl && cars && f.onTrack && sl.session === "Race" || (sl && cars && f.onTrack && o("when") === "always")) {
+        const me = cars!.find((c) => c.i === sl!.me);
+        const myD = driverOf(sl!.me);
+        const myPace = me ? paceOf(me) : 0;
+        if (me && myD && myPace > 0) {
+          myPct = me.pct;
+          const L = myD.classLap || myPace;
+          for (const c of cars!) {
+            if (c.i === me.i || c.pit || c.surf === -1 || c.lap < 0 || c.rel == null) continue;
+            const d = driverOf(c.i);
+            const p = paceOf(c);
+            if (!d || !(p > 0)) continue;
+            let rel = c.rel; // positivo = davanti a te sulla pista
+            while (rel > L / 2) rel -= L;
+            while (rel < -L / 2) rel += L;
+            const progC = c.prog != null && c.prog >= 0 ? c.prog : c.lap + c.pct;
+            const progMe = me.prog != null && me.prog >= 0 ? me.prog : me.lap + me.pct;
+            const otherClass = d.classId !== myD.classId;
+            if (rel < 0) {
+              // dietro: ti prende se è di una classe più veloce o se ti sta doppiando
+              const gain = myPace - p;
+              if (gain < 0.3 || !(otherClass || progC - progMe > 0.5)) continue;
+              const laps = -rel / gain;
+              if (laps <= maxLaps) list.push({ c, laps, pct: (me.pct + laps) % 1, mine: false });
+            } else if (o("who") !== "them") {
+              // davanti: lo prendi tu se è più lento ed è di un'altra classe o lo stai doppiando
+              const gain = p - myPace;
+              if (gain < 0.3 || !(otherClass || progMe - progC > 0.5)) continue;
+              const laps = rel / gain;
+              if (laps <= maxLaps) list.push({ c, laps, pct: (me.pct + laps) % 1, mine: true });
+            }
+          }
+          list.sort((a, b) => a.laps - b.laps);
+          // il primo che ti prende e il primo che prendi
+          const them = list.find((m) => !m.mine), mine = list.find((m) => m.mine);
+          list = [them, mine].filter((m): m is Meet => !!m);
+        }
+      }
+      el.hidden = !list.length;
+      if (!list.length) return;
+      rail.innerHTML = `<div class="rail"></div><i class="dot me" style="left:${myPct * 100}%"></i>` + list.map((m) => `<i class="meet${m.mine ? " mine" : ""}" style="left:${m.pct * 100}%"></i>`).join("");
+      rows.innerHTML = list
+        .map((m) => {
+          const d = driverOf(m.c.i);
+          const tag = d ? `<span class="mcls" style="background:${d.classColor || "#4da3ff"}">${d.className || ""}</span>` : `<span class="mcls">${m.mine ? "GT4" : "LMP2"}</span>`;
+          const num = d?.number ?? (m.mine ? "58" : "3");
+          const where = placeOf(m.pct, zones, sl?.trackLenM);
+          const when = m.laps < 1 ? "in questo giro" : m.laps < 1.5 ? "tra 1 giro" : `tra ${Math.round(m.laps)} giri`;
+          return `<div class="row${m.mine ? " mine" : ""}">${tag}<span><b>${m.mine ? `Prendi il #${num} ${where}` : `#${num} ti prende ${where}`}</b> · ${when}</span></div>`;
+        })
+        .join("");
+      // a voce una volta per auto, quando manca meno di un giro
+      if (IN_APP && !demoMode() && o("voice") === "on") {
+        for (const m of list) {
+          if (m.laps > 1 || Date.now() - (said.get(m.c.i) ?? 0) < 120000) continue;
+          said.set(m.c.i, Date.now());
+          const where = placeOf(m.pct, zones, sl?.trackLenM);
+          invoke("overlay_say", { text: m.mine ? `Prendi il ${driverOf(m.c.i)?.number ?? ""} ${where}` : `Ti prendono ${where}: lascia la linea` });
+        }
+      }
+    },
+  };
+}
+
 // C5 · Ingresso e uscita box: dopo ogni sosta, per qualche secondo, le tre parti confrontate con il tuo meglio
 function buildSosta(it: Item): View {
   const o = (k: string) => opt(it, "sosta", k);
@@ -2395,7 +2501,7 @@ const BUILDERS: Record<string, (it: Item) => View> = {
   frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar, tempi: buildTempi, benzinamini: buildBenzinaMini, countdown: buildCountdown, cartello: buildCartello,
   forzag: buildForzaG, grafico: buildGrafico, arriva: buildArriva, linea: carView(buildLinea),
   aibox: buildAiBox, distacchi: buildDistacchi, direzione: buildDirezione, deltagiro: buildDeltaGiro, velcurve: buildVelCurve,
-  luci: buildLuci, dato: buildDato("dato"), dato2: buildDato("dato2"), dato3: buildDato("dato3"), giroveloce: buildGiroVeloce, testa: buildTesta, sosta: buildSosta,
+  luci: buildLuci, dato: buildDato("dato"), dato2: buildDato("dato2"), dato3: buildDato("dato3"), giroveloce: buildGiroVeloce, testa: buildTesta, sosta: buildSosta, incontro: buildIncontro,
   mappa: (it) => {
     const v = buildMappa(it);
     return {
@@ -2579,7 +2685,7 @@ function onFrame(fr: Frame) {
       if (mapRev === -1) setMap(demoMap());
       else if (IN_APP) invoke<TrackMap | null>("overlay_map").then(setMap);
     }
-    if (fr.slow.driversRev !== driversRev && (id === "relative" || id === "classifica" || id === "mappa" || id === "stratega" || id === "linea" || id === "arriva" || id === "distacchi" || id === "direzione" || id === "giroveloce" || id === "testa")) {
+    if (fr.slow.driversRev !== driversRev && (id === "relative" || id === "classifica" || id === "mappa" || id === "stratega" || id === "linea" || id === "arriva" || id === "distacchi" || id === "direzione" || id === "giroveloce" || id === "testa" || id === "incontro")) {
       driversRev = fr.slow.driversRev;
       if (driversRev === -1) setDrivers(demoDrivers());
       else if (IN_APP) invoke<Drivers>("overlay_drivers").then(setDrivers);
