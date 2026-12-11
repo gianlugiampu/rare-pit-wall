@@ -1452,6 +1452,17 @@ fn live_order(cars: &mut [Car], timing: &crate::timing::Timing, slow: &Slow) {
             }
         }
     }
+    // C7: con le classi della lega, fuori dalla gara lanciata la posizione di classe si rifà dall'ordine generale
+    if !racing && LEAGUE_ON.load(std::sync::atomic::Ordering::Relaxed) {
+        let mut order: Vec<usize> = (0..cars.len()).filter(|&k| cars[k].pos > 0).collect();
+        order.sort_by_key(|&k| cars[k].pos);
+        let mut per_class: HashMap<i32, i32> = HashMap::new();
+        for k in order {
+            let n = per_class.entry(class_of.get(&cars[k].i).copied().unwrap_or(0)).or_default();
+            *n += 1;
+            cars[k].cpos = *n;
+        }
+    }
     // distacchi (solo in gara, dal via): dal primo della classe e dall'auto davanti nella classe
     if race && slow.session_state >= 4 {
         let mut by_class: HashMap<i32, Vec<usize>> = HashMap::new();
@@ -1619,6 +1630,49 @@ pub fn car_brief(idx: usize) -> Option<(String, i32, f32, bool)> {
 }
 static TEAM: Mutex<Vec<i64>> = Mutex::new(Vec::new());
 
+// ——— C7 · Classi personalizzate nelle leghe (11/12/2026) ———
+/// Classi del campionato della gara di adesso (dal sito): nome, primo e ultimo numero di gara, colore
+#[derive(Clone, Debug, PartialEq)]
+pub struct LeagueClass {
+    pub name: String,
+    pub from: i32,
+    pub to: i32,
+    pub color: String,
+}
+static LEAGUE: Mutex<Vec<LeagueClass>> = Mutex::new(Vec::new());
+/// classi cambiate: l'elenco dei piloti si rifà
+static LEAGUE_DIRTY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// classi della lega attive nella sessione in corso (sessione di lega con le classi scritte sul sito)
+static LEAGUE_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn set_league(list: Vec<LeagueClass>) {
+    let mut cur = LEAGUE.lock().unwrap();
+    if *cur != list {
+        *cur = list;
+        LEAGUE_DIRTY.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// Nelle sessioni di lega (LeagueID diverso da 0) i piloti con il numero in una classe della lega prendono quella classe
+fn apply_league(yaml: &str, list: &mut [Driver]) -> bool {
+    let league = LEAGUE.lock().unwrap().clone();
+    let league_id: i64 = irsdk::yaml_value(yaml, "LeagueID", None).and_then(|v| v.parse().ok()).unwrap_or(0);
+    if league.is_empty() || league_id <= 0 {
+        return false;
+    }
+    let mut any = false;
+    for d in list.iter_mut() {
+        let Ok(n) = d.number.trim_start_matches('0').parse::<i32>().or_else(|_| d.number.parse::<i32>()) else { continue };
+        if let Some((k, c)) = league.iter().enumerate().find(|(_, c)| n >= c.from && n <= c.to) {
+            d.class_id = 9000 + k as i32;
+            d.class_name = c.name.clone();
+            d.class_color = c.color.clone();
+            any = true;
+        }
+    }
+    any
+}
+
 /// B4 · etichette del team sugli avversari (dal sito): numero cliente iRacing -> (etichetta, nota, chi l'ha scritta)
 static TAGS: LazyLock<Mutex<BTreeMap<i64, (String, String, String)>>> = LazyLock::new(Default::default);
 pub fn set_tags(app: &AppHandle, tags: BTreeMap<i64, (String, String, String)>) {
@@ -1731,6 +1785,7 @@ fn parse_drivers(yaml: &str, rev: i32) -> Drivers {
             start.insert(idx as usize, (pos + 1, cpos + 1));
         }
     }
+    LEAGUE_ON.store(apply_league(yaml, &mut list), std::sync::atomic::Ordering::Relaxed);
     let track = irsdk::yaml_value(yaml, "TrackDisplayName", None).unwrap_or_default();
     let tyres = entries(yaml, "DriverTires:", "TireIndex").iter().map(|t| t.get("TireCompoundType").copied().unwrap_or("").to_string()).collect();
     Drivers { rev, list, start, track, tyres }
@@ -1762,6 +1817,7 @@ fn start_reader(app: AppHandle) {
     std::thread::spawn(move || {
         let mut sdk: Option<irsdk::Irsdk> = None;
         let mut info_rev = -1;
+        let mut league_bump: i32 = 0;
         let mut slow = Slow::default();
         let mut session_num = -1;
         let (mut last_lap_n, mut fuel_at_lap, mut per_lap): (i32, Option<f32>, Vec<f32>) = (-1, None, vec![]);
@@ -1896,7 +1952,11 @@ fn start_reader(app: AppHandle) {
                     slow.map_rev = MAP_REV.load(std::sync::atomic::Ordering::Relaxed);
                     slow.pit_loss = *PIT_LOSS.lock().unwrap();
                     slow.pit_report = crate::pitlane::LAST.lock().unwrap().clone();
-                    if s.session_info_update() != info_rev {
+                    let league_changed = LEAGUE_DIRTY.swap(false, std::sync::atomic::Ordering::Relaxed);
+                    if league_changed {
+                        league_bump += 1;
+                    }
+                    if s.session_info_update() != info_rev || league_changed {
                         info_rev = s.session_info_update();
                         let yaml = s.session_info();
                         let num = s.get("SessionNum").map(|v| v.as_i32()).unwrap_or(0);
@@ -1921,8 +1981,8 @@ fn start_reader(app: AppHandle) {
                         // B3: piazzola e limite in corsia («DriverPitTrkPct: 0.0412», «TrackPitSpeedLimit: 60.00 kph»)
                         slow.pit_stall_pct = irsdk::yaml_value(&yaml, "DriverPitTrkPct", None).and_then(|v| v.parse::<f32>().ok()).filter(|p| *p >= 0.0 && *p <= 1.0);
                         slow.pit_limit_kmh = irsdk::yaml_value(&yaml, "TrackPitSpeedLimit", None).and_then(|v| v.split_whitespace().next().and_then(|n| n.parse::<f32>().ok()));
-                        slow.drivers_rev = info_rev;
-                        *DRIVERS.lock().unwrap() = parse_drivers(&yaml, info_rev);
+                        slow.drivers_rev = info_rev + league_bump * 100_000;
+                        *DRIVERS.lock().unwrap() = parse_drivers(&yaml, slow.drivers_rev);
                         // F10: auto del pilota (per gli overlay ricordati per auto)
                         let me: usize = irsdk::yaml_value(&yaml, "DriverCarIdx", None).and_then(|v| v.parse().ok()).unwrap_or(usize::MAX);
                         let car = DRIVERS.lock().unwrap().list.iter().find(|d| d.idx == me).map(|d| d.car.clone()).unwrap_or_default();
@@ -2699,4 +2759,27 @@ WeekendInfo:
 
 fn theme_rare() -> String {
     "rare".into()
+}
+
+#[cfg(test)]
+mod classi_lega {
+    use super::*;
+
+    #[test]
+    fn classi_per_numero_solo_in_lega() {
+        set_league(vec![
+            LeagueClass { name: "PRO".into(), from: 1, to: 29, color: "#9600ff".into() },
+            LeagueClass { name: "AM".into(), from: 30, to: 59, color: "#3ddc84".into() },
+        ]);
+        let mk = |n: &str| Driver { number: n.into(), class_id: 4, class_name: "F4".into(), ..Default::default() };
+        let mut list = vec![mk("7"), mk("041"), mk("88")];
+        assert!(apply_league("WeekendInfo:\n LeagueID: 1234\n", &mut list));
+        assert_eq!((list[0].class_name.as_str(), list[0].class_id), ("PRO", 9000));
+        assert_eq!((list[1].class_name.as_str(), list[1].class_color.as_str()), ("AM", "#3ddc84"));
+        assert_eq!(list[2].class_name, "F4");
+        let mut off = vec![mk("7")];
+        assert!(!apply_league("WeekendInfo:\n LeagueID: 0\n", &mut off));
+        assert_eq!(off[0].class_name, "F4");
+        set_league(vec![]);
+    }
 }

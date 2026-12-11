@@ -367,6 +367,19 @@ fn fetch_reference(app: &AppHandle, key: String) {
             *coach::MATE.lock().unwrap() = Some((key, name, lap));
         }
     });
+    // C7: classi della lega del campionato della gara di adesso (si usano solo nelle sessioni di lega)
+    if let Some(token) = load_config(app).token {
+        tauri::async_runtime::spawn(async move {
+            let Ok(r) = http().get(format!("{SITE}/api/pitwall/league-classes")).bearer_auth(token).timeout(Duration::from_secs(30)).send().await else { return };
+            let Ok(v) = r.json::<serde_json::Value>().await else { return };
+            let list = v["classes"].as_array().map(|a| {
+                a.iter()
+                    .filter_map(|c| Some(overlay::LeagueClass { name: c["name"].as_str()?.to_string(), from: c["from"].as_i64()? as i32, to: c["to"].as_i64()? as i32, color: c["color"].as_str().unwrap_or("#9600ff").to_string() }))
+                    .collect::<Vec<_>>()
+            });
+            overlay::set_league(list.unwrap_or_default());
+        });
+    }
     // C4: riferimento della serie della settimana scelto dal team per questa pista e auto
     if let Some(token) = load_config(app).token {
         let (t3, c3, k3) = (track_b.clone(), car_b.clone(), format!("{track_b}-{car_b}"));
