@@ -283,6 +283,73 @@ fn store_active_preset(app: &AppHandle) {
     save(app, &s);
 }
 
+// ——— C2 · Disposizioni condivise col team (11/12/2026) ———
+// Le posizioni viaggiano in proporzione al monitor principale, così si adattano allo schermo di chi le prende.
+
+/// Il preset in uso pronto da condividere: nome, categoria e dati (overlay, impostazioni, posizioni in proporzione)
+pub fn layout_export(app: &AppHandle) -> Option<(String, String, serde_json::Value)> {
+    remember_positions(app);
+    store_active_preset(app);
+    let key = monitor_key(app);
+    let m = app.primary_monitor().ok().flatten()?;
+    let (p, sz) = (m.position(), m.size());
+    let st = STATE.lock().unwrap();
+    let pr = st.settings.presets.iter().find(|x| x.name == st.settings.active_preset)?.clone();
+    let mut pos = serde_json::Map::new();
+    if let Some(l) = pr.layouts.get(&key) {
+        for (id, [x, y]) in l {
+            let fx = (x - p.x) as f64 / sz.width.max(1) as f64;
+            let fy = (y - p.y) as f64 / sz.height.max(1) as f64;
+            pos.insert(id.clone(), serde_json::json!([(fx * 10000.0).round() / 10000.0, (fy * 10000.0).round() / 10000.0]));
+        }
+    }
+    Some((pr.name, pr.cat, serde_json::json!({ "items": pr.items, "pos": pos, "w": sz.width, "h": sz.height })))
+}
+
+/// Prende una disposizione del team: nel preset in uso («Copia da… → dal team») o come preset nuovo («Usa» dal sito)
+pub fn layout_import(app: &AppHandle, name: &str, cat: &str, data: &serde_json::Value, into_active: bool) -> Result<String, String> {
+    let items: BTreeMap<String, Item> = serde_json::from_value(data["items"].clone()).map_err(|_| "Disposizione non valida".to_string())?;
+    let key = monitor_key(app);
+    let m = app.primary_monitor().ok().flatten().ok_or("Monitor non trovato")?;
+    let (p, sz) = (m.position(), m.size());
+    let mut l: BTreeMap<String, [i32; 2]> = BTreeMap::new();
+    if let Some(o) = data["pos"].as_object() {
+        for (id, v) in o {
+            if let (Some(fx), Some(fy)) = (v[0].as_f64(), v[1].as_f64()) {
+                l.insert(id.clone(), [p.x + (fx * sz.width as f64).round() as i32, p.y + (fy * sz.height as f64).round() as i32]);
+            }
+        }
+    }
+    store_active_preset(app);
+    let target = {
+        let mut st = STATE.lock().unwrap();
+        ensure_presets(&mut st.settings);
+        if into_active {
+            let active = st.settings.active_preset.clone();
+            let dst = st.settings.presets.iter_mut().find(|x| x.name == active).ok_or("Nessun preset in uso")?;
+            dst.items = items;
+            dst.layouts.insert(key, l);
+            active
+        } else {
+            let base: String = name.trim().chars().take(30).collect();
+            let base = if base.is_empty() { "Dal team".to_string() } else { base };
+            let mut n = base.clone();
+            let mut i = 2;
+            while st.settings.presets.iter().any(|x| x.name.eq_ignore_ascii_case(&n)) {
+                n = format!("{} {i}", base.chars().take(27).collect::<String>());
+                i += 1;
+            }
+            let mut layouts = BTreeMap::new();
+            layouts.insert(key, l);
+            let cat = if cat == "formula" { "formula" } else { "gt" };
+            st.settings.presets.push(Preset { name: n.clone(), cat: cat.into(), fav: false, items, layouts, bg: String::new(), engineer: None });
+            n
+        }
+    };
+    load_preset(app, &target);
+    Ok(target)
+}
+
 /// In iRacing: cambiata categoria d'auto → il preferito di quella categoria
 static CUR_CAT: Mutex<String> = Mutex::new(String::new());
 /// Categoria dell'auto in uso ("gt" o "formula"), anche per il cruscotto sul telefono

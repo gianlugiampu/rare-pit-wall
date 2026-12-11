@@ -86,17 +86,32 @@ $("f-ok").addEventListener("click", async () => {
   }
 });
 // «Copia da…»: la disposizione di un altro preset in quello in uso (3/12/2026)
-$("b-copy").addEventListener("click", () => {
+// C2 (11/12/2026): anche le disposizioni condivise dal team
+type TeamLayout = { id: string; name: string; cat: string; author: string; overlays: number; mine: boolean };
+$("b-copy").addEventListener("click", async () => {
   const others = state.presets.filter((p) => p.name !== state.active);
-  if (!others.length) return say("Non ci sono altri preset da copiare");
-  $<HTMLSelectElement>("c-from").innerHTML = others.map((p) => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("");
+  const team = ((IN_APP ? await invoke<TeamLayout[]>("layouts_team").catch(() => []) : DEMO_TEAM) ?? []).filter((l) => !l.mine);
+  if (!others.length && !team.length) return say("Non ci sono altri preset da copiare");
+  const mine = others.map((p) => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("");
+  const theirs = team.map((l) => `<option value="team:${esc(l.id)}">${esc(l.name)} · ${esc(l.author)} (${l.cat === "formula" ? "Formula" : "GT"}, ${l.overlays} overlay)</option>`).join("");
+  $<HTMLSelectElement>("c-from").innerHTML = (mine ? `<optgroup label="I tuoi preset">${mine}</optgroup>` : "") + (theirs ? `<optgroup label="Dal team">${theirs}</optgroup>` : "");
   $("form").hidden = true;
   $("copy").hidden = false;
 });
+const DEMO_TEAM: TeamLayout[] = [{ id: "demo", name: "GT3 gara", cat: "gt", author: "M. Rossi", overlays: 9, mine: false }];
+$("b-share").addEventListener("click", async () => {
+  const n = await call<string>("layout_share");
+  if (n !== null) {
+    $("msg").style.color = "#3ddc84";
+    say(`✓ «${n}» condiviso col team: i compagni lo trovano in «Copia da…» e sul sito`);
+    setTimeout(() => ($("msg").style.color = ""), 4000);
+  }
+});
 $("c-cancel").addEventListener("click", () => ($("copy").hidden = true));
 $("c-ok").addEventListener("click", async () => {
-  const from = $<HTMLSelectElement>("c-from").value;
-  const ok = await call("preset_copy_from", { from });
+  const sel = $<HTMLSelectElement>("c-from");
+  const from = sel.value.startsWith("team:") ? sel.selectedOptions[0]?.textContent ?? "" : sel.value;
+  const ok = sel.value.startsWith("team:") ? await call("layout_take", { id: sel.value.slice(5) }) : await call("preset_copy_from", { from });
   if (ok !== null || !IN_APP) {
     $("copy").hidden = true;
     $("msg").style.color = "#3ddc84";

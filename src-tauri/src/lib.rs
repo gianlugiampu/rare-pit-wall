@@ -77,6 +77,9 @@ struct Config {
     /// Impostazioni dal sito: data dell'ultima modifica fatta sul sito già applicata qui
     #[serde(default)]
     site_settings_at: String,
+    /// C2: ultima disposizione del team chiesta dal sito («Usa») già presa
+    #[serde(default)]
+    layout_req_at: String,
 }
 
 /// Toglie l'abbinamento ma tiene le impostazioni (voce, volume…)
@@ -1628,6 +1631,50 @@ pub(crate) fn push_settings(app: &AppHandle) {
     });
 }
 
+// ——— C2 · Disposizioni degli overlay condivise col team (11/12/2026) ———
+
+/// «Condividi col team»: il preset in uso va sul sito (stesso nome = si aggiorna)
+#[tauri::command]
+async fn layout_share(app: AppHandle) -> Result<String, String> {
+    let token = load_config(&app).token.ok_or("Collega prima il programma al sito")?;
+    let (name, cat, data) = overlay::layout_export(&app).ok_or("Nessun preset in uso")?;
+    let body = serde_json::json!({ "name": name, "cat": cat, "data": data });
+    let r = http().post(format!("{SITE}/api/pitwall/layouts")).bearer_auth(token).timeout(Duration::from_secs(30)).json(&body).send().await.map_err(|_| "Sito non raggiungibile".to_string())?;
+    if !r.status().is_success() {
+        let v: serde_json::Value = r.json().await.unwrap_or_default();
+        return Err(v["error"].as_str().unwrap_or("Non condivisa").to_string());
+    }
+    Ok(name)
+}
+
+/// Elenco delle disposizioni del team
+#[tauri::command]
+async fn layouts_team(app: AppHandle) -> Result<serde_json::Value, String> {
+    let token = load_config(&app).token.ok_or("Collega prima il programma al sito")?;
+    let r = http().get(format!("{SITE}/api/pitwall/layouts")).bearer_auth(token).timeout(Duration::from_secs(30)).send().await.map_err(|_| "Sito non raggiungibile".to_string())?;
+    let v: serde_json::Value = r.json().await.map_err(|_| "Risposta non valida".to_string())?;
+    Ok(v["layouts"].clone())
+}
+
+async fn take_layout(app: &AppHandle, id: &str, into_active: bool) -> Result<String, String> {
+    let token = load_config(app).token.ok_or("Collega prima il programma al sito")?;
+    let r = http().get(format!("{SITE}/api/pitwall/layouts?id={id}")).bearer_auth(token).timeout(Duration::from_secs(30)).send().await.map_err(|_| "Sito non raggiungibile".to_string())?;
+    let v: serde_json::Value = r.json().await.map_err(|_| "Risposta non valida".to_string())?;
+    if let Some(e) = v["error"].as_str() {
+        return Err(e.to_string());
+    }
+    let name = v["name"].as_str().unwrap_or_default();
+    let author = v["author_name"].as_str().unwrap_or_default();
+    let full = if author.is_empty() { name.to_string() } else { format!("{name} · {}", author.split_whitespace().next().unwrap_or(author)) };
+    overlay::layout_import(app, &full, v["cat"].as_str().unwrap_or("gt"), &v["data"], into_active)
+}
+
+/// «Copia da… → dal team»: la disposizione nel preset in uso
+#[tauri::command]
+async fn layout_take(app: AppHandle, id: String) -> Result<String, String> {
+    take_layout(&app, &id, true).await
+}
+
 /// Controllo ogni minuto: se sul sito c'è una modifica più nuova, si applica qui
 fn settings_watch(app: AppHandle) {
     std::thread::spawn(move || loop {
@@ -1649,6 +1696,22 @@ fn settings_watch(app: AppHandle) {
             continue;
         }
         let s = &v["settings"];
+        // C2: «Usa» dal sito → la disposizione diventa un preset nuovo
+        if let (Some(id), Some(rat)) = (s["layoutRequest"]["id"].as_str(), s["layoutRequest"]["at"].as_str()) {
+            if rat != c.layout_req_at {
+                let res = tauri::async_runtime::block_on(take_layout(&app, id, false));
+                let mut c3 = load_config(&app);
+                c3.layout_req_at = rat.to_string();
+                save_config(&app, &c3);
+                match res {
+                    Ok(n) => {
+                        let _ = app.emit("presets-changed", ());
+                        site_log(c3.token.clone(), format!("disposizione del team presa dal sito: {n}"));
+                    }
+                    Err(e) => site_log(c3.token.clone(), format!("disposizione del team non presa: {e}")),
+                }
+            }
+        }
         if let Some(e) = s.get("engineer").filter(|e| e.is_object()) {
             let mut merged = serde_json::to_value(&c.engineer).unwrap_or_default();
             if let (Some(m), Some(n)) = (merged.as_object_mut(), e.as_object()) {
@@ -1964,7 +2027,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shared.clone())
         .invoke_handler(tauri::generate_handler![get_state, pair, unpair, check_pairing, get_engineer, set_engineer, test_voice, say_phrase, last_session, dash_config_get, dash_config_set, dash_config_default, guide_voice, guide_open, voice_custom_get, voice_custom_add, voice_custom_remove, install_voice, set_live_manual, set_live_auto, get_moments, jump_to_moment, export_clips, clip_status, cancel_clips, open_videos, clip_files, send_clip, make_highlight,
-            overlay::overlay_state, overlay::overlay_save, overlay::overlay_edit, overlay::overlay_set_scale, overlay::presets_get, overlay::preset_copy_from, overlay::preset_use, overlay::preset_new, overlay::preset_rename, overlay::preset_fav, overlay::preset_delete, overlay::preset_save, overlay::preset_set_bg, overlay::preset_bg, overlay::sposta_close, overlay::overlay_list, overlay::overlay_toggle, overlay::overlay_snap, overlay::overlay_select, overlay::overlay_context, overlay::overlay_set_item, overlay::popup_close, audio_outputs, overlay::overlay_reset, overlay::overlay_open_settings, overlay::overlay_hello, overlay::overlay_drivers, overlay::overlay_map, overlay::overlay_map_dir, overlay::overlay_say, overlay::overlay_coach_ref, reffile::coach_ref_file, reffile::coach_ref_file_name,
+            overlay::overlay_state, overlay::overlay_save, overlay::overlay_edit, overlay::overlay_set_scale, overlay::presets_get, overlay::preset_copy_from, overlay::preset_use, overlay::preset_new, overlay::preset_rename, overlay::preset_fav, overlay::preset_delete, overlay::preset_save, overlay::preset_set_bg, overlay::preset_bg, layout_share, layouts_team, layout_take, overlay::sposta_close, overlay::overlay_list, overlay::overlay_toggle, overlay::overlay_snap, overlay::overlay_select, overlay::overlay_context, overlay::overlay_set_item, overlay::popup_close, audio_outputs, overlay::overlay_reset, overlay::overlay_open_settings, overlay::overlay_hello, overlay::overlay_drivers, overlay::overlay_map, overlay::overlay_map_dir, overlay::overlay_say, overlay::overlay_coach_ref, reffile::coach_ref_file, reffile::coach_ref_file_name,
             listen_state, listen_install, listen_set_mic, get_autostart, set_autostart, settings_backup, settings_restore, goal_state, goal_set, train_set, set_commentary, report_error, send_bug,
             controls::controls_state, controls::controls_assign_button, controls::controls_set_key, controls::controls_clear_button, controls::controls_test])
         .setup(move |app| {
