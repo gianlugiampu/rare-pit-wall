@@ -309,18 +309,24 @@ const PAGES: Page[] = [
         ["Account", "Con chi è collegato il programma. «Scollega questo PC» per cambiare account."],
         ["Parti con Windows", "Il programma si accende da solo e resta vicino all'orologio."],
         ["Copia di sicurezza", "Overlay, posizioni, tasti, voce e microfono in un file in Documenti\\Rare Pit Wall. Utile se cambi PC."],
-        ["SimHub", "Manda i numeri del programma a SimHub, per i cruscotti e i volanti con schermo o luci. Vedi la pagina «SimHub»."],
+        ["SimHub", "Manda i numeri del programma a SimHub e installa i 6 cruscotti del team. Vedi la pagina «SimHub»."],
         ["Segnala un problema", "Scrivi cosa è successo: arriva a Gianluca con le informazioni tecniche."],
       ]) +
       also(["start", "simhub", "faq"]),
   },
   {
-    id: "simhub", group: "Schede", title: "SimHub", words: "simhub volante schermo luci led moza fanatec simagic cruscotto dash external proprietà",
+    id: "simhub", group: "Schede", title: "SimHub", words: "simhub volante schermo luci led moza fanatec simagic cruscotto cruscotti dash installa external proprietà",
     body: () =>
       head("Schede", "SimHub", "Rare Pit Wall manda a SimHub i suoi numeri, che puoi mettere in un cruscotto o sullo schermo del volante (Moza, Fanatec, Simagic…). Serve SimHub 9.13.9 o più nuovo, aperto sullo stesso PC; nessun plugin.") +
       kv("Come si accende", [
         ["Nel programma", "Scheda Collegamento → «Manda i dati a SimHub». La scritta sotto dice se è collegato."],
         ["In SimHub", "Nell'editor dei cruscotti cerca le proprietà «External.RarePitWall»: si usano come le altre. «External.RarePitWall.Connected» è vero quando il programma manda i dati."],
+      ]) +
+      kv("Cruscotti pronti", [
+        ["Come si mettono", "Scheda Collegamento → «Installa i cruscotti in SimHub». Li trovi in SimHub, Dash Studio, con il nome «Rare Pit Wall - …». Se SimHub era aperto, chiudilo e riaprilo per il carattere Good Timing."],
+        ["Le 6 versioni", "Rare, Realistic e Simple, come il Cruscotto sul telefono, ognuno per GT (10 luci) e Formula (15 luci, le ultime blu)."],
+        ["Le 4 pagine", "Guida, Tempi, Strategia e Coach (prossima curva, metri alla frenata, chi ti raggiunge, frase di Serena). Le cambi con il tasto che scegli in SimHub per «pagina successiva»."],
+        ["Avvisi", "Limitatore, bandiera gialla o blu e benzina in riserva compaiono in una fascia al centro."],
       ]) +
       kv("Coach", [
         ["Coach.Delta", "Secondi sul riferimento del Coach (negativo = più veloce)."],

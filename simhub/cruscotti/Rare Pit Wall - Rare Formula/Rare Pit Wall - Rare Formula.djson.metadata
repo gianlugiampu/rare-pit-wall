@@ -1,0 +1,28 @@
+{
+ "Category": "Rare Project Motorsport",
+ "Title": "Rare Pit Wall - Rare Formula",
+ "Description": "Cruscotto di Rare Pit Wall: pagine Guida, Tempi, Strategia e Coach. Serve Rare Pit Wall aperto con «Manda i dati a SimHub» acceso.",
+ "Author": "Rare Project Motorsport",
+ "ScreenCount": 6,
+ "InGameScreensIndexs": [
+  0,
+  1,
+  2,
+  3
+ ],
+ "IdleScreensIndexs": [
+  0,
+  1,
+  2,
+  3
+ ],
+ "MainPreviewIndex": 0,
+ "IsOverlay": false,
+ "ShowInTaskBar": true,
+ "Width": 1280,
+ "Height": 720,
+ "OverlaySizeWarning": true,
+ "MetadataVersion": 2,
+ "EnableOnDashboardMessaging": true,
+ "PitScreensIndexs": []
+}

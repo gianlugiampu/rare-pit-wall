@@ -479,6 +479,15 @@ window.addEventListener("DOMContentLoaded", async () => {
   const simhubMsg = () => invoke<string>("simhub_status").then((t) => ($("simhub-msg").textContent = t)).catch(() => {});
   simhubMsg();
   setInterval(simhubMsg, 3000);
+  $("simhub-dash").addEventListener("click", async () => {
+    const out = $("simhub-dash-msg");
+    out.textContent = "Installo…";
+    try {
+      out.textContent = await invoke<string>("simhub_install_dashboards");
+    } catch (e) {
+      out.textContent = String(e);
+    }
+  });
   // F32 · box automatico (salvato con le impostazioni dell'ingegnere)
   $<HTMLInputElement>("ap-on").checked = !!eng.settings.autoPit;
   $<HTMLSelectElement>("ap-tyres").value = eng.settings.autoPitTyres || "iracing";

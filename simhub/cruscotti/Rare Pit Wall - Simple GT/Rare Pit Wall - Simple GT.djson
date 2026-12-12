@@ -1,0 +1,4038 @@
+{
+ "Version": 2,
+ "Id": "ec8f887b-0783-4831-b021-9c7b4b46e712",
+ "BaseHeight": 720,
+ "BaseWidth": 1280,
+ "BackgroundColor": "#FF0C0015",
+ "Screens": [
+  {
+   "InGameScreen": true,
+   "IdleScreen": true,
+   "PitScreen": false,
+   "ScreenId": "fe51e76f-04ce-4039-9b32-f45912478553",
+   "ForegroundLayerScreenId": "50bc0860-280e-4b22-a14e-5f50a3e61f71",
+   "BackgroundLayerScreenId": "14afc539-2d44-4e45-9710-c485b9de4696",
+   "IsForegroundLayer": false,
+   "IsBackgroundLayer": false,
+   "BackgroundColor": "#FF0C0015",
+   "IsSelected": true,
+   "Items": [
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 26,
+     "Top": 96,
+     "Width": 361.84615384615387,
+     "Height": 187.33333333333334,
+     "Visible": true,
+     "Id": "ddc4ffc8-c85d-4a9a-b9ac-43acc8d0af3e",
+     "Name": "delta box",
+     "Sid": 1
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Delta",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 50,
+     "Top": 143.66666666666669,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "7319c89c-1ce0-4a92-93e8-c3860d37ae49",
+     "Name": "delta label",
+     "Sid": 2
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 48,
+     "Top": 171.66666666666669,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "dd1b2a88-0a26-468c-b4b4-fe11fcf96675",
+     "Name": "delta",
+     "Sid": 3,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var d=$prop('DataCorePlugin.GameRawData.Telemetry.LapDeltaToBestLap'); if(!$prop('DataCorePlugin.GameRawData.Telemetry.LapDeltaToBestLap_OK')) return '–'; return (d>=0?'+':'-')+format(Math.abs(d),'0.00');"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "TextColor": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "if(!$prop('DataCorePlugin.GameRawData.Telemetry.LapDeltaToBestLap_OK')) return '#FFFFFFFF'; return $prop('DataCorePlugin.GameRawData.Telemetry.LapDeltaToBestLap')<0?'#FF3DDC84':'#FFFF4D6A';"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "TextColor"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 26,
+     "Top": 299.33333333333337,
+     "Width": 361.84615384615387,
+     "Height": 187.33333333333334,
+     "Visible": true,
+     "Id": "13458e6f-f5ad-4efe-91fa-0234ce116dea",
+     "Name": "fuel box",
+     "Sid": 4
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Benzina",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 50,
+     "Top": 347.00000000000006,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "12eb6061-0e96-4bc0-aedd-a0499997c589",
+     "Name": "fuel label",
+     "Sid": 5
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 48,
+     "Top": 375.00000000000006,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "49970e00-431a-4218-a894-277c8fd1aaa0",
+     "Name": "fuel",
+     "Sid": 6,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "format(isnull([DataCorePlugin.GameData.NewData.Fuel],0),'0.0')+' L'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 26,
+     "Top": 502.6666666666667,
+     "Width": 361.84615384615387,
+     "Height": 187.33333333333334,
+     "Visible": true,
+     "Id": "28161b5d-d6ad-4fce-b0f1-c4a46097e59c",
+     "Name": "flaps box",
+     "Sid": 7
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Giri benzina",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 50,
+     "Top": 550.3333333333334,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "e7ed605f-ee39-49ce-9721-9ba3f60b7be1",
+     "Name": "flaps label",
+     "Sid": 8
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 48,
+     "Top": 578.3333333333334,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "f35dd6df-2c0f-423e-b4ad-ae97c8e8fa18",
+     "Name": "flaps",
+     "Sid": 9,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "format(isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],0),'0.0')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 892.1538461538462,
+     "Top": 96,
+     "Width": 361.84615384615387,
+     "Height": 187.33333333333334,
+     "Visible": true,
+     "Id": "1a9fd9e0-de3c-40f9-81e0-b1a8678ee45b",
+     "Name": "togo box",
+     "Sid": 10
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Giri mancanti",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 916.1538461538462,
+     "Top": 143.66666666666669,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "1ace967f-6305-4ce6-b82c-575c47c7d1e0",
+     "Name": "togo label",
+     "Sid": 11
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 914.1538461538462,
+     "Top": 171.66666666666669,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "30bf4c64-43bb-4f41-bbfa-5be1cc244b5a",
+     "Name": "togo",
+     "Sid": 12,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.RemainingLaps],0)>0, format([DataCorePlugin.GameData.NewData.RemainingLaps],'0'), '–')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 892.1538461538462,
+     "Top": 299.33333333333337,
+     "Width": 361.84615384615387,
+     "Height": 187.33333333333334,
+     "Visible": true,
+     "Id": "c2a1678b-b22e-4cdf-b295-eada4c4c2720",
+     "Name": "lapcur box",
+     "Sid": 13
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Giro in corso",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 916.1538461538462,
+     "Top": 347.00000000000006,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "4e303439-d442-4589-9852-c4121b146d80",
+     "Name": "lapcur label",
+     "Sid": 14
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 914.1538461538462,
+     "Top": 375.00000000000006,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "dc859c95-b2d2-433b-8fab-bc8da832a050",
+     "Name": "lapcur",
+     "Sid": 15,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "function t(s){ if(!(s>0)) return '-:--.---'; var m=Math.floor(s/60); var r=(s-m*60).toFixed(3); return m+':'+(r<10?'0':'')+r; }\r\nreturn t($prop('DataCorePlugin.GameRawData.Telemetry.LapCurrentLapTime'));"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 892.1538461538462,
+     "Top": 502.6666666666667,
+     "Width": 361.84615384615387,
+     "Height": 187.33333333333334,
+     "Visible": true,
+     "Id": "75110590-4fce-4ecd-afc3-54e43a0e5276",
+     "Name": "last box",
+     "Sid": 16
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Ultimo giro",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 916.1538461538462,
+     "Top": 550.3333333333334,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "6832b559-2a34-4fd6-932c-77516f918219",
+     "Name": "last label",
+     "Sid": 17
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 914.1538461538462,
+     "Top": 578.3333333333334,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "e8f29cd7-c9b6-495b-988d-174dc3a6b59f",
+     "Name": "last",
+     "Sid": 18,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "function t(s){ if(!(s>0)) return '-:--.---'; var m=Math.floor(s/60); var r=(s-m*60).toFixed(3); return m+':'+(r<10?'0':'')+r; }\r\nreturn t($prop('DataCorePlugin.GameRawData.Telemetry.LapLastLapTime'));"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "TextColor": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var l=$prop('DataCorePlugin.GameRawData.Telemetry.LapLastLapTime'), b=$prop('DataCorePlugin.GameRawData.Telemetry.LapBestLapTime'); return (l>0&&b>0&&l<=b)?'#FFB55CFF':'#FFFFC93C';"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "TextColor"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 300,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 1,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 413.84615384615387,
+     "Top": 207,
+     "Width": 452.3076923076923,
+     "Height": 300,
+     "Visible": true,
+     "Id": "0b4eac3f-8ea2-4bc2-a4c5-77d474eef2d9",
+     "Name": "marcia",
+     "Sid": 19,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Gear],'N')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 46,
+     "Text": "–",
+     "TextColor": "#FFC9C2D4",
+     "HorizontalAlignment": 1,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 413.84615384615387,
+     "Top": 507,
+     "Width": 452.3076923076923,
+     "Height": 56,
+     "Visible": true,
+     "Id": "cf780ed6-4312-414d-941c-9c3f0bfec92a",
+     "Name": "velocità",
+     "Sid": 20,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "format(isnull([DataCorePlugin.GameData.NewData.SpeedKmh],0),'0')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 14,
+     "Text": "GUIDA",
+     "TextColor": "#59FFFFFF",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 980,
+     "Top": 26,
+     "Width": 280,
+     "Height": 30,
+     "Visible": true,
+     "Id": "46d9e733-a64f-435a-8f6c-18b2ff4e6d73",
+     "Name": "pagina",
+     "Sid": 0
+    }
+   ],
+   "Id": "97db3745-a101-4758-b3b3-21e45f497c12",
+   "Name": "Guida",
+   "Sid": 0
+  },
+  {
+   "InGameScreen": true,
+   "IdleScreen": true,
+   "PitScreen": false,
+   "ScreenId": "742c0ed5-5675-436b-b791-c5f875303cfa",
+   "ForegroundLayerScreenId": "50bc0860-280e-4b22-a14e-5f50a3e61f71",
+   "BackgroundLayerScreenId": "14afc539-2d44-4e45-9710-c485b9de4696",
+   "IsForegroundLayer": false,
+   "IsBackgroundLayer": false,
+   "BackgroundColor": "#FF0C0015",
+   "IsSelected": false,
+   "Items": [
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 26,
+     "Top": 96,
+     "Width": 361.84615384615387,
+     "Height": 187.33333333333334,
+     "Visible": true,
+     "Id": "a839a3e2-6dc4-42c8-8a1d-59edf4d43ff8",
+     "Name": "s1 box",
+     "Sid": 22
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Settore 1",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 50,
+     "Top": 143.66666666666669,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "c7891eff-5240-4845-b26e-867a292a8d76",
+     "Name": "s1 label",
+     "Sid": 23
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 48,
+     "Top": 171.66666666666669,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "6b010956-e44d-4737-893a-c9bc2e21697a",
+     "Name": "s1",
+     "Sid": 24,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var x=$prop('DataCorePlugin.GameData.NewData.Sector1LastLapTime'); if(x===null||x===undefined) return '--.---'; var v=timespantoseconds(x); return v>0 ? v.toFixed(3) : '--.---';"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 26,
+     "Top": 299.33333333333337,
+     "Width": 361.84615384615387,
+     "Height": 187.33333333333334,
+     "Visible": true,
+     "Id": "bc06bf25-8c15-47e9-9c32-940fa53c9f7f",
+     "Name": "s2 box",
+     "Sid": 25
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Settore 2",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 50,
+     "Top": 347.00000000000006,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "7e217fb4-9b40-4e31-9030-4cdcae8e22e0",
+     "Name": "s2 label",
+     "Sid": 26
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 48,
+     "Top": 375.00000000000006,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "e158f767-809d-4bc6-b38c-62bda6559d49",
+     "Name": "s2",
+     "Sid": 27,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var x=$prop('DataCorePlugin.GameData.NewData.Sector2LastLapTime'); if(x===null||x===undefined) return '--.---'; var v=timespantoseconds(x); return v>0 ? v.toFixed(3) : '--.---';"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 26,
+     "Top": 502.6666666666667,
+     "Width": 361.84615384615387,
+     "Height": 187.33333333333334,
+     "Visible": true,
+     "Id": "b3d8d0a4-ac22-4920-975e-cb9d00b86a1e",
+     "Name": "s3 box",
+     "Sid": 28
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Settore 3",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 50,
+     "Top": 550.3333333333334,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "19c42f72-e25b-4494-8a6c-f6b76a32ae3b",
+     "Name": "s3 label",
+     "Sid": 29
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 48,
+     "Top": 578.3333333333334,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "f96fdd8e-8607-486a-b305-9e6ab209b8e2",
+     "Name": "s3",
+     "Sid": 30,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var x=$prop('DataCorePlugin.GameData.NewData.Sector3LastLapTime'); if(x===null||x===undefined) return '--.---'; var v=timespantoseconds(x); return v>0 ? v.toFixed(3) : '--.---';"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 892.1538461538462,
+     "Top": 96,
+     "Width": 361.84615384615387,
+     "Height": 187.33333333333334,
+     "Visible": true,
+     "Id": "d0753ef0-ffb0-4009-8cc5-f7d78e5cde75",
+     "Name": "ideal box",
+     "Sid": 31
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Ideale",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 916.1538461538462,
+     "Top": 143.66666666666669,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "ba1f7d86-852b-4923-b5c0-0d36e6176150",
+     "Name": "ideal label",
+     "Sid": 32
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 914.1538461538462,
+     "Top": 171.66666666666669,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "904410a4-0a71-4733-8950-246aaeac7946",
+     "Name": "ideal",
+     "Sid": 33,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "function t(s){ if(!(s>0)) return '-:--.---'; var m=Math.floor(s/60); var r=(s-m*60).toFixed(3); return m+':'+(r<10?'0':'')+r; }\r\ntry { var s=0; for (var i=1;i<=3;i++){ var x=$prop('DataCorePlugin.GameData.NewData.Sector'+i+'BestLapTime'); if(x===null||x===undefined) return t(0); var v=timespantoseconds(x); if(!(v>0)) return t(0); s+=v; } return t(s); } catch(e) { return t(0); }"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 892.1538461538462,
+     "Top": 299.33333333333337,
+     "Width": 361.84615384615387,
+     "Height": 187.33333333333334,
+     "Visible": true,
+     "Id": "bbddf4b1-c539-4ea2-9698-05566cb8b032",
+     "Name": "est box",
+     "Sid": 34
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Stimato",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 916.1538461538462,
+     "Top": 347.00000000000006,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "25dd3d17-6c8e-482a-bb8f-ca0e3bff170c",
+     "Name": "est label",
+     "Sid": 35
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 914.1538461538462,
+     "Top": 375.00000000000006,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "2bae4fb7-5d1f-402b-bfa8-8f63203745d9",
+     "Name": "est",
+     "Sid": 36,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "function t(s){ if(!(s>0)) return '-:--.---'; var m=Math.floor(s/60); var r=(s-m*60).toFixed(3); return m+':'+(r<10?'0':'')+r; }\r\nreturn t($prop('DataCorePlugin.GameRawData.Telemetry.LapBestLapTime')+$prop('DataCorePlugin.GameRawData.Telemetry.LapDeltaToBestLap'));"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 892.1538461538462,
+     "Top": 502.6666666666667,
+     "Width": 361.84615384615387,
+     "Height": 187.33333333333334,
+     "Visible": true,
+     "Id": "d2197443-4c0d-4647-8dbf-8d18b17cbab6",
+     "Name": "last box",
+     "Sid": 37
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Ultimo giro",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 916.1538461538462,
+     "Top": 550.3333333333334,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "bf9ad9db-5c1f-43e8-8f08-5e4b098ba13e",
+     "Name": "last label",
+     "Sid": 38
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 914.1538461538462,
+     "Top": 578.3333333333334,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "30cd19d5-68f4-45f9-b7f0-0a389e17fa9f",
+     "Name": "last",
+     "Sid": 39,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "function t(s){ if(!(s>0)) return '-:--.---'; var m=Math.floor(s/60); var r=(s-m*60).toFixed(3); return m+':'+(r<10?'0':'')+r; }\r\nreturn t($prop('DataCorePlugin.GameRawData.Telemetry.LapLastLapTime'));"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "TextColor": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var l=$prop('DataCorePlugin.GameRawData.Telemetry.LapLastLapTime'), b=$prop('DataCorePlugin.GameRawData.Telemetry.LapBestLapTime'); return (l>0&&b>0&&l<=b)?'#FFB55CFF':'#FFFFC93C';"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "TextColor"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 300,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 1,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 413.84615384615387,
+     "Top": 207,
+     "Width": 452.3076923076923,
+     "Height": 300,
+     "Visible": true,
+     "Id": "14edcd58-f0da-47ac-aeea-3e67a27de337",
+     "Name": "marcia",
+     "Sid": 40,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Gear],'N')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 46,
+     "Text": "–",
+     "TextColor": "#FFC9C2D4",
+     "HorizontalAlignment": 1,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 413.84615384615387,
+     "Top": 507,
+     "Width": 452.3076923076923,
+     "Height": 56,
+     "Visible": true,
+     "Id": "cf12fcc9-18ac-4cb0-9cc8-ce81df23f1a0",
+     "Name": "velocità",
+     "Sid": 41,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "format(isnull([DataCorePlugin.GameData.NewData.SpeedKmh],0),'0')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 14,
+     "Text": "TEMPI",
+     "TextColor": "#59FFFFFF",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 980,
+     "Top": 26,
+     "Width": 280,
+     "Height": 30,
+     "Visible": true,
+     "Id": "2b71491f-5971-46e1-a360-3d2b552f54db",
+     "Name": "pagina",
+     "Sid": 21
+    }
+   ],
+   "Id": "81389c85-18e1-45aa-856c-0f9ba17297b1",
+   "Name": "Tempi",
+   "Sid": 0
+  },
+  {
+   "InGameScreen": true,
+   "IdleScreen": true,
+   "PitScreen": false,
+   "ScreenId": "b6332450-c962-43bc-bf1b-1cee7999afb2",
+   "ForegroundLayerScreenId": "50bc0860-280e-4b22-a14e-5f50a3e61f71",
+   "BackgroundLayerScreenId": "14afc539-2d44-4e45-9710-c485b9de4696",
+   "IsForegroundLayer": false,
+   "IsBackgroundLayer": false,
+   "BackgroundColor": "#FF0C0015",
+   "IsSelected": false,
+   "Items": [
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 26,
+     "Top": 96,
+     "Width": 361.84615384615387,
+     "Height": 187.33333333333334,
+     "Visible": true,
+     "Id": "ea1d3b8e-1eb0-49d0-a6f2-95025b1433df",
+     "Name": "fuel box",
+     "Sid": 43
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Benzina",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 50,
+     "Top": 143.66666666666669,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "b67cc229-cecc-4845-bb14-56e20c72489f",
+     "Name": "fuel label",
+     "Sid": 44
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 48,
+     "Top": 171.66666666666669,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "ce54f1cb-b54c-4731-b48c-b87adba44fc9",
+     "Name": "fuel",
+     "Sid": 45,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "format(isnull([DataCorePlugin.GameData.NewData.Fuel],0),'0.0')+' L'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 26,
+     "Top": 299.33333333333337,
+     "Width": 361.84615384615387,
+     "Height": 187.33333333333334,
+     "Visible": true,
+     "Id": "96769826-41f9-4e25-ac10-e80818af161e",
+     "Name": "flaps box",
+     "Sid": 46
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Giri benzina",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 50,
+     "Top": 347.00000000000006,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "1c71638e-ed78-492a-ae61-4ecbb7442ec0",
+     "Name": "flaps label",
+     "Sid": 47
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 48,
+     "Top": 375.00000000000006,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "01183a79-5e2b-4a97-94ab-c81615ba6f48",
+     "Name": "flaps",
+     "Sid": 48,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "format(isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],0),'0.0')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 26,
+     "Top": 502.6666666666667,
+     "Width": 361.84615384615387,
+     "Height": 187.33333333333334,
+     "Visible": true,
+     "Id": "38e36055-6908-4dbe-b20f-8bd102637268",
+     "Name": "ahead box",
+     "Sid": 49
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Davanti",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 50,
+     "Top": 550.3333333333334,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "fc438f3c-817c-49c7-add5-a4bca9d8d9ab",
+     "Name": "ahead label",
+     "Sid": 50
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 48,
+     "Top": 578.3333333333334,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "31ebbbea-3b03-4b7e-9dcc-7d4ea7fc687a",
+     "Name": "ahead",
+     "Sid": 51,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var v=$prop('External.RarePitWall.Race.GapAhead'); if(v===null||v===undefined) return '–'; return '+'+format(v,'0.0')+'';"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 892.1538461538462,
+     "Top": 96,
+     "Width": 361.84615384615387,
+     "Height": 187.33333333333334,
+     "Visible": true,
+     "Id": "5f94cc29-dfd9-4fad-b384-cce4ebab80fc",
+     "Name": "behind box",
+     "Sid": 52
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Dietro",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 916.1538461538462,
+     "Top": 143.66666666666669,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "de70b955-9b4e-413e-9bcf-7da7009b4db7",
+     "Name": "behind label",
+     "Sid": 53
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 914.1538461538462,
+     "Top": 171.66666666666669,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "506597cf-5532-4e74-8ed8-199516c694a2",
+     "Name": "behind",
+     "Sid": 54,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var v=$prop('External.RarePitWall.Race.GapBehind'); if(v===null||v===undefined) return '–'; return '-'+format(v,'0.0')+'';"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 892.1538461538462,
+     "Top": 299.33333333333337,
+     "Width": 361.84615384615387,
+     "Height": 187.33333333333334,
+     "Visible": true,
+     "Id": "37319736-e876-474c-83f8-32af6b99dd16",
+     "Name": "pos box",
+     "Sid": 55
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Posizione",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 916.1538461538462,
+     "Top": 347.00000000000006,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "fb43cfb8-170c-4a8f-b5b1-6d2a46e3580c",
+     "Name": "pos label",
+     "Sid": 56
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 914.1538461538462,
+     "Top": 375.00000000000006,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "c8a70a70-ed90-4412-a0cd-f8f8ccc59420",
+     "Name": "pos",
+     "Sid": 57,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.Position],0)>0, 'P'+format([DataCorePlugin.GameData.NewData.Position],'0'), '–')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 892.1538461538462,
+     "Top": 502.6666666666667,
+     "Width": 361.84615384615387,
+     "Height": 187.33333333333334,
+     "Visible": true,
+     "Id": "1acff15a-7846-4d5b-9c25-0ecb1624a22e",
+     "Name": "togo box",
+     "Sid": 58
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Giri mancanti",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 916.1538461538462,
+     "Top": 550.3333333333334,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "b64eeaee-4471-4041-a094-e7454938a222",
+     "Name": "togo label",
+     "Sid": 59
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 914.1538461538462,
+     "Top": 578.3333333333334,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "f4a03704-c9a3-44a3-afc5-d50ba82c3425",
+     "Name": "togo",
+     "Sid": 60,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.RemainingLaps],0)>0, format([DataCorePlugin.GameData.NewData.RemainingLaps],'0'), '–')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 300,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 1,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 413.84615384615387,
+     "Top": 207,
+     "Width": 452.3076923076923,
+     "Height": 300,
+     "Visible": true,
+     "Id": "7e934a7e-ed04-4bdf-b891-78d594a09888",
+     "Name": "marcia",
+     "Sid": 61,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Gear],'N')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 46,
+     "Text": "–",
+     "TextColor": "#FFC9C2D4",
+     "HorizontalAlignment": 1,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 413.84615384615387,
+     "Top": 507,
+     "Width": 452.3076923076923,
+     "Height": 56,
+     "Visible": true,
+     "Id": "b6ab620b-1c3e-48b0-8cb5-adc359caf3bb",
+     "Name": "velocità",
+     "Sid": 62,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "format(isnull([DataCorePlugin.GameData.NewData.SpeedKmh],0),'0')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 14,
+     "Text": "STRATEGIA",
+     "TextColor": "#59FFFFFF",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 980,
+     "Top": 26,
+     "Width": 280,
+     "Height": 30,
+     "Visible": true,
+     "Id": "1f706613-c1d5-4118-afdb-93e9138bc0af",
+     "Name": "pagina",
+     "Sid": 42
+    }
+   ],
+   "Id": "845cbf23-56bc-415b-b17e-55d029230161",
+   "Name": "Strategia",
+   "Sid": 0
+  },
+  {
+   "InGameScreen": true,
+   "IdleScreen": true,
+   "PitScreen": false,
+   "ScreenId": "3c3a340c-b16a-41f7-a3f3-9469dfac299b",
+   "ForegroundLayerScreenId": "50bc0860-280e-4b22-a14e-5f50a3e61f71",
+   "BackgroundLayerScreenId": "14afc539-2d44-4e45-9710-c485b9de4696",
+   "IsForegroundLayer": false,
+   "IsBackgroundLayer": false,
+   "BackgroundColor": "#FF0C0015",
+   "IsSelected": false,
+   "Items": [
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 26,
+     "Top": 96,
+     "Width": 361.84615384615387,
+     "Height": 160,
+     "Visible": true,
+     "Id": "0ca69674-b19e-4e3b-8c0e-23e771f6e48a",
+     "Name": "cdelta box",
+     "Sid": 64
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Delta Coach",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 50,
+     "Top": 130,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "85c3cf8a-6347-4652-854a-0ee73c2d945e",
+     "Name": "cdelta label",
+     "Sid": 65
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 48,
+     "Top": 158,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "fd72f189-6ca8-46ec-85c3-92f63ceb2147",
+     "Name": "cdelta",
+     "Sid": 66,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var d=$prop('External.RarePitWall.Coach.Delta'); if(d===null||d===undefined) return '–'; return (d>=0?'+':'-')+format(Math.abs(d),'0.00');"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "TextColor": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var d=$prop('External.RarePitWall.Coach.Delta'); if(d===null||d===undefined) return '#FFFFFFFF'; return d<0?'#FF3DDC84':'#FFFF4D6A';"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "TextColor"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 26,
+     "Top": 272,
+     "Width": 361.84615384615387,
+     "Height": 160,
+     "Visible": true,
+     "Id": "67ced9b1-7431-49c1-91d7-dd06588dd201",
+     "Name": "cgear box",
+     "Sid": 67
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Marcia · minima",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 50,
+     "Top": 306,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "fe13c881-51f1-4552-be9e-60bb0e0e504e",
+     "Name": "cgear label",
+     "Sid": 68
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 48,
+     "Top": 334,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "bfda8bd6-742c-4502-952f-1fee6a2a0a76",
+     "Name": "cgear",
+     "Sid": 69,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var g=$prop('External.RarePitWall.Coach.CornerGear'), s=$prop('External.RarePitWall.Coach.CornerMinSpeed'); if(!g) return '–'; return g+'ª'+(s?' · '+format(s,'0'):'');"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 26,
+     "Top": 448,
+     "Width": 361.84615384615387,
+     "Height": 160,
+     "Visible": true,
+     "Id": "44c55139-1301-4cb4-8ce1-f97f21812945",
+     "Name": "cnext box",
+     "Sid": 70
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Curva dopo",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 50,
+     "Top": 482,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "c1403b73-3e2a-40c0-964f-7a6ba22f1769",
+     "Name": "cnext label",
+     "Sid": 71
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 48,
+     "Top": 510,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "57574196-6734-49d8-9e6e-07689168243e",
+     "Name": "cnext",
+     "Sid": 72,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var v=$prop('External.RarePitWall.Coach.NextCorner'); return v ? String(v).replace('sinistra','sx').replace('destra','dx').substring(0,10) : '–';"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 892.1538461538462,
+     "Top": 96,
+     "Width": 361.84615384615387,
+     "Height": 160,
+     "Visible": true,
+     "Id": "591260d1-f3de-4f5e-bed8-d2f73ea5f640",
+     "Name": "catch box",
+     "Sid": 73
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Ti prende",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 916.1538461538462,
+     "Top": 130,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "1be04b0b-1764-4628-9ead-6ac2afbd9a14",
+     "Name": "catch label",
+     "Sid": 74
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 914.1538461538462,
+     "Top": 158,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "97191850-8087-4ff1-9aee-4a841bbde3c2",
+     "Name": "catch",
+     "Sid": 75,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var n=$prop('External.RarePitWall.Race.CatchNumber'), c=$prop('External.RarePitWall.Race.CatchCorner'); if(!n) return '–'; return '#'+n+(c?' · c'+c:'');"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "TextColor": {
+       "Formula": {
+        "Expression": "'#FFFFC93C'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "TextColor"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 892.1538461538462,
+     "Top": 272,
+     "Width": 361.84615384615387,
+     "Height": 160,
+     "Visible": true,
+     "Id": "a1c37395-45d4-40c7-965c-0a348a56b3f8",
+     "Name": "fueladd box",
+     "Sid": 76
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Da mettere",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 916.1538461538462,
+     "Top": 306,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "7e6149f8-c812-4726-b451-731da21b955f",
+     "Name": "fueladd label",
+     "Sid": 77
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 914.1538461538462,
+     "Top": 334,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "eecf633f-4b5c-4f0c-81b3-6d1f5fafffaf",
+     "Name": "fueladd",
+     "Sid": 78,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var v=$prop('External.RarePitWall.Fuel.ToAdd'); if(v===null||v===undefined) return '–'; return '+'+format(v,'0.0')+' L';"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 892.1538461538462,
+     "Top": 448,
+     "Width": 361.84615384615387,
+     "Height": 160,
+     "Visible": true,
+     "Id": "e6e9b08a-9e6b-4c79-b982-2c86f4e0c2f1",
+     "Name": "ahead box",
+     "Sid": 79
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 19,
+     "Text": "Davanti",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 916.1538461538462,
+     "Top": 482,
+     "Width": 313.84615384615387,
+     "Height": 26,
+     "Visible": true,
+     "Id": "a1424b3d-19bf-4b30-b91b-1f9251e070ec",
+     "Name": "ahead label",
+     "Sid": 80
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 48,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 914.1538461538462,
+     "Top": 510,
+     "Width": 321.84615384615387,
+     "Height": 62,
+     "Visible": true,
+     "Id": "063df7e9-a200-48c0-a325-4967f4132a95",
+     "Name": "ahead",
+     "Sid": 81,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var v=$prop('External.RarePitWall.Race.GapAhead'); if(v===null||v===undefined) return '–'; return '+'+format(v,'0.0')+'';"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 260,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 1,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 413.84615384615387,
+     "Top": 190.8,
+     "Width": 452.3076923076923,
+     "Height": 260,
+     "Visible": true,
+     "Id": "2c3b276d-0aa2-4d3f-8a11-7d6cf9633c2a",
+     "Name": "curva",
+     "Sid": 82,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var n=$prop('External.RarePitWall.Coach.Corner'); return n ? String(n) : '–';"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 34,
+     "Text": "–",
+     "TextColor": "#FFC9C2D4",
+     "HorizontalAlignment": 1,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 413.84615384615387,
+     "Top": 450.8,
+     "Width": 452.3076923076923,
+     "Height": 56,
+     "Visible": true,
+     "Id": "09714959-d7ef-4341-a1c3-8fa5d6d500fd",
+     "Name": "frenata",
+     "Sid": 83,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var d=String($prop('External.RarePitWall.Coach.CornerDir')||''); var s=d.indexOf('sinistra')>=0&&d.indexOf('destra')>=0?'esse':d.indexOf('sinistra')>=0?'sx':d.indexOf('destra')>=0?'dx':''; var g=$prop('External.RarePitWall.Coach.CornerGrade'); var m=$prop('External.RarePitWall.Coach.BrakeDistance'); if($prop('External.RarePitWall.Coach.BrakeNow')) return 'FRENA'; if(m===null||m===undefined) return '–'; return format(m,'0')+' m'+(s?' · '+s:'')+(g?' '+g:'');"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "TextColor": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "return $prop('External.RarePitWall.Coach.BrakeNow') ? '#FFFF4D6A' : '#FFFFFFFF';"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "TextColor"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 462,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "6a02fb92-05be-466a-a0d3-190977d43e48",
+     "Name": "frenata 1 spenta",
+     "Sid": 84
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFFC93C",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 462,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "8ae11a6a-7e74-4fe8-981a-b68ca8b521c9",
+     "Name": "frenata 1",
+     "Sid": 85,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var m=$prop('External.RarePitWall.Coach.BrakeDistance'); return !$prop('External.RarePitWall.Coach.BrakeNow') && m!==null && m!==undefined && m <= 200;"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFF4D6A",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 462,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "9d9c9dfb-06d4-48b4-a287-d97230529d1d",
+     "Name": "frenata 1 ora",
+     "Sid": 86,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "return !!$prop('External.RarePitWall.Coach.BrakeNow');"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 498,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "505ed9aa-afe6-41da-a231-df945e38d2bc",
+     "Name": "frenata 2 spenta",
+     "Sid": 87
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFFC93C",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 498,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "c0c60530-41d5-4bfd-81b3-ed01a8f00dec",
+     "Name": "frenata 2",
+     "Sid": 88,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var m=$prop('External.RarePitWall.Coach.BrakeDistance'); return !$prop('External.RarePitWall.Coach.BrakeNow') && m!==null && m!==undefined && m <= 180;"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFF4D6A",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 498,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "90dc6b52-5756-49e8-a411-e0f49b563e4e",
+     "Name": "frenata 2 ora",
+     "Sid": 89,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "return !!$prop('External.RarePitWall.Coach.BrakeNow');"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 534,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "c3005f95-6484-4566-af2a-de6d9f8ed0ba",
+     "Name": "frenata 3 spenta",
+     "Sid": 90
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFFC93C",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 534,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "527d99ef-37b0-4584-a208-613f9df191c2",
+     "Name": "frenata 3",
+     "Sid": 91,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var m=$prop('External.RarePitWall.Coach.BrakeDistance'); return !$prop('External.RarePitWall.Coach.BrakeNow') && m!==null && m!==undefined && m <= 160;"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFF4D6A",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 534,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "3df59ac9-2cc1-4ce9-a25d-584b5e83e66e",
+     "Name": "frenata 3 ora",
+     "Sid": 92,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "return !!$prop('External.RarePitWall.Coach.BrakeNow');"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 570,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "ea47a2c5-6728-4035-b1d4-e6d7282b3e49",
+     "Name": "frenata 4 spenta",
+     "Sid": 93
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFFC93C",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 570,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "c5abda8e-ad5c-41b5-8b42-1924bf2f0d76",
+     "Name": "frenata 4",
+     "Sid": 94,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var m=$prop('External.RarePitWall.Coach.BrakeDistance'); return !$prop('External.RarePitWall.Coach.BrakeNow') && m!==null && m!==undefined && m <= 140;"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFF4D6A",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 570,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "169cb8cc-8814-4a9b-8587-c70198df70c0",
+     "Name": "frenata 4 ora",
+     "Sid": 95,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "return !!$prop('External.RarePitWall.Coach.BrakeNow');"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 606,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "a334a2f4-f7d6-4eba-a3ea-8e03ef561aac",
+     "Name": "frenata 5 spenta",
+     "Sid": 96
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFFC93C",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 606,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "b488fa4b-0500-4be1-a713-690702f1a955",
+     "Name": "frenata 5",
+     "Sid": 97,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var m=$prop('External.RarePitWall.Coach.BrakeDistance'); return !$prop('External.RarePitWall.Coach.BrakeNow') && m!==null && m!==undefined && m <= 120;"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFF4D6A",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 606,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "f37b1b0d-f8b2-4888-9955-44b584ec689f",
+     "Name": "frenata 5 ora",
+     "Sid": 98,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "return !!$prop('External.RarePitWall.Coach.BrakeNow');"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 642,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "8249713c-20a8-46d9-ade4-e7e3ea3182d5",
+     "Name": "frenata 6 spenta",
+     "Sid": 99
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFFC93C",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 642,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "6ac0acf0-4537-4774-9eec-66519ee73ed2",
+     "Name": "frenata 6",
+     "Sid": 100,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var m=$prop('External.RarePitWall.Coach.BrakeDistance'); return !$prop('External.RarePitWall.Coach.BrakeNow') && m!==null && m!==undefined && m <= 100;"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFF4D6A",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 642,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "df372d25-bffa-43ba-b9b3-6c2ab7dbe5ba",
+     "Name": "frenata 6 ora",
+     "Sid": 101,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "return !!$prop('External.RarePitWall.Coach.BrakeNow');"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 678,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "c3e838d6-c3a7-4d3c-88e8-20bd463df334",
+     "Name": "frenata 7 spenta",
+     "Sid": 102
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFFC93C",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 678,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "43d445be-9827-43c9-b7b3-250d4b9c699d",
+     "Name": "frenata 7",
+     "Sid": 103,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var m=$prop('External.RarePitWall.Coach.BrakeDistance'); return !$prop('External.RarePitWall.Coach.BrakeNow') && m!==null && m!==undefined && m <= 80;"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFF4D6A",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 678,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "37ad41de-5a16-4d3b-bb42-84846fb38caf",
+     "Name": "frenata 7 ora",
+     "Sid": 104,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "return !!$prop('External.RarePitWall.Coach.BrakeNow');"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 714,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "efdf4361-1f81-4f3c-aaf5-e2808f866e77",
+     "Name": "frenata 8 spenta",
+     "Sid": 105
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFFC93C",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 714,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "75a5af6e-3086-4452-92b9-cf92ffb12ed4",
+     "Name": "frenata 8",
+     "Sid": 106,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var m=$prop('External.RarePitWall.Coach.BrakeDistance'); return !$prop('External.RarePitWall.Coach.BrakeNow') && m!==null && m!==undefined && m <= 60;"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFF4D6A",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 714,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "513fdb1c-2054-4d42-a373-b5e96fe493bc",
+     "Name": "frenata 8 ora",
+     "Sid": 107,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "return !!$prop('External.RarePitWall.Coach.BrakeNow');"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 750,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "26ee89ca-4212-48bf-a7ea-5a126b3eb30d",
+     "Name": "frenata 9 spenta",
+     "Sid": 108
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFFC93C",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 750,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "cacbc17b-2ef3-4ed0-860f-24855d1e2543",
+     "Name": "frenata 9",
+     "Sid": 109,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var m=$prop('External.RarePitWall.Coach.BrakeDistance'); return !$prop('External.RarePitWall.Coach.BrakeNow') && m!==null && m!==undefined && m <= 40;"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFF4D6A",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 750,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "ad6214cd-970d-4a1f-adaf-273ac1593174",
+     "Name": "frenata 9 ora",
+     "Sid": 110,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "return !!$prop('External.RarePitWall.Coach.BrakeNow');"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 786,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "f6e4a498-b308-4dcc-acb9-6bc3b0d34cf7",
+     "Name": "frenata 10 spenta",
+     "Sid": 111
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFFC93C",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 786,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "ffefd027-5012-4112-9bb7-f983773cbf16",
+     "Name": "frenata 10",
+     "Sid": 112,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var m=$prop('External.RarePitWall.Coach.BrakeDistance'); return !$prop('External.RarePitWall.Coach.BrakeNow') && m!==null && m!==undefined && m <= 20;"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFF4D6A",
+     "BorderStyle": {
+      "RadiusTopLeft": 4,
+      "RadiusTopRight": 4,
+      "RadiusBottomLeft": 4,
+      "RadiusBottomRight": 4
+     },
+     "Left": 786,
+     "Top": 592,
+     "Width": 32,
+     "Height": 18,
+     "Visible": true,
+     "Id": "9c1a615a-5d0a-4929-aedb-bbd5ecf2cb89",
+     "Name": "frenata 10 ora",
+     "Sid": 113,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "return !!$prop('External.RarePitWall.Coach.BrakeNow');"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF17101F",
+     "BorderStyle": {
+      "BorderColor": "#FF2A2236",
+      "BorderTop": 1,
+      "BorderBottom": 1,
+      "BorderLeft": 1,
+      "BorderRight": 1,
+      "RadiusTopLeft": 12,
+      "RadiusTopRight": 12,
+      "RadiusBottomLeft": 12,
+      "RadiusBottomRight": 12
+     },
+     "Left": 40,
+     "Top": 630,
+     "Width": 1200,
+     "Height": 64,
+     "Visible": true,
+     "Id": "09b75294-9f40-41e2-83e2-717c49008c94",
+     "Name": "Serena box",
+     "Sid": 114
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 18,
+     "Text": "SERENA",
+     "TextColor": "#FF8E86A0",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 62,
+     "Top": 630,
+     "Width": 140,
+     "Height": 64,
+     "Visible": true,
+     "Id": "d6450dc2-18d8-432e-bb75-b111ca792aa1",
+     "Name": "Serena label",
+     "Sid": 115
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Normal",
+     "FontStyle": "Normal",
+     "FontSize": 24,
+     "Text": "–",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 200,
+     "Top": 630,
+     "Width": 1020,
+     "Height": 64,
+     "Visible": true,
+     "Id": "150d16a1-261e-45df-8229-6bdc8d50fea1",
+     "Name": "Serena",
+     "Sid": 116,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Interpreter": 1,
+        "Expression": "var v=$prop('External.RarePitWall.Serena.Text'); return v ? String(v).substring(0,90) : 'Rare Pit Wall: accendi «Manda i dati a SimHub» nella scheda Collegamento';"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Montserrat",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 14,
+     "Text": "COACH",
+     "TextColor": "#59FFFFFF",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 980,
+     "Top": 26,
+     "Width": 280,
+     "Height": 30,
+     "Visible": true,
+     "Id": "66d116fb-9833-426e-8b05-9d3dfcc969fa",
+     "Name": "pagina",
+     "Sid": 63
+    }
+   ],
+   "Id": "c99879c4-dce1-44c2-ad73-60522a393e32",
+   "Name": "Coach",
+   "Sid": 0
+  },
+  {
+   "InGameScreen": false,
+   "IdleScreen": false,
+   "PitScreen": false,
+   "ScreenId": "50bc0860-280e-4b22-a14e-5f50a3e61f71",
+   "ForegroundLayerScreenId": null,
+   "BackgroundLayerScreenId": null,
+   "IsForegroundLayer": true,
+   "IsBackgroundLayer": false,
+   "BackgroundColor": "#00000000",
+   "IsSelected": false,
+   "Items": [
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 347,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "859852b2-25e8-4020-90ea-a844c8bc60da",
+     "Name": "luce 1 spenta",
+     "Sid": 117
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF19E05A",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 347,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "3ebacfd1-b5f4-4d77-b4f7-867c5421e8b9",
+     "Name": "luce 1",
+     "Sid": 118,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached],0)>0 || isnull([DataCorePlugin.GameData.NewData.CarSettings_CurrentDisplayedRPMPercent],0) >= 9"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 407,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "a043cc97-c6cf-4147-8d31-2380c6817e76",
+     "Name": "luce 2 spenta",
+     "Sid": 119
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF19E05A",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 407,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "2e3b5702-a539-4981-9d47-47ca4ee9c20a",
+     "Name": "luce 2",
+     "Sid": 120,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached],0)>0 || isnull([DataCorePlugin.GameData.NewData.CarSettings_CurrentDisplayedRPMPercent],0) >= 18"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 467,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "24ba7865-25d4-42b1-a10c-e6c8f338f204",
+     "Name": "luce 3 spenta",
+     "Sid": 121
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF19E05A",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 467,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "5a9d01a0-287d-45e7-a7ab-3c1706d4db0e",
+     "Name": "luce 3",
+     "Sid": 122,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached],0)>0 || isnull([DataCorePlugin.GameData.NewData.CarSettings_CurrentDisplayedRPMPercent],0) >= 27"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 527,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "42c7324a-9718-4493-aabf-adeb5db8054a",
+     "Name": "luce 4 spenta",
+     "Sid": 123
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF19E05A",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 527,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "4943611f-7f0a-48cb-a7ed-aad7f2e45b5f",
+     "Name": "luce 4",
+     "Sid": 124,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached],0)>0 || isnull([DataCorePlugin.GameData.NewData.CarSettings_CurrentDisplayedRPMPercent],0) >= 36"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 587,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "f66b2797-5704-46d7-9292-bd9d72c36d08",
+     "Name": "luce 5 spenta",
+     "Sid": 125
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF19E05A",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 587,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "b4fa157e-93bc-4db3-8a30-6ec65d830c86",
+     "Name": "luce 5",
+     "Sid": 126,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached],0)>0 || isnull([DataCorePlugin.GameData.NewData.CarSettings_CurrentDisplayedRPMPercent],0) >= 45"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 647,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "9e658095-4d7a-4d80-8b18-71b032f1d6d3",
+     "Name": "luce 6 spenta",
+     "Sid": 127
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFFD21A",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 647,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "6a0d2fb1-0749-436b-8b24-6880704f138c",
+     "Name": "luce 6",
+     "Sid": 128,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached],0)>0 || isnull([DataCorePlugin.GameData.NewData.CarSettings_CurrentDisplayedRPMPercent],0) >= 55"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 707,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "5ac10334-35fb-4e7a-9af6-fe7e4faea44f",
+     "Name": "luce 7 spenta",
+     "Sid": 129
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFFD21A",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 707,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "744e946c-05c3-4ae6-b6d6-3eba9aeee86e",
+     "Name": "luce 7",
+     "Sid": 130,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached],0)>0 || isnull([DataCorePlugin.GameData.NewData.CarSettings_CurrentDisplayedRPMPercent],0) >= 64"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 767,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "e84ed8a0-025f-4450-8a31-c3c90aa97aa0",
+     "Name": "luce 8 spenta",
+     "Sid": 131
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFFD21A",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 767,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "12f6f3fc-1d17-4be3-9632-f1702b585daf",
+     "Name": "luce 8",
+     "Sid": 132,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached],0)>0 || isnull([DataCorePlugin.GameData.NewData.CarSettings_CurrentDisplayedRPMPercent],0) >= 73"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 827,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "d6cb29a0-b6f5-4900-a9ed-46782a409ceb",
+     "Name": "luce 9 spenta",
+     "Sid": 133
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFF2A2A",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 827,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "a6142e8d-9ae1-45a0-8c8e-9dc06a1281ce",
+     "Name": "luce 9",
+     "Sid": 134,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached],0)>0 || isnull([DataCorePlugin.GameData.NewData.CarSettings_CurrentDisplayedRPMPercent],0) >= 82"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#14FFFFFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 887,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "0fb11f6b-aa46-4cbc-a4b8-531d816e8544",
+     "Name": "luce 10 spenta",
+     "Sid": 135
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFF2A2A",
+     "BorderStyle": {
+      "RadiusTopLeft": 23,
+      "RadiusTopRight": 23,
+      "RadiusBottomLeft": 23,
+      "RadiusBottomRight": 23
+     },
+     "Left": 887,
+     "Top": 22,
+     "Width": 46,
+     "Height": 46,
+     "Visible": true,
+     "Id": "b59c45d5-1496-4913-ae96-262fd7f1fe4f",
+     "Name": "luce 10",
+     "Sid": 136,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached],0)>0 || isnull([DataCorePlugin.GameData.NewData.CarSettings_CurrentDisplayedRPMPercent],0) >= 91"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF2A7BFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 0,
+      "RadiusTopRight": 0,
+      "RadiusBottomLeft": 0,
+      "RadiusBottomRight": 0
+     },
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "7e7f5600-7844-42c3-a1cc-5c0cfa074927",
+     "Name": "avviso LIMITATORE",
+     "Sid": 137,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.PitLimiterOn],0)>0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 70,
+     "Text": "LIMITATORE",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 1,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "3afd2508-bf99-44a7-949f-c117684a5e52",
+     "Name": "avviso LIMITATORE testo",
+     "Sid": 138,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.PitLimiterOn],0)>0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFFD21A",
+     "BorderStyle": {
+      "RadiusTopLeft": 0,
+      "RadiusTopRight": 0,
+      "RadiusBottomLeft": 0,
+      "RadiusBottomRight": 0
+     },
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "accdf9c0-7aa1-446a-b560-db21f086cef7",
+     "Name": "avviso BANDIERA GIALLA",
+     "Sid": 139,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Yellow],0)>0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 70,
+     "Text": "BANDIERA GIALLA",
+     "TextColor": "#FF000000",
+     "HorizontalAlignment": 1,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "5b2fad08-5cdb-4c30-8c2d-3090eff67bc2",
+     "Name": "avviso BANDIERA GIALLA testo",
+     "Sid": 140,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Yellow],0)>0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF2A7BFF",
+     "BorderStyle": {
+      "RadiusTopLeft": 0,
+      "RadiusTopRight": 0,
+      "RadiusBottomLeft": 0,
+      "RadiusBottomRight": 0
+     },
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "5f7e0235-92da-45e6-a793-11846a6b4ae0",
+     "Name": "avviso BANDIERA BLU",
+     "Sid": 141,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Blue],0)>0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 70,
+     "Text": "BANDIERA BLU",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 1,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "eff18620-c257-4607-92d8-5a86113f4164",
+     "Name": "avviso BANDIERA BLU testo",
+     "Sid": 142,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Blue],0)>0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFF4D6A",
+     "BorderStyle": {
+      "RadiusTopLeft": 0,
+      "RadiusTopRight": 0,
+      "RadiusBottomLeft": 0,
+      "RadiusBottomRight": 0
+     },
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "b6d7a2b0-a18c-4bce-aef6-8e4bdfdce3de",
+     "Name": "avviso BENZINA IN RISERVA",
+     "Sid": 143,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)>0 && isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)<2"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 70,
+     "Text": "BENZINA IN RISERVA",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 1,
+     "VerticalAlignment": 1,
+     "TextPadding": {},
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "f971951e-ed76-4937-974f-6a2756ed2dca",
+     "Name": "avviso BENZINA IN RISERVA testo",
+     "Sid": 144,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)>0 && isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)<2"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    }
+   ],
+   "Id": "1a6c8049-1c0f-469c-b1a3-a5e54fc09172",
+   "Name": "Luci e avvisi",
+   "Sid": 0
+  },
+  {
+   "InGameScreen": false,
+   "IdleScreen": false,
+   "PitScreen": false,
+   "ScreenId": "14afc539-2d44-4e45-9710-c485b9de4696",
+   "ForegroundLayerScreenId": null,
+   "BackgroundLayerScreenId": null,
+   "IsForegroundLayer": false,
+   "IsBackgroundLayer": true,
+   "BackgroundColor": "#FF0C0015",
+   "IsSelected": false,
+   "Items": [
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF0C0015",
+     "BorderStyle": {
+      "RadiusTopLeft": 0,
+      "RadiusTopRight": 0,
+      "RadiusBottomLeft": 0,
+      "RadiusBottomRight": 0
+     },
+     "Left": 0,
+     "Top": 0,
+     "Width": 1280,
+     "Height": 720,
+     "Visible": true,
+     "Id": "c5fd66df-4de4-46a3-b491-36cfae76d22b",
+     "Name": "sfondo",
+     "Sid": 145
+    }
+   ],
+   "Id": "cdc1afbd-19d8-4f9d-9410-6e35442b5db0",
+   "Name": "Sfondo",
+   "Sid": 0
+  }
+ ],
+ "SnapToGrid": true,
+ "HideLabels": false,
+ "ShowForeground": true,
+ "ForegroundOpacity": 100,
+ "ShowBackground": true,
+ "BackgroundOpacity": 100,
+ "ShowBoundingRectangles": false,
+ "GridSize": 10,
+ "Images": [],
+ "Metadata": {
+  "ScreenCount": 6,
+  "InGameScreensIndexs": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "IdleScreensIndexs": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "MainPreviewIndex": 0,
+  "IsOverlay": false,
+  "ShowInTaskBar": true,
+  "Width": 1280,
+  "Height": 720,
+  "OverlaySizeWarning": true,
+  "MetadataVersion": 2,
+  "EnableOnDashboardMessaging": true,
+  "PitScreensIndexs": []
+ },
+ "ShowOnScreenControls": true,
+ "ShowInTaskBar": true,
+ "IsOverlay": false,
+ "EnableClickThroughOverlay": true,
+ "EnableOnDashboardMessaging": true
+}

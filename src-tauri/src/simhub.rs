@@ -168,3 +168,135 @@ mod tests {
 pub fn simhub_status() -> String {
     status()
 }
+
+// ——— Cruscotti pronti (12/12/2026, scelta di Gianluca: «Pulsante in Rare Pit Wall») ———
+// I 6 cruscotti fatti da simhub/genera.mjs viaggiano dentro il programma: il pulsante li copia nella cartella
+// DashTemplates di SimHub (la cartella la dice SimHub nel registro) e installa il carattere Good Timing
+// solo per l'utente, senza permessi da amministratore.
+
+const DASHES: [(&str, &[u8], &[u8]); 6] = [
+    ("Rare Pit Wall - Rare GT", include_bytes!("../../simhub/cruscotti/Rare Pit Wall - Rare GT/Rare Pit Wall - Rare GT.djson"), include_bytes!("../../simhub/cruscotti/Rare Pit Wall - Rare GT/Rare Pit Wall - Rare GT.djson.metadata")),
+    ("Rare Pit Wall - Rare Formula", include_bytes!("../../simhub/cruscotti/Rare Pit Wall - Rare Formula/Rare Pit Wall - Rare Formula.djson"), include_bytes!("../../simhub/cruscotti/Rare Pit Wall - Rare Formula/Rare Pit Wall - Rare Formula.djson.metadata")),
+    ("Rare Pit Wall - Realistic GT", include_bytes!("../../simhub/cruscotti/Rare Pit Wall - Realistic GT/Rare Pit Wall - Realistic GT.djson"), include_bytes!("../../simhub/cruscotti/Rare Pit Wall - Realistic GT/Rare Pit Wall - Realistic GT.djson.metadata")),
+    ("Rare Pit Wall - Realistic Formula", include_bytes!("../../simhub/cruscotti/Rare Pit Wall - Realistic Formula/Rare Pit Wall - Realistic Formula.djson"), include_bytes!("../../simhub/cruscotti/Rare Pit Wall - Realistic Formula/Rare Pit Wall - Realistic Formula.djson.metadata")),
+    ("Rare Pit Wall - Simple GT", include_bytes!("../../simhub/cruscotti/Rare Pit Wall - Simple GT/Rare Pit Wall - Simple GT.djson"), include_bytes!("../../simhub/cruscotti/Rare Pit Wall - Simple GT/Rare Pit Wall - Simple GT.djson.metadata")),
+    ("Rare Pit Wall - Simple Formula", include_bytes!("../../simhub/cruscotti/Rare Pit Wall - Simple Formula/Rare Pit Wall - Simple Formula.djson"), include_bytes!("../../simhub/cruscotti/Rare Pit Wall - Simple Formula/Rare Pit Wall - Simple Formula.djson.metadata")),
+];
+const FONT: &[u8] = include_bytes!("../../simhub/good-timing-bd.otf");
+const FONT_FILE: &str = "good-timing-bd.otf";
+
+/// comando `reg` senza finestra nera
+fn reg(args: &[&str]) -> Option<String> {
+    let mut cmd = std::process::Command::new("reg");
+    cmd.args(args);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    let out = cmd.output().ok()?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// valore di testo da una riga di `reg query` («    Nome    REG_SZ    valore»)
+fn reg_value(out: &str, name: &str) -> Option<String> {
+    out.lines().find_map(|l| {
+        let l = l.trim();
+        let rest = l.strip_prefix(name)?.trim_start();
+        let rest = rest.strip_prefix("REG_SZ").or_else(|| rest.strip_prefix("REG_EXPAND_SZ"))?;
+        Some(rest.trim().to_string()).filter(|v| !v.is_empty())
+    })
+}
+
+/// cartella di SimHub: quella scritta nel registro, se no i posti soliti
+fn simhub_dir() -> Option<std::path::PathBuf> {
+    let mut places = Vec::new();
+    if let Some(v) = reg(&["query", r"HKCU\Software\SimHub", "/v", "InstallDirectory"]).and_then(|o| reg_value(&o, "InstallDirectory")) {
+        places.push(std::path::PathBuf::from(v));
+    }
+    places.push(r"C:\Program Files (x86)\SimHub".into());
+    places.push(r"C:\Program Files\SimHub".into());
+    places.into_iter().find(|p| p.join("SimHubWPF.exe").exists() || p.join("DashTemplates").is_dir())
+}
+
+/// c'è già un file di Good Timing in questa cartella dei caratteri?
+fn has_good_timing(dir: &std::path::Path) -> bool {
+    std::fs::read_dir(dir).map(|it| it.flatten().any(|f| {
+        let n = f.file_name().to_string_lossy().to_lowercase().replace([' ', '-', '_'], "");
+        n.contains("goodtiming")
+    })).unwrap_or(false)
+}
+
+/// carattere Good Timing per l'utente (come «Installa» del menu di Windows, senza amministratore)
+fn install_font() -> Result<(), String> {
+    let local = std::env::var("LOCALAPPDATA").map_err(|_| "cartella dell'utente non trovata".to_string())?;
+    let dir = std::path::Path::new(&local).join(r"Microsoft\Windows\Fonts");
+    let windir = std::env::var("WINDIR").unwrap_or_else(|_| r"C:\Windows".into());
+    if has_good_timing(&dir) || has_good_timing(&std::path::Path::new(&windir).join("Fonts")) {
+        return Ok(()); // già installato
+    }
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let path = dir.join(FONT_FILE);
+    if !path.exists() {
+        std::fs::write(&path, FONT).map_err(|e| e.to_string())?;
+    }
+    let p = path.to_string_lossy().into_owned();
+    reg(&["add", r"HKCU\Software\Microsoft\Windows NT\CurrentVersion\Fonts", "/v", "Good Timing Bold (OpenType)", "/t", "REG_SZ", "/d", &p, "/f"])
+        .ok_or_else(|| "registro dei caratteri non scrivibile".to_string())?;
+    Ok(())
+}
+
+/// Copia i 6 cruscotti in SimHub e installa il carattere. Torna la frase da mostrare.
+#[tauri::command]
+pub fn simhub_install_dashboards() -> Result<String, String> {
+    let dir = simhub_dir().ok_or_else(|| "SimHub non trovato su questo PC: installalo da simhubdash.com e riprova.".to_string())?;
+    let templates = dir.join("DashTemplates");
+    for (name, djson, meta) in DASHES {
+        let d = templates.join(name);
+        std::fs::create_dir_all(&d)
+            .and_then(|_| std::fs::write(d.join(format!("{name}.djson")), djson))
+            .and_then(|_| std::fs::write(d.join(format!("{name}.djson.metadata")), meta))
+            .map_err(|e| format!("Non riesco a scrivere nella cartella di SimHub ({}): {e}", templates.display()))?;
+    }
+    // il carattere anche tra quelli dei cruscotti di SimHub (se la cartella c'è)
+    let fonts = dir.join("DashFonts");
+    if fonts.is_dir() {
+        let _ = std::fs::write(fonts.join(FONT_FILE), FONT);
+    }
+    let font = install_font();
+    let mut msg = format!("Fatto: 6 cruscotti «Rare Pit Wall» in SimHub ({}).", templates.display());
+    match font {
+        Ok(()) => msg.push_str(" Carattere Good Timing installato: se SimHub era aperto, chiudilo e riaprilo."),
+        Err(e) => msg.push_str(&format!(" Il carattere Good Timing non si è installato ({e}): installalo a mano.")),
+    }
+    Ok(msg)
+}
+
+#[cfg(test)]
+mod cruscotti {
+    use super::*;
+
+    /// prova vera sul PC: `cargo test --lib installa_su_questo_pc -- --ignored`
+    #[test]
+    #[ignore]
+    fn installa_su_questo_pc() {
+        println!("{}", simhub_install_dashboards().unwrap());
+    }
+
+    #[test]
+    fn valore_dal_registro() {
+        let out = "\r\nHKEY_CURRENT_USER\\Software\\SimHub\r\n    InstallDirectory    REG_SZ    D:\\Programmi\\SimHub\r\n\r\n";
+        assert_eq!(reg_value(out, "InstallDirectory").as_deref(), Some("D:\\Programmi\\SimHub"));
+        assert_eq!(reg_value(out, "HttpPort"), None);
+    }
+
+    #[test]
+    fn cruscotti_dentro_il_programma() {
+        for (name, djson, meta) in DASHES {
+            let d: serde_json::Value = serde_json::from_slice(djson).unwrap();
+            assert_eq!(d["BaseWidth"], 1280, "{name}");
+            assert!(serde_json::from_slice::<serde_json::Value>(meta).is_ok(), "{name}");
+        }
+        assert!(FONT.len() > 10_000);
+    }
+}
