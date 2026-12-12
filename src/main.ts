@@ -105,6 +105,9 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.70.0": [
+    "Cruscotti SimHub del team: nella scheda Collegamento il pulsante «Installa i cruscotti in SimHub» mette in SimHub 6 cruscotti (Rare, Realistic e Simple, per GT e Formula) con le pagine Guida, Tempi, Strategia e la nuova Coach, insieme al carattere Good Timing. Come si usano nella Guida, pagina «SimHub».",
+  ],
   "0.69.0": [
     "SimHub: nella scheda Collegamento la casella «Manda i dati a SimHub» (serve SimHub 9.13.9 o più nuovo). Coach, distacchi, chi ti raggiunge, benzina, messaggi del box e frasi di Serena diventano dati «External.RarePitWall» da mettere nei cruscotti e sullo schermo del volante. Elenco nella Guida, pagina «SimHub».",
   ],
