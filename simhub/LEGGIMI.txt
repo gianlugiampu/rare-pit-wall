@@ -1,0 +1,18 @@
+CRUSCOTTI SIMHUB DI RARE PIT WALL
+
+Sono 6 cruscotti: Rare, Realistic e Simple, ognuno in versione GT e Formula.
+Ognuno ha 4 pagine: Guida, Tempi, Strategia e Coach.
+
+COME SI INSTALLANO
+1. Installa il carattere: doppio clic su good-timing-bd.otf, poi «Installa».
+2. Chiudi SimHub.
+3. Copia le 6 cartelle «Rare Pit Wall - ...» dentro la cartella DashTemplates di SimHub
+   (di solito C:\Program Files (x86)\SimHub\DashTemplates).
+4. Riapri SimHub: li trovi in «Dash Studio».
+
+PER LA PAGINA COACH
+In Rare Pit Wall, scheda Collegamento, accendi «Manda i dati a SimHub».
+Serve SimHub 9.13.9 o più nuovo.
+
+CAMBIARE PAGINA
+In SimHub, nelle impostazioni del cruscotto, scegli un tasto del volante per «pagina successiva».
