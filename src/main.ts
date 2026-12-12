@@ -670,6 +670,10 @@ window.addEventListener("DOMContentLoaded", async () => {
   $("clip-all").addEventListener("click", (e) => { e.preventDefault(); picks().forEach((c) => (c.checked = true)); });
   $("clip-none").addEventListener("click", (e) => { e.preventDefault(); picks().forEach((c) => (c.checked = false)); });
   $("clip-dir").addEventListener("click", () => invoke("open_videos"));
+  $("race-log").addEventListener("click", () => {
+    $("race-log-msg").textContent = "";
+    invoke("open_race_log").catch((e) => ($("race-log-msg").textContent = String(e)));
+  });
   $("clip-stop").addEventListener("click", () => invoke("cancel_clips"));
   let clipTimer: number | undefined;
   const showClips = async () => {

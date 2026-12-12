@@ -1411,6 +1411,48 @@ impl LapClock {
     }
 }
 
+/// Registro della gara (12/12/2026, Classifica con posizioni strane in gara): ogni 5 secondi, in
+/// `registro-gara.jsonl` nella cartella del programma, l'ordine del programma accanto a quello di iRacing.
+/// Una gara per file: all'inizio di una nuova gara il registro di prima diventa `registro-gara-precedente.jsonl`.
+#[derive(Default)]
+struct RaceLog {
+    session: Option<i32>,
+    last_t: f64,
+}
+
+impl RaceLog {
+    fn step(&mut self, dir: &std::path::Path, session: i32, t: f64, me: i32, state: i32, cars: &[Car], ir: &[(i32, i32)]) {
+        use std::io::Write;
+        let path = dir.join("registro-gara.jsonl");
+        let new_race = self.session != Some(session);
+        if !new_race && t - self.last_t < 5.0 && t >= self.last_t {
+            return;
+        }
+        let mut head = String::new();
+        if new_race {
+            self.session = Some(session);
+            if path.exists() {
+                let _ = std::fs::rename(&path, dir.join("registro-gara-precedente.jsonl"));
+            }
+            let d = DRIVERS.lock().unwrap();
+            let list: Vec<_> = d.list.iter().map(|x| serde_json::json!([x.idx, x.number, x.full, x.class_name])).collect();
+            head = serde_json::json!({ "registro": 1, "pista": d.track, "sessione": session, "piloti": list }).to_string() + "\n";
+        }
+        self.last_t = t;
+        // per auto: [auto, pos. programma, classe programma, pos. iRacing, classe iRacing, CarIdxLap, giri finiti, punto del giro, avanzamento, superficie, box]
+        let rows: Vec<_> = cars
+            .iter()
+            .zip(ir)
+            .map(|(c, &(p, cp))| serde_json::json!([c.i, c.pos, c.cpos, p, cp, c.lap, c.lapc, (c.pct * 1000.0).round() / 1000.0, (c.prog * 1000.0).round() / 1000.0, c.surf, c.pit]))
+            .collect();
+        let line = serde_json::json!({ "t": (t * 10.0).round() / 10.0, "io": me, "stato": state, "auto": rows }).to_string();
+        let _ = std::fs::create_dir_all(dir);
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+            let _ = write!(f, "{head}{line}\n");
+        }
+    }
+}
+
 /// R0 (10/12/2026) · ordine dal vivo e distacchi dal nostro cronometro.
 /// In gara, mentre si corre, la posizione è quella sulla pista (giri + punto del giro) e cambia nel momento del sorpasso;
 /// iRacing la aggiorna solo quando un'auto passa sul traguardo. Prima del via vale la griglia, dopo la bandiera a
@@ -1837,6 +1879,7 @@ fn start_reader(app: AppHandle) {
         // cronometro dei giri di ogni auto, per i giri sporchi (4/12/2026)
         let mut clocks: std::collections::HashMap<usize, LapClock> = Default::default();
         let mut clock_session = -1;
+        let mut registro = RaceLog::default();
         // R0 (10/12/2026): cronometro su 200 punti del giro per ordine dal vivo e distacchi
         let mut timing = crate::timing::Timing::default();
         loop {
@@ -2193,7 +2236,13 @@ fn start_reader(app: AppHandle) {
                         ..Default::default()
                     });
                 }
+                let ir_pos: Vec<(i32, i32)> = cars.iter().map(|c| (c.pos, c.cpos)).collect();
                 live_order(&mut cars, &timing, &slow);
+                if slow.session == "Race" && slow.session_state >= 4 {
+                    if let Some(dir) = app.path().app_config_dir().ok() {
+                        registro.step(&dir, session_num, now_t, slow.me, slow.session_state, &cars, &ir_pos);
+                    }
+                }
             }
             // F39 · regia automatica, una volta al secondo: battaglia più vicina, almeno 10 s su ognuna
             if director && !cars.is_empty() && tick % 60 == 0 {
@@ -2963,5 +3012,32 @@ mod prova_simhub {
         println!("stato: {s}");
         assert_eq!(s, "Collegato a SimHub");
         std::thread::sleep(Duration::from_secs(20));
+    }
+}
+
+#[cfg(test)]
+mod registro_gara {
+    use super::*;
+
+    #[test]
+    fn una_riga_ogni_5_secondi_e_una_gara_per_file() {
+        let dir = std::env::temp_dir().join(format!("rpw-registro-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let cars = vec![Car { i: 3, pos: 1, cpos: 1, prog: 2.5, ..Default::default() }, Car { i: 7, pos: 2, cpos: 2, prog: 2.4, ..Default::default() }];
+        let ir = vec![(2, 2), (1, 1)];
+        let mut log = RaceLog::default();
+        for k in 0..25 {
+            log.step(&dir, 2, 100.0 + k as f64 * 0.5, 3, 4, &cars, &ir);
+        }
+        let text = std::fs::read_to_string(dir.join("registro-gara.jsonl")).unwrap();
+        // intestazione + letture a 100, 105, 110
+        assert_eq!(text.lines().count(), 4, "{text}");
+        let row: serde_json::Value = serde_json::from_str(text.lines().nth(1).unwrap()).unwrap();
+        assert_eq!(row["auto"][0], serde_json::json!([3, 1, 1, 2, 2, 0, 0, 0.0, 2.5, 0, false]));
+        // nuova gara: il registro di prima si mette da parte
+        log.step(&dir, 3, 10.0, 3, 4, &cars, &ir);
+        assert!(dir.join("registro-gara-precedente.jsonl").exists());
+        assert_eq!(std::fs::read_to_string(dir.join("registro-gara.jsonl")).unwrap().lines().count(), 2);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
