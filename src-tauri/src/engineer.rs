@@ -63,11 +63,13 @@ pub struct Settings {
     pub short: bool,
     /// Quante informazioni dà Serena (richiesta di Gianluca del 4/12/2026): 1 poche, 2 normali, 3 tante
     pub info: u8,
+    /// C1 (12/12/2026): manda Coach, distacchi, benzina, box e frasi di Serena a SimHub
+    pub simhub: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { enabled: true, voice: None, volume: 80, fuel: true, laptime: true, gaps: true, flags: true, race: true, strategy: true, coach: true, coach_ref: "mio".into(), beep: true, beep_practice: true, beep_quali: true, beep_race: false, auto_pit: false, auto_pit_tyres: "iracing".into(), auto_pit_margin: 1.0, discover: false, rally: false, chain: true, pit_analysis: true, handling: true, handling_rep: true, focus: String::new(), out_device: String::new(), spotter: false, speed: 100, short: false, info: 2 }
+        Settings { enabled: true, voice: None, volume: 80, fuel: true, laptime: true, gaps: true, flags: true, race: true, strategy: true, coach: true, coach_ref: "mio".into(), beep: true, beep_practice: true, beep_quali: true, beep_race: false, auto_pit: false, auto_pit_tyres: "iracing".into(), auto_pit_margin: 1.0, discover: false, rally: false, chain: true, pit_analysis: true, handling: true, handling_rep: true, focus: String::new(), out_device: String::new(), spotter: false, speed: 100, short: false, info: 2, simhub: false }
     }
 }
 
@@ -205,6 +207,7 @@ impl Output {
     }
     fn speak(&mut self, text: &str, interrupt: bool) -> bool {
         self.last = text.to_string();
+        crate::simhub::said(text);
         if self.serena {
             if let Some(p) = self.piper.as_ref() {
                 if interrupt {

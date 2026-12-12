@@ -309,9 +309,42 @@ const PAGES: Page[] = [
         ["Account", "Con chi è collegato il programma. «Scollega questo PC» per cambiare account."],
         ["Parti con Windows", "Il programma si accende da solo e resta vicino all'orologio."],
         ["Copia di sicurezza", "Overlay, posizioni, tasti, voce e microfono in un file in Documenti\\Rare Pit Wall. Utile se cambi PC."],
+        ["SimHub", "Manda i numeri del programma a SimHub, per i cruscotti e i volanti con schermo o luci. Vedi la pagina «SimHub»."],
         ["Segnala un problema", "Scrivi cosa è successo: arriva a Gianluca con le informazioni tecniche."],
       ]) +
-      also(["start", "faq"]),
+      also(["start", "simhub", "faq"]),
+  },
+  {
+    id: "simhub", group: "Schede", title: "SimHub", words: "simhub volante schermo luci led moza fanatec simagic cruscotto dash external proprietà",
+    body: () =>
+      head("Schede", "SimHub", "Rare Pit Wall manda a SimHub i suoi numeri, che puoi mettere in un cruscotto o sullo schermo del volante (Moza, Fanatec, Simagic…). Serve SimHub 9.13.9 o più nuovo, aperto sullo stesso PC; nessun plugin.") +
+      kv("Come si accende", [
+        ["Nel programma", "Scheda Collegamento → «Manda i dati a SimHub». La scritta sotto dice se è collegato."],
+        ["In SimHub", "Nell'editor dei cruscotti cerca le proprietà «External.RarePitWall»: si usano come le altre. «External.RarePitWall.Connected» è vero quando il programma manda i dati."],
+      ]) +
+      kv("Coach", [
+        ["Coach.Delta", "Secondi sul riferimento del Coach (negativo = più veloce)."],
+        ["Coach.DeltaBest", "Secondi sul tuo giro migliore (quello di iRacing)."],
+        ["Coach.Corner, CornerDir, CornerGrade, CornerHow", "Prossima curva: numero, verso, nota da 1 a 6, cosa fare («frena forte»)."],
+        ["Coach.CornerGear, CornerMinSpeed", "Marcia e velocità minima del riferimento in quella curva."],
+        ["Coach.BrakeDistance, BrakeNow", "Metri alla frenata e vero nel momento in cui frenare (per una luce)."],
+        ["Coach.NextCorner, Coach.Tip", "La curva dopo e l'ultimo consiglio di fine giro."],
+      ]) +
+      kv("Gara", [
+        ["Race.Position, ClassPosition", "Posizione assoluta e di classe dal vivo."],
+        ["Race.GapAhead, GapBehind", "Secondi da chi è davanti e dietro nella tua classe."],
+        ["Race.AheadName, BehindName", "I loro nomi."],
+        ["Race.CatchNumber, CatchLaps, CatchCorner", "Chi ti raggiunge (classe più veloce o doppiaggio): numero, tra quanti giri, in quale curva."],
+      ]) +
+      kv("Benzina e box", [
+        ["Fuel.Liters, PerLap, LapsLeft", "Litri a bordo, consumo medio, giri che restano."],
+        ["Fuel.ToAdd", "Litri da mettere per arrivare alla fine."],
+        ["Box.Message, MessageCount", "Ultimo messaggio del pit wall dal sito e quanti ne sono arrivati (il numero cambia a ogni messaggio)."],
+        ["Box.Called, OnPitRoad", "Hai chiamato il box (per 3 minuti) e sei nella corsia box."],
+      ]) +
+      kv("Serena", [["Serena.Text, Serena.Count", "L'ultima frase detta da Serena e quante ne ha dette."]]) +
+      tip("Quando chiudi il programma o spegni l'opzione, in SimHub i valori tornano vuoti: un cruscotto può mostrare un trattino.") +
+      also(["tab-coll", "serena-coach"]),
   },
   {
     id: "faq", group: "Aiuto", title: "Domande frequenti", words: "problemi non funziona aiuto telefono serena overlay benzina microfono aggiornamento",

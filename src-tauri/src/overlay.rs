@@ -2131,7 +2131,9 @@ fn start_reader(app: AppHandle) {
             let want_sec = obs || app.get_webview_window(&label("testa")).is_some();
             let sec_bounds: Vec<f32> = if slow.sectors.len() >= 2 { slow.sectors.clone() } else { vec![0.0, 1.0 / 3.0, 2.0 / 3.0] };
             let smooth = bars_open || app.get_webview_window(&label("mappa")).is_some();
-            let read_cars = cars_win || bars_open || (director && tick % 60 == 0);
+            // C1: con SimHub acceso servono le auto per distacchi e «chi ti raggiunge»
+            let sh = crate::simhub::on() && fast.connected;
+            let read_cars = cars_win || bars_open || sh || (director && tick % 60 == 0);
             let need_cars = (bars_open || cars_win) && (smooth || tick % 2 == 0) || (director && tick % 60 == 0);
             let mut cars: Vec<Car> = vec![];
             if let (true, Some(s)) = (read_cars && fast.connected, sdk.as_mut()) {
@@ -2204,6 +2206,9 @@ fn start_reader(app: AppHandle) {
                     }
                 }
             }
+            if sh && tick % 6 == 0 {
+                crate::simhub::push(simhub_values(&fast, &slow, &cars));
+            }
             if windows {
                 let frame = Frame { fast: &fast, slow: (tick % 15 == 0).then_some(&slow), cars: need_cars.then_some(&cars) };
                 let _ = app.emit_filter("ov-data", &frame, is_overlay_target);
@@ -2220,13 +2225,121 @@ fn start_reader(app: AppHandle) {
             let light = STATE.lock().unwrap().settings.light;
             // i bip di frenata vogliono la lettura veloce anche con gli overlay chiusi
             let beeping = fast.on_track && fast.coach.is_some() && crate::coach::BEEP.lock().unwrap().0;
-            std::thread::sleep(Duration::from_millis(if !(open || beeping || director) { 250 } else if light && !beeping { 50 } else { 16 }));
-            if !(open || beeping || director) {
+            std::thread::sleep(Duration::from_millis(if !(open || beeping || director || sh) { 250 } else if light && !beeping { 50 } else { 16 }));
+            if !(open || beeping || director || sh) {
                 // a 4 Hz i dati lenti vanno aggiornati a ogni giro del ciclo
                 tick = tick.wrapping_add(14);
             }
         }
     });
+}
+
+// ——— C1 · Valori per SimHub (12/12/2026) ———
+/// passo sul giro di un'auto: l'ultimo giro se è credibile, altrimenti il migliore
+fn pace_of(c: &Car) -> f32 {
+    if c.last > 0.0 && (c.best <= 0.0 || c.last < c.best * 1.1) {
+        c.last
+    } else {
+        c.best.max(0.0)
+    }
+}
+
+/// curva dove cade un punto del giro, dalle curve del Coach (0 = non si sa)
+fn corner_at(zones: &[(f32, f32)], pct: f32) -> i64 {
+    if let Some(k) = zones.iter().position(|(s, e)| pct >= s - 0.005 && pct <= e + 0.005) {
+        return k as i64 + 1;
+    }
+    zones.iter().position(|(s, _)| *s > pct).map(|k| k as i64 + 1).unwrap_or(if zones.is_empty() { 0 } else { 1 })
+}
+
+/// Tutti i valori per SimHub. I nomi restano sempre gli stessi: un valore che manca si manda vuoto (null).
+fn simhub_values(fast: &Fast, slow: &Slow, cars: &[Car]) -> serde_json::Map<String, serde_json::Value> {
+    use crate::simhub::num;
+    use serde_json::{json, Value};
+    let mut v = serde_json::Map::new();
+    let mut put = |k: &str, x: Value| {
+        v.insert(k.to_string(), x);
+    };
+    let text = |s: &str| if s.is_empty() { Value::Null } else { json!(s) };
+    // Coach
+    let coach = fast.coach.as_ref();
+    let next = coach.and_then(|c| c.next.as_ref());
+    put("Coach.Delta", num(coach.and_then(|c| c.total).map(f64::from), 2));
+    put("Coach.DeltaBest", num(fast.delta_best.map(f64::from), 2));
+    put("Coach.Corner", next.map(|n| json!(n.n)).unwrap_or(Value::Null));
+    put("Coach.CornerDir", next.map(|n| text(&n.dir)).unwrap_or(Value::Null));
+    put("Coach.CornerGrade", next.filter(|n| n.grade > 0).map(|n| json!(n.grade)).unwrap_or(Value::Null));
+    put("Coach.CornerHow", next.map(|n| text(&n.how)).unwrap_or(Value::Null));
+    put("Coach.CornerGear", next.filter(|n| n.gear > 0).map(|n| json!(n.gear)).unwrap_or(Value::Null));
+    put("Coach.CornerMinSpeed", num(next.filter(|n| n.min_spd > 0.0).map(|n| n.min_spd as f64), 0));
+    put("Coach.BrakeDistance", num(next.map(|n| n.dist_m as f64), 0));
+    put("Coach.BrakeNow", json!(next.map(|n| n.now).unwrap_or(false)));
+    put("Coach.NextCorner", next.map(|n| text(&n.then)).unwrap_or(Value::Null));
+    put("Coach.Tip", text(&crate::coach::LAST.lock().unwrap().clone().unwrap_or_default()));
+    // Gara: posizione, distacchi nella classe, chi ti raggiunge
+    let d = DRIVERS.lock().unwrap();
+    let drv = |i: usize| d.list.iter().find(|x| x.idx == i);
+    let me = cars.iter().find(|c| c.i as i32 == slow.me);
+    let my_class = me.and_then(|m| drv(m.i)).map(|x| x.class_id);
+    let same = |c: &&Car, cp: i32| c.cpos == cp && drv(c.i).map(|x| x.class_id) == my_class;
+    let ahead = me.and_then(|m| cars.iter().find(|c| same(c, m.cpos - 1)));
+    let behind = me.and_then(|m| cars.iter().find(|c| same(c, m.cpos + 1)));
+    put("Race.Position", me.filter(|m| m.pos > 0).map(|m| json!(m.pos)).unwrap_or(Value::Null));
+    put("Race.ClassPosition", me.filter(|m| m.cpos > 0).map(|m| json!(m.cpos)).unwrap_or(Value::Null));
+    put("Race.GapAhead", num(me.and_then(|m| m.int).map(f64::from), 1));
+    put("Race.GapBehind", num(behind.and_then(|c| c.int).map(f64::from), 1));
+    put("Race.AheadName", ahead.and_then(|c| drv(c.i)).map(|x| json!(x.name)).unwrap_or(Value::Null));
+    put("Race.BehindName", behind.and_then(|c| drv(c.i)).map(|x| json!(x.name)).unwrap_or(Value::Null));
+    // C6 in breve: il primo che ti prende (classe più veloce o doppiaggio), entro 3 giri
+    let mut catch: Option<(f32, &Car, f32)> = None;
+    if let (Some(m), Some(md)) = (me, me.and_then(|m| drv(m.i))) {
+        let my_pace = pace_of(m);
+        let l = if md.class_lap > 0.0 { md.class_lap } else { my_pace };
+        if my_pace > 0.0 && l > 0.0 {
+            for c in cars.iter().filter(|c| c.i != m.i && !c.pit && c.surf != -1 && c.lap >= 0) {
+                let (Some(mut rel), Some(cd)) = (c.rel, drv(c.i)) else { continue };
+                while rel > l / 2.0 {
+                    rel -= l;
+                }
+                while rel < -l / 2.0 {
+                    rel += l;
+                }
+                let gain = my_pace - pace_of(c);
+                let lapping = c.prog >= 0.0 && m.prog >= 0.0 && c.prog - m.prog > 0.5;
+                if rel >= 0.0 || pace_of(c) <= 0.0 || gain < 0.3 || !(cd.class_id != md.class_id || lapping) {
+                    continue;
+                }
+                let laps = -rel / gain;
+                if laps <= 3.0 && catch.map(|(x, _, _)| laps < x).unwrap_or(true) {
+                    catch = Some((laps, c, (m.pct + laps) % 1.0));
+                }
+            }
+        }
+    }
+    let zones = coach.map(|c| c.zones.clone()).unwrap_or_default();
+    put("Race.CatchNumber", catch.and_then(|(_, c, _)| drv(c.i)).map(|x| json!(x.number)).unwrap_or(Value::Null));
+    put("Race.CatchLaps", num(catch.map(|(l, _, _)| l as f64), 1));
+    put("Race.CatchCorner", catch.map(|(_, _, p)| corner_at(&zones, p)).filter(|n| *n > 0).map(|n| json!(n)).unwrap_or(Value::Null));
+    drop(d);
+    // Benzina e box
+    let avg = slow.fuel_avg.filter(|a| *a > 0.0);
+    put("Fuel.Liters", num(fast.connected.then_some(slow.fuel as f64), 1));
+    put("Fuel.PerLap", num(avg.map(f64::from), 2));
+    put("Fuel.LapsLeft", num(avg.map(|a| (slow.fuel / a) as f64), 1));
+    let pace = slow.last_lap.or(slow.best_lap).filter(|p| *p > 0.0);
+    let laps_needed = slow.laps_remain.filter(|n| *n >= 0).map(|n| n as f32).or_else(|| slow.time_remain.zip(pace).map(|(t, p)| (t as f32 / p).ceil() + 1.0));
+    put("Fuel.ToAdd", num(avg.zip(laps_needed).map(|(a, n)| ((n * a) - slow.fuel).max(0.0) as f64), 1));
+    let (msg, n) = LAST_BOX.lock().unwrap().clone();
+    put("Box.Message", text(&msg));
+    put("Box.MessageCount", json!(n));
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    put("Box.Called", json!(crate::live::CALL.lock().unwrap().map(|t| now.saturating_sub(t) < 180).unwrap_or(false)));
+    put("Box.OnPitRoad", json!(fast.on_pit_road));
+    // Serena
+    let (said, count) = crate::simhub::serena();
+    put("Serena.Text", text(&said));
+    put("Serena.Count", json!(count));
+    v
 }
 
 // ——— P8.5 · Grafiche per la diretta (pagine per le «sorgenti browser» di OBS) ———
@@ -2273,7 +2386,15 @@ pub fn push_stratega(app: &AppHandle, v: serde_json::Value) {
 }
 
 /// P8.4 · messaggio del team dal pit wall: compare nel «Box del pit wall» (se acceso)
+/// C1: ultimo messaggio del pit wall e quanti ne sono arrivati (per SimHub)
+static LAST_BOX: Mutex<(String, i64)> = Mutex::new((String::new(), 0));
+
 pub fn push_box(app: &AppHandle, author: &str, text: &str) {
+    {
+        let mut b = LAST_BOX.lock().unwrap();
+        b.0 = text.chars().take(300).collect();
+        b.1 += 1;
+    }
     let _ = app.emit_filter("ov-box", serde_json::json!({ "author": author, "text": text }), is_overlay_target);
 }
 
@@ -2781,5 +2902,57 @@ mod classi_lega {
         assert!(!apply_league("WeekendInfo:\n LeagueID: 0\n", &mut off));
         assert_eq!(off[0].class_name, "F4");
         set_league(vec![]);
+    }
+}
+
+#[cfg(test)]
+mod valori_simhub {
+    use super::*;
+
+    #[test]
+    fn nomi_validi_e_sempre_presenti() {
+        let v = simhub_values(&Fast::default(), &Slow::default(), &[]);
+        assert!(v.len() >= 30 && v.len() <= 256);
+        for k in v.keys() {
+            assert!(crate::simhub::valid_name(k), "nome non valido: {k}");
+        }
+        assert_eq!(v["Coach.BrakeNow"], serde_json::json!(false));
+        assert!(v["Race.GapAhead"].is_null());
+    }
+
+    #[test]
+    fn curva_dal_punto_del_giro() {
+        let z = [(0.1, 0.2), (0.5, 0.6)];
+        assert_eq!(corner_at(&z, 0.15), 1);
+        assert_eq!(corner_at(&z, 0.3), 2);
+        assert_eq!(corner_at(&z, 0.9), 1);
+        assert_eq!(corner_at(&[], 0.5), 0);
+    }
+}
+
+#[cfg(test)]
+mod prova_simhub {
+    use super::*;
+
+    /// Prova con SimHub aperto su questo PC: `cargo test --lib prova_simhub -- --ignored`
+    #[test]
+    #[ignore]
+    fn manda_a_simhub_aperto() {
+        crate::simhub::ON.store(true, std::sync::atomic::Ordering::Relaxed);
+        let mut v = simhub_values(&Fast::default(), &Slow::default(), &[]);
+        v.insert("Coach.Delta".into(), serde_json::json!(-0.42));
+        v.insert("Race.AheadName".into(), serde_json::json!("M. Rossi"));
+        v.insert("Fuel.Liters".into(), serde_json::json!(41.5));
+        crate::simhub::said("Prova dal Rare Pit Wall");
+        v.insert("Serena.Text".into(), serde_json::json!("Prova dal Rare Pit Wall"));
+        crate::simhub::push(v.clone());
+        std::thread::sleep(Duration::from_secs(2));
+        v.insert("Coach.Delta".into(), serde_json::json!(-0.31));
+        crate::simhub::push(v);
+        std::thread::sleep(Duration::from_secs(2));
+        let s = crate::simhub::status();
+        println!("stato: {s}");
+        assert_eq!(s, "Collegato a SimHub");
+        std::thread::sleep(Duration::from_secs(20));
     }
 }

@@ -19,6 +19,7 @@ mod timing;
 mod moments;
 mod overlay;
 mod pitlane;
+mod simhub;
 mod trackmap;
 mod voice;
 
@@ -1818,7 +1819,7 @@ fn apply_engineer(app: &AppHandle, shared: &Arc<Shared>, settings: engineer::Set
     *coach::PREF.lock().unwrap() = settings.coach_ref.clone();
     *coach::FOCUS.lock().unwrap() = settings.focus.clone();
     coach::DISCOVER.store(settings.discover, std::sync::atomic::Ordering::Relaxed);
-    coach::RALLY.store(settings.rally, std::sync::atomic::Ordering::Relaxed); coach::CHAIN.store(settings.chain, std::sync::atomic::Ordering::Relaxed); pitlane::VOICE.store(settings.enabled && settings.pit_analysis, std::sync::atomic::Ordering::Relaxed);
+    coach::RALLY.store(settings.rally, std::sync::atomic::Ordering::Relaxed); coach::CHAIN.store(settings.chain, std::sync::atomic::Ordering::Relaxed); pitlane::VOICE.store(settings.enabled && settings.pit_analysis, std::sync::atomic::Ordering::Relaxed); simhub::ON.store(settings.simhub, std::sync::atomic::Ordering::Relaxed);
     handling::ON.store(settings.handling, std::sync::atomic::Ordering::Relaxed);
     handling::ONLY_REPEATED.store(settings.handling_rep, std::sync::atomic::Ordering::Relaxed);
     *voice::OUT_DEVICE.lock().unwrap() = settings.out_device.clone();
@@ -1908,7 +1909,7 @@ fn settings_restore(app: AppHandle, shared: tauri::State<Arc<Shared>>) -> Result
         *coach::PREF.lock().unwrap() = e.coach_ref.clone();
         *coach::FOCUS.lock().unwrap() = e.focus.clone();
         coach::DISCOVER.store(e.discover, std::sync::atomic::Ordering::Relaxed);
-        coach::RALLY.store(e.rally, std::sync::atomic::Ordering::Relaxed); coach::CHAIN.store(e.chain, std::sync::atomic::Ordering::Relaxed); pitlane::VOICE.store(e.enabled && e.pit_analysis, std::sync::atomic::Ordering::Relaxed);
+        coach::RALLY.store(e.rally, std::sync::atomic::Ordering::Relaxed); coach::CHAIN.store(e.chain, std::sync::atomic::Ordering::Relaxed); pitlane::VOICE.store(e.enabled && e.pit_analysis, std::sync::atomic::Ordering::Relaxed); simhub::ON.store(e.simhub, std::sync::atomic::Ordering::Relaxed);
         handling::ON.store(e.handling, std::sync::atomic::Ordering::Relaxed);
         handling::ONLY_REPEATED.store(e.handling_rep, std::sync::atomic::Ordering::Relaxed);
         *voice::OUT_DEVICE.lock().unwrap() = e.out_device.clone();
@@ -2079,7 +2080,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shared.clone())
         .invoke_handler(tauri::generate_handler![get_state, pair, unpair, check_pairing, get_engineer, set_engineer, test_voice, say_phrase, last_session, dash_config_get, dash_config_set, dash_config_default, guide_voice, guide_open, voice_custom_get, voice_custom_add, voice_custom_remove, install_voice, set_live_manual, set_live_auto, get_moments, jump_to_moment, export_clips, clip_status, cancel_clips, open_videos, clip_files, send_clip, make_highlight,
-            overlay::overlay_state, overlay::overlay_save, overlay::overlay_edit, overlay::overlay_set_scale, overlay::presets_get, overlay::preset_copy_from, overlay::preset_use, overlay::preset_new, overlay::preset_rename, overlay::preset_fav, overlay::preset_delete, overlay::preset_save, overlay::preset_set_bg, overlay::preset_bg, layout_share, layouts_team, layout_take, week_ref_share, overlay::sposta_close, overlay::overlay_list, overlay::overlay_toggle, overlay::overlay_snap, overlay::overlay_select, overlay::overlay_context, overlay::overlay_set_item, overlay::popup_close, audio_outputs, overlay::overlay_reset, overlay::overlay_open_settings, overlay::overlay_hello, overlay::overlay_drivers, overlay::overlay_map, overlay::overlay_map_dir, overlay::overlay_say, overlay::overlay_coach_ref, reffile::coach_ref_file, reffile::coach_ref_file_name,
+            overlay::overlay_state, overlay::overlay_save, overlay::overlay_edit, overlay::overlay_set_scale, overlay::presets_get, overlay::preset_copy_from, overlay::preset_use, overlay::preset_new, overlay::preset_rename, overlay::preset_fav, overlay::preset_delete, overlay::preset_save, overlay::preset_set_bg, overlay::preset_bg, simhub::simhub_status, layout_share, layouts_team, layout_take, week_ref_share, overlay::sposta_close, overlay::overlay_list, overlay::overlay_toggle, overlay::overlay_snap, overlay::overlay_select, overlay::overlay_context, overlay::overlay_set_item, overlay::popup_close, audio_outputs, overlay::overlay_reset, overlay::overlay_open_settings, overlay::overlay_hello, overlay::overlay_drivers, overlay::overlay_map, overlay::overlay_map_dir, overlay::overlay_say, overlay::overlay_coach_ref, reffile::coach_ref_file, reffile::coach_ref_file_name,
             listen_state, listen_install, listen_set_mic, get_autostart, set_autostart, settings_backup, settings_restore, goal_state, goal_set, train_set, set_commentary, report_error, send_bug,
             controls::controls_state, controls::controls_assign_button, controls::controls_set_key, controls::controls_clear_button, controls::controls_test])
         .setup(move |app| {
@@ -2148,7 +2149,7 @@ pub fn run() {
             *coach::PREF.lock().unwrap() = eng_settings.coach_ref.clone();
             *coach::FOCUS.lock().unwrap() = eng_settings.focus.clone();
             coach::DISCOVER.store(eng_settings.discover, std::sync::atomic::Ordering::Relaxed);
-            coach::RALLY.store(eng_settings.rally, std::sync::atomic::Ordering::Relaxed); coach::CHAIN.store(eng_settings.chain, std::sync::atomic::Ordering::Relaxed); pitlane::VOICE.store(eng_settings.enabled && eng_settings.pit_analysis, std::sync::atomic::Ordering::Relaxed);
+            coach::RALLY.store(eng_settings.rally, std::sync::atomic::Ordering::Relaxed); coach::CHAIN.store(eng_settings.chain, std::sync::atomic::Ordering::Relaxed); pitlane::VOICE.store(eng_settings.enabled && eng_settings.pit_analysis, std::sync::atomic::Ordering::Relaxed); simhub::ON.store(eng_settings.simhub, std::sync::atomic::Ordering::Relaxed);
             handling::ON.store(eng_settings.handling, std::sync::atomic::Ordering::Relaxed);
             handling::ONLY_REPEATED.store(eng_settings.handling_rep, std::sync::atomic::Ordering::Relaxed);
             *voice::OUT_DEVICE.lock().unwrap() = eng_settings.out_device.clone();

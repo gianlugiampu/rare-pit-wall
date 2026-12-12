@@ -94,10 +94,10 @@ async function loadMoments() {
   }
 }
 
-type EngSettings = { enabled: boolean; voice: string | null; volume: number; fuel: boolean; laptime: boolean; gaps: boolean; flags: boolean; race: boolean; strategy: boolean; coach: boolean; coachRef: string; beep: boolean; beepPractice: boolean; beepQuali: boolean; beepRace: boolean; autoPit: boolean; autoPitTyres: string; autoPitMargin: number; discover: boolean; rally: boolean; chain: boolean; pitAnalysis: boolean; handling: boolean; handlingRep: boolean; focus: string; outDevice: string; spotter: boolean; speed: number; short: boolean; info: number };
+type EngSettings = { enabled: boolean; voice: string | null; volume: number; fuel: boolean; laptime: boolean; gaps: boolean; flags: boolean; race: boolean; strategy: boolean; coach: boolean; coachRef: string; beep: boolean; beepPractice: boolean; beepQuali: boolean; beepRace: boolean; autoPit: boolean; autoPitTyres: string; autoPitMargin: number; discover: boolean; rally: boolean; chain: boolean; pitAnalysis: boolean; handling: boolean; handlingRep: boolean; focus: string; outDevice: string; spotter: boolean; speed: number; short: boolean; info: number; simhub: boolean };
 type VoiceStatus = { state: string; percent: number; message: string };
 type EngState = { settings: EngSettings; voices: { id: string; name: string }[]; voiceStatus: VoiceStatus };
-const FLAGS = ["enabled", "laptime", "fuel", "gaps", "flags", "race", "strategy", "coach", "beep", "discover", "rally", "chain", "pitAnalysis", "handling", "handlingRep", "spotter", "short"] as const;
+const FLAGS = ["enabled", "laptime", "fuel", "gaps", "flags", "race", "strategy", "coach", "beep", "discover", "rally", "chain", "pitAnalysis", "handling", "handlingRep", "spotter", "short", "simhub"] as const;
 const BEEPS = [["beepPractice", "e-beep-practice"], ["beepQuali", "e-beep-quali"], ["beepRace", "e-beep-race"]] as const;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -468,6 +468,14 @@ window.addEventListener("DOMContentLoaded", async () => {
     return invoke("set_engineer", { settings });
   };
   $("eng").addEventListener("change", saveEng);
+  // C1 · SimHub (scheda Collegamento): si salva con le impostazioni dell'ingegnere, la scritta dice se è collegato
+  $("e-simhub").addEventListener("change", () => {
+    saveEng();
+    setTimeout(simhubMsg, 500);
+  });
+  const simhubMsg = () => invoke<string>("simhub_status").then((t) => ($("simhub-msg").textContent = t)).catch(() => {});
+  simhubMsg();
+  setInterval(simhubMsg, 3000);
   // F32 · box automatico (salvato con le impostazioni dell'ingegnere)
   $<HTMLInputElement>("ap-on").checked = !!eng.settings.autoPit;
   $<HTMLSelectElement>("ap-tyres").value = eng.settings.autoPitTyres || "iracing";
