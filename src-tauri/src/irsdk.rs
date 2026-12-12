@@ -205,7 +205,9 @@ pub fn legacy_form(yaml: &str) -> String {
             None => (line, ""),
         };
         out.push_str(&unquote_line(body).unwrap_or_else(|| body.to_string()));
-        out.push_str(nl);
+        // 12/12/2026: «a capo» sempre "\n". Dalla 2027 S1 iRacing usa "\r\n" e le ricerche come «SessionNum: 2\n»
+        // non trovavano più la sessione: il tipo di sessione era sempre quello della prima (la prova), anche in gara
+        out.push_str(if nl.is_empty() { "" } else { "\n" });
     }
     out
 }
@@ -303,17 +305,26 @@ mod tests {
     }
 
     #[test]
+    fn sessione_in_corso_con_a_capo_windows() {
+        let y = "SessionInfo:\r\n Sessions:\r\n - SessionNum: 0\r\n   SessionType: \"Practice\"\r\n - SessionNum: 1\r\n   SessionType: \"Lone Qualify\"\r\n - SessionNum: 2\r\n   SessionType: \"Race\"\r\nDriverInfo:\r\n Drivers:\r\n - CarIdx: 0\r\n";
+        let l = legacy_form(y);
+        assert!(!l.contains('\r'));
+        assert_eq!(yaml_value(&l, "SessionType", Some("SessionNum: 2\n")).as_deref(), Some("Race"));
+        assert_eq!(yaml_value(&l, "SessionType", Some("SessionNum: 1\n")).as_deref(), Some("Lone Qualify"));
+    }
+
+    #[test]
     fn formato_nuovo_2027_s1() {
         // testi tra virgolette (UTF-8, dalla 2027 Season 1): la gara si trova lo stesso
         let y = "SessionInfo:\r\n Sessions:\r\n - SessionNum: 2\r\n   SessionType: \"Race\"\r\n   ResultsOfficial: 1\r\nDriverInfo:\r\n Drivers:\r\n - CarIdx: 0\r\n   UserName: \"Jürgen \\\"JJ\\\" Müller\"\r\n   AbbrevName: \", J\"\r\n   CarNumber: \"007\"\r\n   TeamName: 'O''Brien Racing'\r\n   TelemetryDiskFile: \"\"\r\n";
         let l = legacy_form(y);
         assert_eq!(race_session(&l), Some((2, true)));
-        assert!(l.contains("   SessionType: Race\r\n"));
-        assert!(l.contains("UserName: Jürgen \"JJ\" Müller\r\n"));
-        assert!(l.contains("AbbrevName: , J\r\n"));
-        assert!(l.contains("CarNumber: \"007\"\r\n"), "i numeri-testo restano tra virgolette");
-        assert!(l.contains("TeamName: O'Brien Racing\r\n"));
-        assert!(l.contains("TelemetryDiskFile: \"\"\r\n"));
+        assert!(l.contains("   SessionType: Race\n"));
+        assert!(l.contains("UserName: Jürgen \"JJ\" Müller\n"));
+        assert!(l.contains("AbbrevName: , J\n"));
+        assert!(l.contains("CarNumber: \"007\"\n"), "i numeri-testo restano tra virgolette");
+        assert!(l.contains("TeamName: O'Brien Racing\n"));
+        assert!(l.contains("TelemetryDiskFile: \"\"\n"));
         assert_eq!(yaml_value(&l, "UserName", None).as_deref(), Some("Jürgen \"JJ\" Müller"));
         // il formato vecchio non cambia
         let old = "WeekendInfo:\n TrackDisplayName: Spa\n CarNumber: \"7\"\n";
