@@ -226,6 +226,21 @@ function clsPos(c: Car, race: boolean): number {
   return c.cpos > 0 ? c.cpos : race ? startPos.get(c.i) ?? 0 : 0;
 }
 
+/** 12/12/2026 (Gianluca primo in prova, con P7 sopra e P5 sotto): fuori dalla gara la Classifica è in ordine di
+ *  giro migliore, ma la posizione mostrata era quella di iRacing, che in prova segue altre regole. Ora la posizione
+ *  è il posto nell'ordine dei giri migliori della propria classe (senza giro: dopo, nell'ordine di iRacing). */
+function bestRank(cars: Car[], c: Car): number {
+  const cls = drivers.get(c.i)?.classId;
+  const t = (x: Car) => (x.best > 0 ? x.best : 1e9);
+  const same = cars.filter((x) => drivers.has(x.i) && drivers.get(x.i)!.classId === cls);
+  return 1 + same.filter((x) => t(x) < t(c) || (t(x) === t(c) && (x.cpos > 0 ? x.cpos : 999) < (c.cpos > 0 ? c.cpos : 999))).length;
+}
+
+/** Posizione da mostrare: in gara quella della gara, fuori dalla gara il posto per giro migliore */
+function shownPos(cars: Car[], c: Car, race: boolean): number {
+  return race ? clsPos(c, true) || c.pos : bestRank(cars, c);
+}
+
 function posPill(p: number): string {
   return p > 0 ? `<span class="pill${p === 1 ? " p1" : ""}">P${p}</span>` : `<span class="pill">${dash}</span>`;
 }
@@ -360,7 +375,7 @@ export function buildRelative(it: Item): CarView {
           const meters = o("meters") && s.trackLenM ? (isMe ? `<span class="m"></span>` : `<span class="m">${Math.round(Math.abs(dp) * s.trackLenM)} m</span>`) : "";
           return `<div class="row${isMe ? " mine" : d?.rare ? " mate" : ""}${other ? " other-cls" : ""}${faded ? " in-pit" : ""}">
             ${o("classColor") ? `<span class="cls" style="background:${d?.classColor || "transparent"}"></span>` : ""}
-            ${posPill(clsPos(c, s.session === "Race") || c.pos)}
+            ${posPill(s.session === "Race" ? clsPos(c, true) || c.pos : bestRank(cars, c))}
             <span class="num d">${esc(d?.number ?? "")}</span>
             ${compact ? "" : `${o("flag") ? flagHtml(d) : ""}<span class="name ${nameCls}">${esc(d?.name ?? "")}</span>${extra}${o("tags") && !isMe ? tagChip(d) : ""}${other && d ? `<span class="cls-tag" style="border-color:${d.classColor || "#888"}">${esc(d.className)}</span>` : ""}`}
             <span class="pit-slot">${c.pit ? `<span class="pit">PIT</span>` : out ? `<span class="pit out">OUT</span>` : ""}</span>
@@ -475,7 +490,7 @@ export function buildClassifica(it: Item): CarView {
             const bestCls = c.best > 0 && c.best === fastest ? "best" : isMe ? "pb" : "muted";
             return `<div class="row${isMe ? " mine" : d?.rare ? " mate" : ""}">
             ${o("classColor") ? `<span class="cls" style="background:${d?.classColor || "transparent"}"></span>` : ""}
-            ${posPill(clsPos(c, race) || k + 1)}
+            ${posPill(race ? clsPos(c, true) || k + 1 : k + 1)}
             ${o("chg") ? `<span class="chg ${chg > 0 ? "pb" : "bad"}">${chg ? `${chg > 0 ? "▲" : "▼"}${Math.abs(chg)}` : ""}</span>` : ""}
             <span class="num d">${esc(d?.number ?? "")}</span>
             ${o("flag") ? flagHtml(d) : ""}<span class="name ${isMe ? "me" : d?.rare ? "rare" : ""}">${esc(d?.name ?? "")}${race && o("move") ? moveHtml(c) : ""}</span>${o("tags") && !isMe ? tagChip(d) : ""}
@@ -559,14 +574,14 @@ export function buildLinea(it: Item): CarView {
       const shown = cars.filter((c) => c.surf !== -1 && c.lap >= 0 && drivers.has(c.i) && (o("cars") !== "mine" || mine(c)));
       const myPos = (() => {
         const me = cars.find((c) => c.i === s.me);
-        return me ? clsPos(me, race) : 0;
+        return me ? shownPos(cars, me, race) : 0;
       })();
       // prima le altre auto, poi la tua sopra a tutte
       shown.sort((a, b) => (a.i === s.me ? 1 : b.i === s.me ? -1 : 0));
       for (const c of shown) {
         const d = drivers.get(c.i)!;
         const isMe = c.i === s.me;
-        const p = clsPos(c, race) || c.pos;
+        const p = shownPos(cars, c, race);
         const same = mine(c);
         let stroke = d.rare ? "#cf94ff" : "#8e86a0";
         if (o("classColor") && !same && d.classColor) stroke = d.classColor;
@@ -1302,7 +1317,7 @@ export function buildMappa(it: Item): { el: HTMLElement; update: (cars: Car[] | 
         const text = g.lastElementChild as SVGTextElement;
         text.setAttribute("dy", String(3 * sz));
         text.style.fontSize = `${(isMe ? 9 : 8) * sz}px`;
-        text.textContent = o("label") === "num" ? d?.number ?? "" : String(clsPos(c, !!info.race) || c.pos || "");
+        text.textContent = o("label") === "num" ? d?.number ?? "" : String(shownPos(cars, c, !!info.race) || "");
       }
       for (const [i, g] of dots) if (!seen.has(i)) { g.remove(); dots.delete(i); stopped.delete(i); }
     },
