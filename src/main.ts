@@ -105,6 +105,9 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.69.0": [
+    "SimHub: nella scheda Collegamento la casella «Manda i dati a SimHub» (serve SimHub 9.13.9 o più nuovo). Coach, distacchi, chi ti raggiunge, benzina, messaggi del box e frasi di Serena diventano dati «External.RarePitWall» da mettere nei cruscotti e sullo schermo del volante. Elenco nella Guida, pagina «SimHub».",
+  ],
   "0.68.0": [
     "Disposizioni del team: in «Sposta overlay» il pulsante «Condividi col team»; le disposizioni dei compagni sono in «Copia da… → Dal team» e sul sito (pagina Pit wall → «Usa»).",
     "Coach, la causa vera: quando perdi in una curva ti dice da dove nasce (frenata presto, minimo lento) e quanto ti costa fino all'uscita. Si spegne nella scheda Voce.",
