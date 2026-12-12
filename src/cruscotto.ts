@@ -1,8 +1,9 @@
 // Scheda Cruscotto (3/12/2026): il cruscotto sul telefono, personalizzabile per GT e Formula.
 // La configurazione si salva da sola (dash_config_set) e il telefono la rilegge entro 2 secondi.
 import { invoke } from "@tauri-apps/api/core";
+import { buildSimhubDash } from "./simhub-dash";
 
-type Page = { name: string; slots: string[] };
+type Page = { name: string; slots: string[]; coach?: boolean };
 type Cat = {
   style: "rare" | "realistic" | "simple";
   center: "speed" | "delta";
@@ -20,7 +21,12 @@ const ITEMS: [string, string][] = [
   ["fuel", "Benzina (litri)"], ["flaps", "Giri di benzina"], ["togo", "Giri mancanti"], ["time", "Tempo che resta"],
   ["pos", "Posizione"], ["ahead", "Distacco da chi è davanti"], ["behind", "Distacco da chi è dietro"], ["inc", "Incidenti"],
   ["bias", "Ripartizione di frenata"], ["tc", "Controllo trazione"], ["abs", "ABS"], ["map", "Mappa motore"],
-  ["track", "Temperatura pista"], ["air", "Temperatura aria"], ["lap", "Giro"], ["vuota", "— Vuota —"],
+  ["track", "Temperatura pista"], ["air", "Temperatura aria"], ["lap", "Giro"],
+  // Coach (12/12/2026): gli stessi dati del cruscotto SimHub
+  ["cdelta", "Coach · delta sul riferimento"], ["cgear", "Coach · marcia e velocità minima in curva"], ["cnext", "Coach · curva dopo"],
+  ["tip", "Coach · ultimo consiglio"], ["catch", "Chi ti raggiunge (numero e curva)"], ["catchl", "Chi ti raggiunge (tra quanti giri)"],
+  ["fueladd", "Benzina da mettere"], ["aname", "Nome di chi è davanti"], ["bname", "Nome di chi è dietro"], ["cpos", "Posizione di classe"],
+  ["vuota", "— Vuota —"],
 ];
 const POS_REAL = ["Sinistra in alto", "Sinistra in basso", "Destra in alto", "Destra in basso", "Sotto 1", "Sotto 2", "Sotto 3", "Sotto 4", "Sopra 1", "Sopra 2", "Sopra 3", "Sopra 4", "Sopra 5"];
 const POS_SIX = ["Sinistra 1", "Sinistra 2", "Sinistra 3", "Destra 1", "Destra 2", "Destra 3"];
@@ -123,6 +129,7 @@ function drawSlots() {
   const p = c.pages[page];
   while (p.slots.length < SLOTS) p.slots.push("vuota");
   $("cr-pname").textContent = p.name;
+  $<HTMLInputElement>("cr-coach").checked = !!p.coach;
   const n = c.style === "realistic" ? SLOTS : 6;
   const names = c.style === "realistic" ? POS_REAL : POS_SIX;
   const opts = ITEMS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
@@ -204,6 +211,25 @@ export async function initCruscotto(dashUrl: string | null) {
       cur().alerts[k] = (e.target as HTMLInputElement).checked;
       save();
     });
+  $("cr-coach").addEventListener("change", (e) => {
+    cur().pages[page].coach = (e.target as HTMLInputElement).checked;
+    save();
+  });
+  // «Esporta su SimHub»: due cruscotti, GT e Formula, uguali a questi (si riscrivono ogni volta)
+  $("cr-simhub").addEventListener("click", async () => {
+    const out = $("cr-simhub-msg");
+    out.textContent = "Esporto…";
+    try {
+      const dashes = (["gt", "formula"] as const).map((c) => {
+        const title = `Rare Pit Wall - Il mio cruscotto ${c === "gt" ? "GT" : "Formula"}`;
+        const { djson, meta } = buildSimhubDash(cfg![c], c, title, { description: "Fatto dalla scheda Cruscotto di Rare Pit Wall («Esporta su SimHub»): si riscrive a ogni esportazione." });
+        return [title, djson, meta];
+      });
+      out.textContent = await invoke<string>("simhub_save_dashboards", { dashes });
+    } catch (e) {
+      out.textContent = String(e);
+    }
+  });
   $("cr-reset").addEventListener("click", async () => {
     if (!confirm(`Rimettere il cruscotto ${cat === "gt" ? "GT" : "Formula"} come all'inizio?`)) return;
     const def = await invoke<Cfg>("dash_config_default");

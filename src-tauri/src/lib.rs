@@ -555,7 +555,25 @@ fn load_dash_config(app: &AppHandle) -> serde_json::Value {
         .and_then(|p| std::fs::read_to_string(p).ok())
         .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
         .filter(|v| v.get("gt").is_some() && v.get("formula").is_some())
+        .map(add_coach_page)
         .unwrap_or(default)
+}
+/// 12/12/2026: la pagina Coach arriva una volta sola anche nei cruscotti già personalizzati (se c'è posto)
+fn add_coach_page(mut cfg: serde_json::Value) -> serde_json::Value {
+    if cfg.get("coachV1").and_then(|v| v.as_bool()).unwrap_or(false) {
+        return cfg;
+    }
+    let default: serde_json::Value = serde_json::from_str(dash::DEFAULT_CONFIG).unwrap_or_default();
+    for cat in ["gt", "formula"] {
+        let coach = default[cat]["pages"].as_array().and_then(|p| p.iter().find(|x| x["coach"] == true)).cloned();
+        if let (Some(pages), Some(coach)) = (cfg[cat]["pages"].as_array_mut(), coach) {
+            if pages.len() < 6 && !pages.iter().any(|x| x["coach"] == true) {
+                pages.push(coach);
+            }
+        }
+    }
+    cfg["coachV1"] = serde_json::Value::Bool(true);
+    cfg
 }
 #[tauri::command]
 fn dash_config_get(app: AppHandle) -> serde_json::Value {
@@ -2080,7 +2098,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shared.clone())
         .invoke_handler(tauri::generate_handler![get_state, pair, unpair, check_pairing, get_engineer, set_engineer, test_voice, say_phrase, last_session, dash_config_get, dash_config_set, dash_config_default, guide_voice, guide_open, voice_custom_get, voice_custom_add, voice_custom_remove, install_voice, set_live_manual, set_live_auto, get_moments, jump_to_moment, export_clips, clip_status, cancel_clips, open_videos, clip_files, send_clip, make_highlight,
-            overlay::overlay_state, overlay::overlay_save, overlay::overlay_edit, overlay::overlay_set_scale, overlay::presets_get, overlay::preset_copy_from, overlay::preset_use, overlay::preset_new, overlay::preset_rename, overlay::preset_fav, overlay::preset_delete, overlay::preset_save, overlay::preset_set_bg, overlay::preset_bg, simhub::simhub_status, simhub::simhub_install_dashboards, layout_share, layouts_team, layout_take, week_ref_share, overlay::sposta_close, overlay::overlay_list, overlay::overlay_toggle, overlay::overlay_snap, overlay::overlay_select, overlay::overlay_context, overlay::overlay_set_item, overlay::popup_close, audio_outputs, overlay::overlay_reset, overlay::overlay_open_settings, overlay::overlay_hello, overlay::overlay_drivers, overlay::overlay_map, overlay::overlay_map_dir, overlay::overlay_say, overlay::overlay_coach_ref, reffile::coach_ref_file, reffile::coach_ref_file_name,
+            overlay::overlay_state, overlay::overlay_save, overlay::overlay_edit, overlay::overlay_set_scale, overlay::presets_get, overlay::preset_copy_from, overlay::preset_use, overlay::preset_new, overlay::preset_rename, overlay::preset_fav, overlay::preset_delete, overlay::preset_save, overlay::preset_set_bg, overlay::preset_bg, simhub::simhub_status, simhub::simhub_install_dashboards, simhub::simhub_save_dashboards, layout_share, layouts_team, layout_take, week_ref_share, overlay::sposta_close, overlay::overlay_list, overlay::overlay_toggle, overlay::overlay_snap, overlay::overlay_select, overlay::overlay_context, overlay::overlay_set_item, overlay::popup_close, audio_outputs, overlay::overlay_reset, overlay::overlay_open_settings, overlay::overlay_hello, overlay::overlay_drivers, overlay::overlay_map, overlay::overlay_map_dir, overlay::overlay_say, overlay::overlay_coach_ref, reffile::coach_ref_file, reffile::coach_ref_file_name,
             listen_state, listen_install, listen_set_mic, get_autostart, set_autostart, settings_backup, settings_restore, goal_state, goal_set, train_set, set_commentary, report_error, send_bug,
             controls::controls_state, controls::controls_assign_button, controls::controls_set_key, controls::controls_clear_button, controls::controls_test])
         .setup(move |app| {
@@ -2219,4 +2237,20 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("errore all'avvio di Rare Pit Wall");
+}
+
+#[cfg(test)]
+mod pagina_coach {
+    #[test]
+    fn arriva_una_volta_nei_cruscotti_salvati() {
+        let old = serde_json::json!({ "gt": { "pages": [{ "name": "Mia", "slots": [] }] }, "formula": { "pages": [] } });
+        let v = super::add_coach_page(old);
+        assert_eq!(v["gt"]["pages"].as_array().unwrap().len(), 2);
+        assert_eq!(v["gt"]["pages"][1]["coach"], true);
+        assert_eq!(v["formula"]["pages"].as_array().unwrap().len(), 1);
+        // la seconda volta non cambia niente (anche se il pilota l'ha tolta)
+        let mut again = v.clone();
+        again["gt"]["pages"].as_array_mut().unwrap().pop();
+        assert_eq!(super::add_coach_page(again)["gt"]["pages"].as_array().unwrap().len(), 1);
+    }
 }

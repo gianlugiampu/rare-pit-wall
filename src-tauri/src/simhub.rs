@@ -246,30 +246,59 @@ fn install_font() -> Result<(), String> {
     Ok(())
 }
 
-/// Copia i 6 cruscotti in SimHub e installa il carattere. Torna la frase da mostrare.
-#[tauri::command]
-pub fn simhub_install_dashboards() -> Result<String, String> {
+/// scrive un cruscotto nella cartella DashTemplates di SimHub
+fn write_dash(templates: &std::path::Path, name: &str, djson: &[u8], meta: &[u8]) -> Result<(), String> {
+    let d = templates.join(name);
+    std::fs::create_dir_all(&d)
+        .and_then(|_| std::fs::write(d.join(format!("{name}.djson")), djson))
+        .and_then(|_| std::fs::write(d.join(format!("{name}.djson.metadata")), meta))
+        .map_err(|e| format!("Non riesco a scrivere nella cartella di SimHub ({}): {e}", templates.display()))
+}
+
+/// cartella dei cruscotti di SimHub
+fn templates() -> Result<(std::path::PathBuf, std::path::PathBuf), String> {
     let dir = simhub_dir().ok_or_else(|| "SimHub non trovato su questo PC: installalo da simhubdash.com e riprova.".to_string())?;
-    let templates = dir.join("DashTemplates");
-    for (name, djson, meta) in DASHES {
-        let d = templates.join(name);
-        std::fs::create_dir_all(&d)
-            .and_then(|_| std::fs::write(d.join(format!("{name}.djson")), djson))
-            .and_then(|_| std::fs::write(d.join(format!("{name}.djson.metadata")), meta))
-            .map_err(|e| format!("Non riesco a scrivere nella cartella di SimHub ({}): {e}", templates.display()))?;
-    }
-    // il carattere anche tra quelli dei cruscotti di SimHub (se la cartella c'è)
+    Ok((dir.join("DashTemplates"), dir))
+}
+
+/// carattere Good Timing tra quelli dei cruscotti e per l'utente; torna la frase da aggiungere
+fn font_setup(dir: &std::path::Path) -> String {
     let fonts = dir.join("DashFonts");
     if fonts.is_dir() {
         let _ = std::fs::write(fonts.join(FONT_FILE), FONT);
     }
-    let font = install_font();
-    let mut msg = format!("Fatto: 6 cruscotti «Rare Pit Wall» in SimHub ({}).", templates.display());
-    match font {
-        Ok(()) => msg.push_str(" Carattere Good Timing installato: se SimHub era aperto, chiudilo e riaprilo."),
-        Err(e) => msg.push_str(&format!(" Il carattere Good Timing non si è installato ({e}): installalo a mano.")),
+    match install_font() {
+        Ok(()) => " Se SimHub era aperto, chiudilo e riaprilo (per il carattere Good Timing).".into(),
+        Err(e) => format!(" Il carattere Good Timing non si è installato ({e}): installalo a mano."),
     }
-    Ok(msg)
+}
+
+/// Copia i 6 cruscotti del team in SimHub e installa il carattere. Torna la frase da mostrare.
+#[tauri::command]
+pub fn simhub_install_dashboards() -> Result<String, String> {
+    let (templates, dir) = templates()?;
+    for (name, djson, meta) in DASHES {
+        write_dash(&templates, name, djson, meta)?;
+    }
+    Ok(format!("Fatto: 6 cruscotti «Rare Pit Wall» in SimHub ({}).{}", templates.display(), font_setup(&dir)))
+}
+
+/// Scheda Cruscotto, «Esporta su SimHub» (12/12/2026): salva i cruscotti fatti dalle scelte del pilota.
+/// Solo nomi «Rare Pit Wall - Il mio cruscotto …», così non tocca mai quelli del team né altri.
+#[tauri::command]
+pub fn simhub_save_dashboards(dashes: Vec<(String, String, String)>) -> Result<String, String> {
+    let (templates, dir) = templates()?;
+    let mut names = vec![];
+    for (name, djson, meta) in &dashes {
+        let ok = name.starts_with("Rare Pit Wall - Il mio cruscotto ") && !name.contains(['/', '\\', ':', '.']) && name.len() < 80;
+        if !ok {
+            return Err(format!("Nome non valido: {name}"));
+        }
+        serde_json::from_str::<Value>(djson).map_err(|_| "Cruscotto non valido".to_string())?;
+        write_dash(&templates, name, djson.as_bytes(), meta.as_bytes())?;
+        names.push(format!("«{name}»"));
+    }
+    Ok(format!("Fatto: {} in SimHub (Dash Studio).{}", names.join(" e "), font_setup(&dir)))
 }
 
 #[cfg(test)]
@@ -281,6 +310,15 @@ mod cruscotti {
     #[ignore]
     fn installa_su_questo_pc() {
         println!("{}", simhub_install_dashboards().unwrap());
+    }
+
+    #[test]
+    fn esporta_solo_i_propri_nomi() {
+        // nomi non permessi: rifiutati prima di toccare SimHub
+        for bad in ["Rare Pit Wall - Rare GT", "Rare Pit Wall - Il mio cruscotto ..\\x", "Altro"] {
+            let r = simhub_save_dashboards(vec![(bad.into(), "{}".into(), "{}".into())]);
+            assert!(r.is_err() && (r.as_ref().unwrap_err().starts_with("Nome non valido") || r.as_ref().unwrap_err().contains("SimHub")), "{bad}");
+        }
     }
 
     #[test]

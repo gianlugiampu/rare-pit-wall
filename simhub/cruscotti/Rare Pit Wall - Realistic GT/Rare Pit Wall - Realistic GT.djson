@@ -1,6 +1,6 @@
 {
  "Version": 2,
- "Id": "cf9f1b25-9cca-467e-8b9f-0c62b9a0044c",
+ "Id": "e895ef56-a686-4240-95a0-ecccebe47508",
  "BaseHeight": 720,
  "BaseWidth": 1280,
  "BackgroundColor": "#FF000000",
@@ -9,9 +9,9 @@
    "InGameScreen": true,
    "IdleScreen": true,
    "PitScreen": false,
-   "ScreenId": "00ba2e20-34f9-4e48-bf9f-f68405de779a",
-   "ForegroundLayerScreenId": "1e4ff918-a74b-488a-b084-3c913e7920b9",
-   "BackgroundLayerScreenId": "6f47669a-4f8a-42b6-9428-c43439e01570",
+   "ScreenId": "02bf6a01-cdf1-408a-94f6-7e4ec07791d2",
+   "ForegroundLayerScreenId": "a0296e35-d01f-4ae5-8fac-602599ab9d46",
+   "BackgroundLayerScreenId": "9f098788-f3da-4f58-aaf1-c8d99b9f82ef",
    "IsForegroundLayer": false,
    "IsBackgroundLayer": false,
    "BackgroundColor": "#FF000000",
@@ -37,7 +37,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "2e355607-0ea7-43f7-8092-df0dd4deed7d",
+     "Id": "1fb08cb3-bb19-4cc7-afe7-42d70fa5c482",
      "Name": "tc box",
      "Sid": 1
     },
@@ -52,7 +52,6 @@
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -60,7 +59,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "1926a5a9-096d-4548-a1dc-5b3f242c40c2",
+     "Id": "b54d6334-4321-4e72-bacd-8ef8749a703b",
      "Name": "tc label",
      "Sid": 2
     },
@@ -75,7 +74,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -83,7 +81,7 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "8580052f-bc37-4075-8a8c-674cc695239c",
+     "Id": "fbacf616-331b-44a4-b781-e8ef71315259",
      "Name": "tc",
      "Sid": 3,
      "Bindings": {
@@ -116,7 +114,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "102a6aab-76c2-4531-9996-a5e33cb4468a",
+     "Id": "24d9257e-9fbc-4f5a-adca-2f617591f561",
      "Name": "map box",
      "Sid": 4
     },
@@ -127,11 +125,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Mappa",
+     "Text": "MAP",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 274,
@@ -139,7 +136,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "ab913cd1-2e10-419c-ba1f-eebb5ae21b57",
+     "Id": "b878a7ed-e817-41e0-a808-ba53cb6bf1b7",
      "Name": "map label",
      "Sid": 5
     },
@@ -154,7 +151,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 274,
@@ -162,7 +158,7 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "eb3a199c-50e9-4ebf-afe5-1f277e54b0ec",
+     "Id": "b294e9ef-a78f-4c68-a48d-487596f50fee",
      "Name": "map",
      "Sid": 6,
      "Bindings": {
@@ -195,7 +191,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "78d3865e-ee93-40bc-96be-742fe373b059",
+     "Id": "f7eb325c-07cd-4974-a5b3-39d69796003f",
      "Name": "bias box",
      "Sid": 7
     },
@@ -206,11 +202,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Ripartizione",
+     "Text": "BB",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 522,
@@ -218,7 +213,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "43dd5287-d32b-4639-990d-ee84b69042da",
+     "Id": "c866c9b3-f55f-4dfa-9f8e-882146e81165",
      "Name": "bias label",
      "Sid": 8
     },
@@ -233,7 +228,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 522,
@@ -241,7 +235,7 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "a77abd80-c77d-4a00-ab8d-d199156f3513",
+     "Id": "5df27232-48a5-4b91-9e21-2507994d481f",
      "Name": "bias",
      "Sid": 9,
      "Bindings": {
@@ -274,7 +268,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "b5a1349d-09a3-45ad-9c39-95fc96101694",
+     "Id": "84a9d822-6dab-4b39-9897-949874bb0ea9",
      "Name": "abs box",
      "Sid": 10
     },
@@ -289,7 +283,6 @@
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 770,
@@ -297,7 +290,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "87ef4cb9-5abd-4da9-bbab-55b6410bae69",
+     "Id": "f2dadd52-403b-497f-b013-67f3a96d6bf5",
      "Name": "abs label",
      "Sid": 11
     },
@@ -312,7 +305,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 770,
@@ -320,7 +312,7 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "084de380-f536-4b98-a42d-5d19464e302d",
+     "Id": "11a9d07f-634a-4920-a218-14f829a33d01",
      "Name": "abs",
      "Sid": 12,
      "Bindings": {
@@ -353,7 +345,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "b767b800-ef0c-4efd-a72c-e771a7fa1492",
+     "Id": "2de5e6c8-420b-4501-a406-3f75efa984d9",
      "Name": "pos box",
      "Sid": 13
     },
@@ -364,11 +356,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Posizione",
+     "Text": "POS",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -376,7 +367,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "699031f7-0d0e-4b94-a105-059f6fe4d1f2",
+     "Id": "c910721e-ca3e-4667-96a6-ecf2296138ee",
      "Name": "pos label",
      "Sid": 14
     },
@@ -391,7 +382,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -399,7 +389,7 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "94ae92c6-99be-4477-b4d6-15b825d444fc",
+     "Id": "4523c091-b3b3-46e2-8338-745afc8c5af1",
      "Name": "pos",
      "Sid": 15,
      "Bindings": {
@@ -432,7 +422,7 @@
      "Width": 236,
      "Height": 175,
      "Visible": true,
-     "Id": "68550af8-3ec9-4bb0-bc37-feefec0c5385",
+     "Id": "bc10ffa2-01ba-4ceb-b85d-fc8e71caba47",
      "Name": "delta box",
      "Sid": 16
     },
@@ -443,11 +433,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Delta",
+     "Text": "DELTA",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -455,7 +444,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "32071755-db8a-4ce0-8aaa-545ba679fc17",
+     "Id": "2717c040-83e8-4a00-bec4-fde414ec460c",
      "Name": "delta label",
      "Sid": 17
     },
@@ -470,7 +459,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -478,7 +466,7 @@
      "Width": 236,
      "Height": 141,
      "Visible": true,
-     "Id": "d7c7d8da-61ee-4a8a-855f-b953c233332b",
+     "Id": "929ada86-92c6-47b0-a2e5-943f4d32958e",
      "Name": "delta",
      "Sid": 18,
      "Bindings": {
@@ -520,7 +508,7 @@
      "Width": 236,
      "Height": 175,
      "Visible": true,
-     "Id": "3ee1fee6-bf2f-4827-bb72-c9cdefa520e2",
+     "Id": "8b730c60-910d-4d36-aab3-06e1e973f319",
      "Name": "fuel box",
      "Sid": 19
     },
@@ -531,11 +519,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Benzina",
+     "Text": "FUEL",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -543,7 +530,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "d59b9153-ef47-4874-a491-7eb6d43fd6cc",
+     "Id": "392bb555-2499-44a1-a3ed-ae40164fc951",
      "Name": "fuel label",
      "Sid": 20
     },
@@ -558,7 +545,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -566,7 +552,7 @@
      "Width": 236,
      "Height": 141,
      "Visible": true,
-     "Id": "96c7118a-dfdf-4c81-a363-3d62492bad17",
+     "Id": "2779a0c7-0238-47aa-8ec5-bdf9b5ea3510",
      "Name": "fuel",
      "Sid": 21,
      "Bindings": {
@@ -599,7 +585,7 @@
      "Width": 236,
      "Height": 175,
      "Visible": true,
-     "Id": "6a4d9a8d-d9c7-4c61-89f5-d0f394b1dfc2",
+     "Id": "9b0e90da-f2b7-4e61-9ef4-6b18f4722d6a",
      "Name": "flaps box",
      "Sid": 22
     },
@@ -610,11 +596,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Giri benzina",
+     "Text": "LAPS",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -622,7 +607,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "3c907731-21ef-4641-a7f7-e8578472cefc",
+     "Id": "bb7f7f1d-0eed-45b6-8106-f07b720c7bf8",
      "Name": "flaps label",
      "Sid": 23
     },
@@ -637,7 +622,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -645,7 +629,7 @@
      "Width": 236,
      "Height": 141,
      "Visible": true,
-     "Id": "2a8970ce-87ca-4c60-990a-e64b81da2ded",
+     "Id": "0601d871-5567-49be-8718-7350a2b7869a",
      "Name": "flaps",
      "Sid": 24,
      "Bindings": {
@@ -655,6 +639,13 @@
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
+      },
+      "TextColor": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],0)>0 && isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],0)<2,'#FFFF4D6A','#FFFFFFFF')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "TextColor"
       }
      }
     },
@@ -678,7 +669,7 @@
      "Width": 236,
      "Height": 175,
      "Visible": true,
-     "Id": "1e0a902c-2305-4df4-9aa0-84ec635b9ec4",
+     "Id": "c7008d94-e6a5-4daa-980f-810d61e82e3c",
      "Name": "togo box",
      "Sid": 25
     },
@@ -689,11 +680,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Giri mancanti",
+     "Text": "TO GO",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -701,7 +691,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "1123d98a-f0ba-424a-a831-49c873ab9701",
+     "Id": "cd07a4d3-fd02-4e51-8108-3795bea940f6",
      "Name": "togo label",
      "Sid": 26
     },
@@ -716,7 +706,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -724,7 +713,7 @@
      "Width": 236,
      "Height": 141,
      "Visible": true,
-     "Id": "f5aa2a09-f283-49ab-a73b-dbc989cce741",
+     "Id": "30ea19d4-a87d-4d74-b76d-5d8c37c6bb98",
      "Name": "togo",
      "Sid": 27,
      "Bindings": {
@@ -757,7 +746,7 @@
      "Width": 732,
      "Height": 360,
      "Visible": true,
-     "Id": "075e4bb3-22c3-4c25-9722-fb0bd243d6eb",
+     "Id": "187094f2-ab7f-48be-99ce-38ac4f709c4e",
      "Name": "cambio",
      "Sid": 28
     },
@@ -772,7 +761,6 @@
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 294,
@@ -780,7 +768,7 @@
      "Width": 200,
      "Height": 24,
      "Visible": true,
-     "Id": "eecdda08-8da6-45d2-a065-e932c7fe808b",
+     "Id": "697a719c-a1ce-4816-8932-39d0885a942e",
      "Name": "Item29",
      "Sid": 29
     },
@@ -795,7 +783,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 294,
@@ -803,7 +790,7 @@
      "Width": 200,
      "Height": 60,
      "Visible": true,
-     "Id": "ea68457e-f657-4884-988d-3bc51bd9e76f",
+     "Id": "b719f965-4790-4430-985b-fe3fc33ce039",
      "Name": "giri motore",
      "Sid": 30,
      "Bindings": {
@@ -827,7 +814,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 514,
@@ -835,7 +821,7 @@
      "Width": 252,
      "Height": 360,
      "Visible": true,
-     "Id": "21ca1985-3850-4d3c-ab5a-0b34bb42f21f",
+     "Id": "0f9cce29-ef50-4a87-a9c1-416a0811cd22",
      "Name": "marcia",
      "Sid": 31,
      "Bindings": {
@@ -859,7 +845,6 @@
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 786,
@@ -867,7 +852,7 @@
      "Width": 200,
      "Height": 24,
      "Visible": true,
-     "Id": "2f6ed66e-74fb-4681-a975-0af942d2095d",
+     "Id": "b30ab9a0-8ec5-4fbc-a5c1-2fcf44353ba4",
      "Name": "Item32",
      "Sid": 32
     },
@@ -886,7 +871,7 @@
      "Width": 140,
      "Height": 62,
      "Visible": true,
-     "Id": "9e6a16b3-e532-44e5-b821-a3c4c640685c",
+     "Id": "ac425749-ca82-401f-90fe-6b0503219e25",
      "Name": "velocità sfondo",
      "Sid": 33
     },
@@ -901,7 +886,6 @@
      "TextColor": "#FF000000",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 786,
@@ -909,7 +893,7 @@
      "Width": 200,
      "Height": 66,
      "Visible": true,
-     "Id": "61f82a4b-6ccc-4d80-8feb-2f53c8b8616f",
+     "Id": "156d61c2-cf21-4600-965e-2c9bc752c933",
      "Name": "velocità",
      "Sid": 34,
      "Bindings": {
@@ -942,7 +926,7 @@
      "Width": 476.8,
      "Height": 112,
      "Visible": true,
-     "Id": "161d9f68-ef97-46a4-b8dd-1febfd0eb97b",
+     "Id": "b792f2c4-0e19-45b5-a97c-5c3c05bab3c3",
      "Name": "lapcur box",
      "Sid": 35
     },
@@ -953,11 +937,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Giro in corso",
+     "Text": "LAP TIME",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -965,7 +948,7 @@
      "Width": 476.8,
      "Height": 22,
      "Visible": true,
-     "Id": "2d5b2741-d89e-4a1e-894c-46bd82fd9d17",
+     "Id": "d5ce72d6-f6f8-4e32-8d4a-171e5bee644d",
      "Name": "lapcur label",
      "Sid": 36
     },
@@ -980,7 +963,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -988,7 +970,7 @@
      "Width": 476.8,
      "Height": 78,
      "Visible": true,
-     "Id": "72fbea90-af62-4614-a0cf-2899006f5d35",
+     "Id": "4c11493b-6c23-4141-a7ae-9d34cc10a881",
      "Name": "lapcur",
      "Sid": 37,
      "Bindings": {
@@ -1022,7 +1004,7 @@
      "Width": 238.4,
      "Height": 112,
      "Visible": true,
-     "Id": "487d7c71-a9bd-4428-854d-a915d7578bd2",
+     "Id": "5c9b6ad9-7ccc-4cad-bc11-fb779fc48817",
      "Name": "last box",
      "Sid": 38
     },
@@ -1033,11 +1015,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Ultimo giro",
+     "Text": "LAST",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 514.8,
@@ -1045,7 +1026,7 @@
      "Width": 238.4,
      "Height": 22,
      "Visible": true,
-     "Id": "65b4e340-fec5-4570-b745-9a14e5646aaa",
+     "Id": "c587b3d8-17a9-4d3d-b94c-2be469c1a7d1",
      "Name": "last label",
      "Sid": 39
     },
@@ -1060,7 +1041,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 514.8,
@@ -1068,7 +1048,7 @@
      "Width": 238.4,
      "Height": 78,
      "Visible": true,
-     "Id": "133a49e5-57ea-4f62-835e-40a62b018a2f",
+     "Id": "f65fd55a-e87c-465d-860f-0a0b95717ef1",
      "Name": "last",
      "Sid": 40,
      "Bindings": {
@@ -1079,14 +1059,6 @@
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
-      },
-      "TextColor": {
-       "Formula": {
-        "Interpreter": 1,
-        "Expression": "var l=$prop('DataCorePlugin.GameRawData.Telemetry.LapLastLapTime'), b=$prop('DataCorePlugin.GameRawData.Telemetry.LapBestLapTime'); return (l>0&&b>0&&l<=b)?'#FFB55CFF':'#FFFFC93C';"
-       },
-       "Mode": 2,
-       "TargetPropertyName": "TextColor"
       }
      }
     },
@@ -1110,7 +1082,7 @@
      "Width": 238.4,
      "Height": 112,
      "Visible": true,
-     "Id": "cd63b2ff-2d37-448a-8b4a-75fd7446ba81",
+     "Id": "09d0e372-5706-4b45-b013-ba0058d460e6",
      "Name": "best box",
      "Sid": 41
     },
@@ -1121,11 +1093,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Migliore",
+     "Text": "BEST",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 765.1999999999999,
@@ -1133,7 +1104,7 @@
      "Width": 238.4,
      "Height": 22,
      "Visible": true,
-     "Id": "9c42e520-6708-4ab7-aa66-f6c30dcda85e",
+     "Id": "fd854737-3868-4a68-b450-d8316136e50f",
      "Name": "best label",
      "Sid": 42
     },
@@ -1148,7 +1119,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 765.1999999999999,
@@ -1156,7 +1126,7 @@
      "Width": 238.4,
      "Height": 78,
      "Visible": true,
-     "Id": "102356d8-2191-4022-a10c-3f3f7144ff4a",
+     "Id": "537823ff-d860-4403-98c0-061072319f82",
      "Name": "best",
      "Sid": 43,
      "Bindings": {
@@ -1197,7 +1167,7 @@
      "Width": 238.4,
      "Height": 112,
      "Visible": true,
-     "Id": "ab084725-ab18-437a-b452-c36fe6c8e14b",
+     "Id": "265f89c2-a27b-4f29-91b2-8c68089e1581",
      "Name": "inc box",
      "Sid": 44
     },
@@ -1208,11 +1178,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Incidenti",
+     "Text": "INC",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1015.5999999999999,
@@ -1220,7 +1189,7 @@
      "Width": 238.4,
      "Height": 22,
      "Visible": true,
-     "Id": "06ea022f-2f22-49dc-9d6c-b8c60bdd3b06",
+     "Id": "f1143592-85e5-440a-a2dc-c0cb71f2a4c9",
      "Name": "inc label",
      "Sid": 45
     },
@@ -1235,7 +1204,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1015.5999999999999,
@@ -1243,7 +1211,7 @@
      "Width": 238.4,
      "Height": 78,
      "Visible": true,
-     "Id": "afc7b93f-fe09-4e22-9e8d-7be3989d3437",
+     "Id": "e4c5c134-2609-4888-b765-8399ce96a3e4",
      "Name": "inc",
      "Sid": 46,
      "Bindings": {
@@ -1267,7 +1235,6 @@
      "TextColor": "#59FFFFFF",
      "HorizontalAlignment": 2,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 980,
@@ -1275,12 +1242,12 @@
      "Width": 280,
      "Height": 30,
      "Visible": true,
-     "Id": "21e5efbb-83e1-40e8-a62e-dadd7178cbb9",
+     "Id": "d10d504b-8543-483f-8dbc-ad2b85a4dad6",
      "Name": "pagina",
      "Sid": 0
     }
    ],
-   "Id": "a613e3f6-04d8-4dc1-aa59-89c1028aecee",
+   "Id": "81c71b6d-9732-4c5c-88a1-a1195a56c62c",
    "Name": "Guida",
    "Sid": 0
   },
@@ -1288,9 +1255,9 @@
    "InGameScreen": true,
    "IdleScreen": true,
    "PitScreen": false,
-   "ScreenId": "125ae514-dc1f-44d5-9b35-4035411f1573",
-   "ForegroundLayerScreenId": "1e4ff918-a74b-488a-b084-3c913e7920b9",
-   "BackgroundLayerScreenId": "6f47669a-4f8a-42b6-9428-c43439e01570",
+   "ScreenId": "9d429879-390e-419f-8c35-0fc2915bca9b",
+   "ForegroundLayerScreenId": "a0296e35-d01f-4ae5-8fac-602599ab9d46",
+   "BackgroundLayerScreenId": "9f098788-f3da-4f58-aaf1-c8d99b9f82ef",
    "IsForegroundLayer": false,
    "IsBackgroundLayer": false,
    "BackgroundColor": "#FF000000",
@@ -1316,7 +1283,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "3da9dbf8-d94c-4984-a9d1-0167e551e159",
+     "Id": "2278d5b8-19e2-4211-ae47-96f1202acc02",
      "Name": "lapcur box",
      "Sid": 48
     },
@@ -1327,11 +1294,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Giro in corso",
+     "Text": "LAP TIME",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -1339,7 +1305,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "f84f7e52-32ac-4cbc-ad90-89726008393d",
+     "Id": "569577f0-0ac6-4cee-b693-635d7db51def",
      "Name": "lapcur label",
      "Sid": 49
     },
@@ -1354,7 +1320,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -1362,7 +1327,7 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "a60764d0-f015-4eb6-bec2-3f734b73b712",
+     "Id": "6d6c9da4-a8b9-4bcf-b343-324dcb7eb99f",
      "Name": "lapcur",
      "Sid": 50,
      "Bindings": {
@@ -1396,7 +1361,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "5e3ff3b9-88fd-48a0-8e63-90cf95b16d5f",
+     "Id": "9efea072-0415-4ba1-b033-cad82d4c39d6",
      "Name": "lap box",
      "Sid": 51
     },
@@ -1407,11 +1372,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Giro",
+     "Text": "LAP",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 274,
@@ -1419,7 +1383,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "019ed310-af95-4f23-818d-ae4b1a6a8e20",
+     "Id": "89e74e9b-4b77-4e95-9c1f-13d4e722c2d8",
      "Name": "lap label",
      "Sid": 52
     },
@@ -1434,7 +1398,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 274,
@@ -1442,7 +1405,7 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "489f06df-5fb8-44bd-8282-a27f77764555",
+     "Id": "70b7c5aa-501b-4d19-b4d1-bd5c13353e4d",
      "Name": "lap",
      "Sid": 53,
      "Bindings": {
@@ -1475,7 +1438,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "f541a765-99b8-4efc-a99b-4164cde97533",
+     "Id": "4eba987e-9bb7-4e19-8174-e6e5e51e4f8f",
      "Name": "pos box",
      "Sid": 54
     },
@@ -1486,11 +1449,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Posizione",
+     "Text": "POS",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 522,
@@ -1498,7 +1460,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "4c21ccb5-5c67-4ae7-bd4b-d0de7d8294da",
+     "Id": "5ce0671d-0e37-4e00-8edf-a63e22ef3fe1",
      "Name": "pos label",
      "Sid": 55
     },
@@ -1513,7 +1475,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 522,
@@ -1521,7 +1482,7 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "65bcdb58-f03e-405a-82c7-02a4a434f6ad",
+     "Id": "59362308-8786-4636-91bd-b78f679340a7",
      "Name": "pos",
      "Sid": 56,
      "Bindings": {
@@ -1554,7 +1515,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "6131ce47-8552-4aee-b990-3a191653cf43",
+     "Id": "fc772d78-dcd9-4028-a217-8a79012eadbf",
      "Name": "togo box",
      "Sid": 57
     },
@@ -1565,11 +1526,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Giri mancanti",
+     "Text": "TO GO",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 770,
@@ -1577,7 +1537,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "8f6569c6-5cd0-433b-9eb6-2811905fd321",
+     "Id": "8650c321-1331-436e-8629-12219042dc4e",
      "Name": "togo label",
      "Sid": 58
     },
@@ -1592,7 +1552,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 770,
@@ -1600,7 +1559,7 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "8bb55a90-55cc-4345-9ac4-01d641019cbe",
+     "Id": "1a10d3b2-711d-4170-8c90-d1c9eca11543",
      "Name": "togo",
      "Sid": 59,
      "Bindings": {
@@ -1633,7 +1592,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "e92d3e14-9da5-4054-80b6-8117ebcbb74c",
+     "Id": "9264c342-1de3-4f23-aead-0d8b042477f9",
      "Name": "inc box",
      "Sid": 60
     },
@@ -1644,11 +1603,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Incidenti",
+     "Text": "INC",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -1656,7 +1614,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "85536c77-90a4-4d5b-bbb2-1f7976526be8",
+     "Id": "9b805c61-7a3c-448b-9a8a-f123415da189",
      "Name": "inc label",
      "Sid": 61
     },
@@ -1671,7 +1629,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -1679,7 +1636,7 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "935da4f3-4781-47a9-bec8-f078fece9729",
+     "Id": "eaa8260c-4d69-4e09-9b3a-1bb9ad40d88f",
      "Name": "inc",
      "Sid": 62,
      "Bindings": {
@@ -1712,7 +1669,7 @@
      "Width": 236,
      "Height": 175,
      "Visible": true,
-     "Id": "381743f1-61f5-446d-931a-ae8cbd43b75a",
+     "Id": "9dc2e17b-77c0-479e-b7e6-0fd670263f59",
      "Name": "s1 box",
      "Sid": 63
     },
@@ -1723,11 +1680,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Settore 1",
+     "Text": "S1",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -1735,7 +1691,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "6a25e42f-5d77-4498-8db4-1efa21ee769e",
+     "Id": "b1587f8c-0868-48e3-9931-c132020c2a1b",
      "Name": "s1 label",
      "Sid": 64
     },
@@ -1750,7 +1706,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -1758,7 +1713,7 @@
      "Width": 236,
      "Height": 141,
      "Visible": true,
-     "Id": "e086af5a-0340-474b-bd54-758297adc6c6",
+     "Id": "b3cae9aa-5992-40c5-bb70-be9edd5617b5",
      "Name": "s1",
      "Sid": 65,
      "Bindings": {
@@ -1792,7 +1747,7 @@
      "Width": 236,
      "Height": 175,
      "Visible": true,
-     "Id": "995c132d-79c9-48ce-8991-8768e69c2e8d",
+     "Id": "57e75f7a-81c0-4267-b35a-774c0cbbdcf2",
      "Name": "s2 box",
      "Sid": 66
     },
@@ -1803,11 +1758,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Settore 2",
+     "Text": "S2",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -1815,7 +1769,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "ac007137-6d75-436d-9380-c27ebb8fc74f",
+     "Id": "8ef650f1-fdca-49c8-b199-b37c4c51fc07",
      "Name": "s2 label",
      "Sid": 67
     },
@@ -1830,7 +1784,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -1838,7 +1791,7 @@
      "Width": 236,
      "Height": 141,
      "Visible": true,
-     "Id": "23a95969-0330-441d-ade7-3b35fbb42308",
+     "Id": "0ba1a61d-a400-4235-ac60-30694626308b",
      "Name": "s2",
      "Sid": 68,
      "Bindings": {
@@ -1872,7 +1825,7 @@
      "Width": 236,
      "Height": 175,
      "Visible": true,
-     "Id": "a0cb4d0d-167e-481d-9f12-0746518f61e2",
+     "Id": "45bea657-5edf-47a1-a0d5-3da8c11eb4d9",
      "Name": "s3 box",
      "Sid": 69
     },
@@ -1883,11 +1836,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Settore 3",
+     "Text": "S3",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -1895,7 +1847,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "507a6201-fe55-4db7-b633-3a1653beb1bd",
+     "Id": "229cd3cf-3644-4087-b46a-953be72a3ddf",
      "Name": "s3 label",
      "Sid": 70
     },
@@ -1910,7 +1862,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -1918,7 +1869,7 @@
      "Width": 236,
      "Height": 141,
      "Visible": true,
-     "Id": "fbe4185f-41b3-4c3d-ad72-327e27ff1205",
+     "Id": "467f6e6d-6691-403f-a00a-b8ff23a8a9e7",
      "Name": "s3",
      "Sid": 71,
      "Bindings": {
@@ -1952,7 +1903,7 @@
      "Width": 236,
      "Height": 175,
      "Visible": true,
-     "Id": "d445d59e-c26c-40cf-832f-cf0f904e3b7d",
+     "Id": "b1aef413-5d08-4d73-b67d-05d45702486b",
      "Name": "ideal box",
      "Sid": 72
     },
@@ -1963,11 +1914,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Ideale",
+     "Text": "IDEAL",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -1975,7 +1925,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "2726712d-afee-40de-86bd-2dabedcdf6f1",
+     "Id": "dfd339e1-3e56-46ea-8959-6b2d6a655a95",
      "Name": "ideal label",
      "Sid": 73
     },
@@ -1990,7 +1940,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -1998,7 +1947,7 @@
      "Width": 236,
      "Height": 141,
      "Visible": true,
-     "Id": "1e5f57aa-1f6c-41ab-9863-b7d131e08592",
+     "Id": "54966130-db5d-4e6c-b96c-48956dac77e3",
      "Name": "ideal",
      "Sid": 74,
      "Bindings": {
@@ -2032,7 +1981,7 @@
      "Width": 732,
      "Height": 360,
      "Visible": true,
-     "Id": "7d728748-9260-41ad-be8b-04d82f29d3cb",
+     "Id": "ffde4e93-8524-46a2-a956-d809e0079772",
      "Name": "cambio",
      "Sid": 75
     },
@@ -2047,7 +1996,6 @@
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 294,
@@ -2055,7 +2003,7 @@
      "Width": 200,
      "Height": 24,
      "Visible": true,
-     "Id": "c041d694-f01f-4bee-bfdb-379fd33e5c0d",
+     "Id": "7364f463-1cda-455a-8a3a-eb3b1ae0f55a",
      "Name": "Item76",
      "Sid": 76
     },
@@ -2070,7 +2018,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 294,
@@ -2078,7 +2025,7 @@
      "Width": 200,
      "Height": 60,
      "Visible": true,
-     "Id": "b944db0c-0769-4135-b581-ceb7b18128a4",
+     "Id": "a2d5e53e-62ea-4ec0-8eee-8bfa8fa1ec44",
      "Name": "giri motore",
      "Sid": 77,
      "Bindings": {
@@ -2102,7 +2049,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 514,
@@ -2110,7 +2056,7 @@
      "Width": 252,
      "Height": 360,
      "Visible": true,
-     "Id": "746b8c2d-88a0-4865-a1c0-30c0cdc0245c",
+     "Id": "54156bb9-1087-49fb-b262-f26acc34ec83",
      "Name": "marcia",
      "Sid": 78,
      "Bindings": {
@@ -2134,7 +2080,6 @@
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 786,
@@ -2142,7 +2087,7 @@
      "Width": 200,
      "Height": 24,
      "Visible": true,
-     "Id": "3766ebe9-0812-46a7-81ea-612f24d23c5b",
+     "Id": "762adb25-f903-4980-b2ff-4fdaaf9401bc",
      "Name": "Item79",
      "Sid": 79
     },
@@ -2161,7 +2106,7 @@
      "Width": 140,
      "Height": 62,
      "Visible": true,
-     "Id": "c24bb82e-b4f7-43b6-a537-5ea75d30536c",
+     "Id": "772b7c51-c5e5-44f5-a1a1-9fedfc605d1f",
      "Name": "velocità sfondo",
      "Sid": 80
     },
@@ -2176,7 +2121,6 @@
      "TextColor": "#FF000000",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 786,
@@ -2184,7 +2128,7 @@
      "Width": 200,
      "Height": 66,
      "Visible": true,
-     "Id": "1933221f-b312-4e21-b33b-d4cdda0d6fc4",
+     "Id": "add1cd03-4bdd-4f38-adce-c24d02bc8259",
      "Name": "velocità",
      "Sid": 81,
      "Bindings": {
@@ -2217,7 +2161,7 @@
      "Width": 476.8,
      "Height": 112,
      "Visible": true,
-     "Id": "decf897b-ff88-4d50-8f04-be6c0e390e27",
+     "Id": "5f843238-5bfd-44f7-a450-1db2a1f1534e",
      "Name": "est box",
      "Sid": 82
     },
@@ -2228,11 +2172,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Stimato",
+     "Text": "EST",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -2240,7 +2183,7 @@
      "Width": 476.8,
      "Height": 22,
      "Visible": true,
-     "Id": "dda9a962-c6d4-4c55-a36a-df33e93b0d94",
+     "Id": "14426a32-f5b6-41d3-9fa8-60e7b470ff0d",
      "Name": "est label",
      "Sid": 83
     },
@@ -2255,7 +2198,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -2263,7 +2205,7 @@
      "Width": 476.8,
      "Height": 78,
      "Visible": true,
-     "Id": "08ff297c-3f9e-4df8-b66a-a51059e23b5e",
+     "Id": "377adaba-1707-4ac9-b759-e7e49e255f8e",
      "Name": "est",
      "Sid": 84,
      "Bindings": {
@@ -2297,7 +2239,7 @@
      "Width": 238.4,
      "Height": 112,
      "Visible": true,
-     "Id": "71289c2b-dab0-4cad-90c7-59132270b7bc",
+     "Id": "e4c98d9c-a580-43e5-8b2d-40c8ee6d4a71",
      "Name": "last box",
      "Sid": 85
     },
@@ -2308,11 +2250,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Ultimo giro",
+     "Text": "LAST",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 514.8,
@@ -2320,7 +2261,7 @@
      "Width": 238.4,
      "Height": 22,
      "Visible": true,
-     "Id": "50527eb9-d8e5-4d86-96de-589e6315942c",
+     "Id": "b24a8ac5-92d3-4c96-8e2a-b07298333177",
      "Name": "last label",
      "Sid": 86
     },
@@ -2335,7 +2276,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 514.8,
@@ -2343,7 +2283,7 @@
      "Width": 238.4,
      "Height": 78,
      "Visible": true,
-     "Id": "87dbfe63-c29d-4c47-a2d5-155851c0619f",
+     "Id": "d35d9cf7-927e-478f-8df3-4abe01a2b55d",
      "Name": "last",
      "Sid": 87,
      "Bindings": {
@@ -2354,14 +2294,6 @@
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
-      },
-      "TextColor": {
-       "Formula": {
-        "Interpreter": 1,
-        "Expression": "var l=$prop('DataCorePlugin.GameRawData.Telemetry.LapLastLapTime'), b=$prop('DataCorePlugin.GameRawData.Telemetry.LapBestLapTime'); return (l>0&&b>0&&l<=b)?'#FFB55CFF':'#FFFFC93C';"
-       },
-       "Mode": 2,
-       "TargetPropertyName": "TextColor"
       }
      }
     },
@@ -2385,7 +2317,7 @@
      "Width": 238.4,
      "Height": 112,
      "Visible": true,
-     "Id": "c53a86ce-65b7-42c4-8710-408bacd9fa18",
+     "Id": "44e00604-8d4b-408e-908d-21b08efe1ae1",
      "Name": "best box",
      "Sid": 88
     },
@@ -2396,11 +2328,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Migliore",
+     "Text": "BEST",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 765.1999999999999,
@@ -2408,7 +2339,7 @@
      "Width": 238.4,
      "Height": 22,
      "Visible": true,
-     "Id": "dd454ef3-0831-42b1-8336-e4c75a399e19",
+     "Id": "f60c57f7-9baf-4a71-8384-80aa4a1040b7",
      "Name": "best label",
      "Sid": 89
     },
@@ -2423,7 +2354,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 765.1999999999999,
@@ -2431,7 +2361,7 @@
      "Width": 238.4,
      "Height": 78,
      "Visible": true,
-     "Id": "14ab8705-e8c6-46c9-a8f4-e6d50681fcdf",
+     "Id": "c63c564e-224f-48d8-a883-24497d04eeca",
      "Name": "best",
      "Sid": 90,
      "Bindings": {
@@ -2472,7 +2402,7 @@
      "Width": 238.4,
      "Height": 112,
      "Visible": true,
-     "Id": "f13ffc8b-d5d6-49c6-87eb-3f0055a6524c",
+     "Id": "7bd7f481-150b-4a5b-b042-60a0a6f4541a",
      "Name": "delta box",
      "Sid": 91
     },
@@ -2483,11 +2413,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Delta",
+     "Text": "DELTA",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1015.5999999999999,
@@ -2495,7 +2424,7 @@
      "Width": 238.4,
      "Height": 22,
      "Visible": true,
-     "Id": "d9bd7a0a-4ad6-4b19-aa8c-3f3842698486",
+     "Id": "e63cff3a-06c2-456f-9d76-e70ee16b6721",
      "Name": "delta label",
      "Sid": 92
     },
@@ -2510,7 +2439,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1015.5999999999999,
@@ -2518,7 +2446,7 @@
      "Width": 238.4,
      "Height": 78,
      "Visible": true,
-     "Id": "ff05a819-8c86-4d63-a56f-ee7b43383063",
+     "Id": "6865b54b-88cf-436a-b2bc-b0b7bb1109d1",
      "Name": "delta",
      "Sid": 93,
      "Bindings": {
@@ -2551,7 +2479,6 @@
      "TextColor": "#59FFFFFF",
      "HorizontalAlignment": 2,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 980,
@@ -2559,12 +2486,12 @@
      "Width": 280,
      "Height": 30,
      "Visible": true,
-     "Id": "338feec0-0e3d-4592-a6f7-ec0203f7299c",
+     "Id": "05d35f18-067c-434f-aeb6-ed475dda25e1",
      "Name": "pagina",
      "Sid": 47
     }
    ],
-   "Id": "7fd5fbba-8d12-455b-b5bb-2b89a014b548",
+   "Id": "c951f337-ec71-4b9f-b655-e76b05293671",
    "Name": "Tempi",
    "Sid": 0
   },
@@ -2572,9 +2499,9 @@
    "InGameScreen": true,
    "IdleScreen": true,
    "PitScreen": false,
-   "ScreenId": "44e9e895-d3c8-4a0a-976b-1201841ea581",
-   "ForegroundLayerScreenId": "1e4ff918-a74b-488a-b084-3c913e7920b9",
-   "BackgroundLayerScreenId": "6f47669a-4f8a-42b6-9428-c43439e01570",
+   "ScreenId": "f555d3c5-8ad4-494f-9d18-2fe118ac5320",
+   "ForegroundLayerScreenId": "a0296e35-d01f-4ae5-8fac-602599ab9d46",
+   "BackgroundLayerScreenId": "9f098788-f3da-4f58-aaf1-c8d99b9f82ef",
    "IsForegroundLayer": false,
    "IsBackgroundLayer": false,
    "BackgroundColor": "#FF000000",
@@ -2600,7 +2527,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "90b0832a-7490-41d8-b351-2395f7ed8c64",
+     "Id": "dc3adb25-0938-488c-bc5e-d1ad2a23a733",
      "Name": "track box",
      "Sid": 95
     },
@@ -2611,11 +2538,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Pista",
+     "Text": "TRACK",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -2623,7 +2549,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "c443d940-e118-454d-b8d4-067df1e3ed63",
+     "Id": "0e1f6961-f592-4208-832e-b62d9480316f",
      "Name": "track label",
      "Sid": 96
     },
@@ -2638,7 +2564,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -2646,7 +2571,7 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "b0ee685d-cbec-4c1a-b925-c525a6881a93",
+     "Id": "fa0b4092-02f0-44b3-b28c-55df4ff7d379",
      "Name": "track",
      "Sid": 97,
      "Bindings": {
@@ -2679,7 +2604,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "4ed025db-e4d7-4a74-89fa-e2f4b0c25517",
+     "Id": "d421a2a8-8275-4ba0-969e-3672b5de3f3d",
      "Name": "air box",
      "Sid": 98
     },
@@ -2690,11 +2615,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Aria",
+     "Text": "AIR",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 274,
@@ -2702,7 +2626,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "ef6fd3b9-8ca3-4017-b291-ef3c85c836ef",
+     "Id": "04ce3825-86ec-4210-9910-3ff5cbe98042",
      "Name": "air label",
      "Sid": 99
     },
@@ -2717,7 +2641,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 274,
@@ -2725,7 +2648,7 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "5c4d334b-ef97-4e3e-a739-b29a5e881ade",
+     "Id": "f22fb250-072d-4aa1-b800-79c49b9036f1",
      "Name": "air",
      "Sid": 100,
      "Bindings": {
@@ -2758,7 +2681,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "642158ad-3aa9-4cce-bc65-7a75478739e3",
+     "Id": "4c8d20e1-6e1f-49d8-819f-ecc63bfbdd66",
      "Name": "bias box",
      "Sid": 101
     },
@@ -2769,11 +2692,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Ripartizione",
+     "Text": "BB",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 522,
@@ -2781,7 +2703,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "eda7f1e7-e3e6-44a0-80a6-a83ef33dc5b9",
+     "Id": "818679a2-504c-4339-8788-abedf5b1eb99",
      "Name": "bias label",
      "Sid": 102
     },
@@ -2796,7 +2718,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 522,
@@ -2804,7 +2725,7 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "9ad90fc8-db90-4ff4-8b2d-26262dc97a01",
+     "Id": "28d14555-3c2c-4069-b6cc-2f61e53d2e0e",
      "Name": "bias",
      "Sid": 103,
      "Bindings": {
@@ -2837,7 +2758,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "c42805da-ede9-4e0b-b2be-ba7306de3868",
+     "Id": "b12d967d-8471-4906-a6a3-bc9eb0661ba1",
      "Name": "lap box",
      "Sid": 104
     },
@@ -2848,11 +2769,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Giro",
+     "Text": "LAP",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 770,
@@ -2860,7 +2780,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "518ff9f5-edc1-4a72-bc95-c689aeadaf80",
+     "Id": "38d5b958-834e-4806-959b-1aa86831f342",
      "Name": "lap label",
      "Sid": 105
     },
@@ -2875,7 +2795,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 770,
@@ -2883,7 +2802,7 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "73c8ea8f-0e54-4e73-a309-accbf5058774",
+     "Id": "fc038d5e-9ab7-4371-833c-b421c0412f00",
      "Name": "lap",
      "Sid": 106,
      "Bindings": {
@@ -2916,7 +2835,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "b41ddd03-4e25-4a22-9c14-43e239734c99",
+     "Id": "365b1e06-df6f-4ea0-aae0-1e2dfcbb2fd2",
      "Name": "delta box",
      "Sid": 107
     },
@@ -2927,11 +2846,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Delta",
+     "Text": "DELTA",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -2939,7 +2857,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "b0d79272-9719-4daa-9b7d-f59e8b912c40",
+     "Id": "00d6139e-5fd8-4d79-8262-abd9a722a209",
      "Name": "delta label",
      "Sid": 108
     },
@@ -2954,7 +2872,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -2962,7 +2879,7 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "e98930eb-6757-49b6-a227-e1d6ecb8d641",
+     "Id": "24a89b34-8869-4b9b-927d-8ead0dd83b96",
      "Name": "delta",
      "Sid": 109,
      "Bindings": {
@@ -3004,7 +2921,7 @@
      "Width": 236,
      "Height": 175,
      "Visible": true,
-     "Id": "c9f099e1-dcff-4a54-a408-a2e470704952",
+     "Id": "0a563811-e443-4534-aaa4-06e9d18b7c55",
      "Name": "fuel box",
      "Sid": 110
     },
@@ -3015,11 +2932,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Benzina",
+     "Text": "FUEL",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -3027,7 +2943,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "6e5c16e3-7b02-4db1-b3d0-53e7e6452c63",
+     "Id": "36529d91-9ea1-46b4-b52c-5e0ef8fcd790",
      "Name": "fuel label",
      "Sid": 111
     },
@@ -3042,7 +2958,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -3050,7 +2965,7 @@
      "Width": 236,
      "Height": 141,
      "Visible": true,
-     "Id": "f578e2f4-983a-4fe4-969a-4880485f4f87",
+     "Id": "bad0d011-75f1-4716-be42-92875dffd248",
      "Name": "fuel",
      "Sid": 112,
      "Bindings": {
@@ -3083,7 +2998,7 @@
      "Width": 236,
      "Height": 175,
      "Visible": true,
-     "Id": "df7788da-2c2a-46f7-baf9-fa683e8d7ebe",
+     "Id": "d4b9ac46-abe9-42ee-a941-0744cbf98fc0",
      "Name": "flaps box",
      "Sid": 113
     },
@@ -3094,11 +3009,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Giri benzina",
+     "Text": "LAPS",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -3106,7 +3020,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "202137b5-701a-4184-bc96-7b56828eb2c0",
+     "Id": "b9ba9336-2806-4081-bc8c-1df6c3a98a0c",
      "Name": "flaps label",
      "Sid": 114
     },
@@ -3121,7 +3035,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -3129,7 +3042,7 @@
      "Width": 236,
      "Height": 141,
      "Visible": true,
-     "Id": "17a24184-79dd-4c8e-839c-77425eeb351e",
+     "Id": "0f191010-222b-4fae-962f-b069dcef4a98",
      "Name": "flaps",
      "Sid": 115,
      "Bindings": {
@@ -3139,6 +3052,13 @@
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
+      },
+      "TextColor": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],0)>0 && isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],0)<2,'#FFFF4D6A','#FFFFFFFF')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "TextColor"
       }
      }
     },
@@ -3162,7 +3082,7 @@
      "Width": 236,
      "Height": 175,
      "Visible": true,
-     "Id": "0722dd65-1739-4f91-8926-a26df397c141",
+     "Id": "0be7dfb3-ee92-4bf8-94a2-2317a8e004d3",
      "Name": "ahead box",
      "Sid": 116
     },
@@ -3173,11 +3093,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Davanti",
+     "Text": "GAP ▲",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -3185,7 +3104,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "10b59a75-14b8-49e1-89fb-d3f1d49ed497",
+     "Id": "d1613b86-1022-47f8-8807-393b977f3b9b",
      "Name": "ahead label",
      "Sid": 117
     },
@@ -3200,7 +3119,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -3208,14 +3126,14 @@
      "Width": 236,
      "Height": 141,
      "Visible": true,
-     "Id": "a1d21fa9-703d-4300-8f80-81d5a795de60",
+     "Id": "817ca71f-1dee-4173-a2a2-57d161e285b7",
      "Name": "ahead",
      "Sid": 118,
      "Bindings": {
       "Text": {
        "Formula": {
         "Interpreter": 1,
-        "Expression": "var v=$prop('External.RarePitWall.Race.GapAhead'); if(v===null||v===undefined) return '–'; return '+'+format(v,'0.0')+'';"
+        "Expression": "var v=$prop('External.RarePitWall.Race.GapAhead'); if(v===null||v===undefined) return '–'; return ''+format(v,'0.0')+'';"
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
@@ -3242,7 +3160,7 @@
      "Width": 236,
      "Height": 175,
      "Visible": true,
-     "Id": "9ba8b1c4-b990-4b5f-b22f-83e9df47048d",
+     "Id": "e9412a37-a292-4555-9e1b-f56af022c05c",
      "Name": "behind box",
      "Sid": 119
     },
@@ -3253,11 +3171,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Dietro",
+     "Text": "GAP ▼",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -3265,7 +3182,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "1aaa4fd1-80ba-4fc7-8ea6-33c8675568d1",
+     "Id": "66af51b1-fbd9-435a-bd2a-be6659f5e012",
      "Name": "behind label",
      "Sid": 120
     },
@@ -3280,7 +3197,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -3288,14 +3204,14 @@
      "Width": 236,
      "Height": 141,
      "Visible": true,
-     "Id": "5ec76a58-bc6a-41ef-882d-aa17f89a9bb3",
+     "Id": "0facd0a3-0133-46a4-81ac-82895ba505ca",
      "Name": "behind",
      "Sid": 121,
      "Bindings": {
       "Text": {
        "Formula": {
         "Interpreter": 1,
-        "Expression": "var v=$prop('External.RarePitWall.Race.GapBehind'); if(v===null||v===undefined) return '–'; return '-'+format(v,'0.0')+'';"
+        "Expression": "var v=$prop('External.RarePitWall.Race.GapBehind'); if(v===null||v===undefined) return '–'; return ''+format(v,'0.0')+'';"
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
@@ -3322,7 +3238,7 @@
      "Width": 732,
      "Height": 360,
      "Visible": true,
-     "Id": "64bc54a0-b4cc-4322-bbb7-85f2669764e1",
+     "Id": "63cb52ac-8a03-4169-801e-4de40840a8c2",
      "Name": "cambio",
      "Sid": 122
     },
@@ -3337,7 +3253,6 @@
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 294,
@@ -3345,7 +3260,7 @@
      "Width": 200,
      "Height": 24,
      "Visible": true,
-     "Id": "9d1cc960-4787-48e8-8a63-690bf980d834",
+     "Id": "5cd2708d-05b9-45f4-9fb3-dfe6c78b26fb",
      "Name": "Item123",
      "Sid": 123
     },
@@ -3360,7 +3275,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 294,
@@ -3368,7 +3282,7 @@
      "Width": 200,
      "Height": 60,
      "Visible": true,
-     "Id": "2ba0f5e6-2715-442e-8cf9-9bc0152ef790",
+     "Id": "7dea86ff-d9c2-4adf-aff8-ac66378b45fa",
      "Name": "giri motore",
      "Sid": 124,
      "Bindings": {
@@ -3392,7 +3306,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 514,
@@ -3400,7 +3313,7 @@
      "Width": 252,
      "Height": 360,
      "Visible": true,
-     "Id": "7f471c89-6460-4dbe-a4a0-255a5c2f25ae",
+     "Id": "a6b8283d-dae2-4a07-b6df-d8b38c5a71d8",
      "Name": "marcia",
      "Sid": 125,
      "Bindings": {
@@ -3424,7 +3337,6 @@
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 786,
@@ -3432,7 +3344,7 @@
      "Width": 200,
      "Height": 24,
      "Visible": true,
-     "Id": "ab5e610a-eae9-4a1a-accc-0cd563f5bb6e",
+     "Id": "770516b0-265f-46e6-b8a7-734d133ce49a",
      "Name": "Item126",
      "Sid": 126
     },
@@ -3451,7 +3363,7 @@
      "Width": 140,
      "Height": 62,
      "Visible": true,
-     "Id": "dfe48d18-b7f8-4b87-883d-4f6222c3c5cd",
+     "Id": "6e10587b-d649-4ae0-bfa1-2987dc96ce97",
      "Name": "velocità sfondo",
      "Sid": 127
     },
@@ -3466,7 +3378,6 @@
      "TextColor": "#FF000000",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 786,
@@ -3474,7 +3385,7 @@
      "Width": 200,
      "Height": 66,
      "Visible": true,
-     "Id": "5cebf9b8-e957-4029-bed5-fe5f6eeb83e4",
+     "Id": "0c2f948a-290b-46e8-b8c4-37bf3ae9b1a4",
      "Name": "velocità",
      "Sid": 128,
      "Bindings": {
@@ -3507,7 +3418,7 @@
      "Width": 476.8,
      "Height": 112,
      "Visible": true,
-     "Id": "928ed819-9d4d-4d10-8392-b348cdafd891",
+     "Id": "21e780f0-59d5-4bbb-9812-6068060c9e96",
      "Name": "pos box",
      "Sid": 129
     },
@@ -3518,11 +3429,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Posizione",
+     "Text": "POS",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -3530,7 +3440,7 @@
      "Width": 476.8,
      "Height": 22,
      "Visible": true,
-     "Id": "245650aa-6aaa-4434-8a3e-1cb977e70339",
+     "Id": "52f4a8cf-47dd-45cb-b8f0-8f129832c9c1",
      "Name": "pos label",
      "Sid": 130
     },
@@ -3545,7 +3455,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -3553,7 +3462,7 @@
      "Width": 476.8,
      "Height": 78,
      "Visible": true,
-     "Id": "0f38ef74-a168-4fa4-8643-8c666f3d30f9",
+     "Id": "7a96d876-5ba7-45b0-a325-5b83e5960585",
      "Name": "pos",
      "Sid": 131,
      "Bindings": {
@@ -3586,7 +3495,7 @@
      "Width": 238.4,
      "Height": 112,
      "Visible": true,
-     "Id": "993daa8b-8003-4fc7-8604-58094311d4f7",
+     "Id": "78cc6cb5-bd56-41bc-b142-8a8accc70422",
      "Name": "togo box",
      "Sid": 132
     },
@@ -3597,11 +3506,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Giri mancanti",
+     "Text": "TO GO",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 514.8,
@@ -3609,7 +3517,7 @@
      "Width": 238.4,
      "Height": 22,
      "Visible": true,
-     "Id": "9201ea15-dc7c-48ef-9c15-842888c8fc32",
+     "Id": "a30aa635-c187-4656-a8ed-8a9af3f9e95d",
      "Name": "togo label",
      "Sid": 133
     },
@@ -3624,7 +3532,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 514.8,
@@ -3632,7 +3539,7 @@
      "Width": 238.4,
      "Height": 78,
      "Visible": true,
-     "Id": "1880eb2a-6e36-4b64-9d67-b6b56760e319",
+     "Id": "e92ec7ed-c16f-4b8c-b28b-635f78b5430f",
      "Name": "togo",
      "Sid": 134,
      "Bindings": {
@@ -3665,7 +3572,7 @@
      "Width": 238.4,
      "Height": 112,
      "Visible": true,
-     "Id": "e640633f-bb16-4b10-96c4-0aeed5af3bd5",
+     "Id": "3eb18bd2-ce24-489c-aaf5-9b291ea7962a",
      "Name": "time box",
      "Sid": 135
     },
@@ -3676,11 +3583,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Tempo che resta",
+     "Text": "TIME",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 765.1999999999999,
@@ -3688,7 +3594,7 @@
      "Width": 238.4,
      "Height": 22,
      "Visible": true,
-     "Id": "00ab58a7-ce18-4f19-a773-200897973ad2",
+     "Id": "b233ac17-94ab-4e53-9be2-023888c5693a",
      "Name": "time label",
      "Sid": 136
     },
@@ -3703,7 +3609,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 765.1999999999999,
@@ -3711,7 +3616,7 @@
      "Width": 238.4,
      "Height": 78,
      "Visible": true,
-     "Id": "3b25bfb1-215d-42cb-b089-e403603eea81",
+     "Id": "51ded777-aeb9-4ce8-98a2-9fe8351d680f",
      "Name": "time",
      "Sid": 137,
      "Bindings": {
@@ -3744,7 +3649,7 @@
      "Width": 238.4,
      "Height": 112,
      "Visible": true,
-     "Id": "1beb207e-63ad-438e-a495-0b504d80a64d",
+     "Id": "3b70ee60-7f80-492a-9e51-8a01bd2d7d3d",
      "Name": "inc box",
      "Sid": 138
     },
@@ -3755,11 +3660,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Incidenti",
+     "Text": "INC",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1015.5999999999999,
@@ -3767,7 +3671,7 @@
      "Width": 238.4,
      "Height": 22,
      "Visible": true,
-     "Id": "ba649872-8950-45af-a06c-7ec3a006fc5a",
+     "Id": "d1c9a725-1de8-49e4-ae8f-dae8f2c4c3c9",
      "Name": "inc label",
      "Sid": 139
     },
@@ -3782,7 +3686,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1015.5999999999999,
@@ -3790,7 +3693,7 @@
      "Width": 238.4,
      "Height": 78,
      "Visible": true,
-     "Id": "1d2a977a-7ad7-436b-9f33-8cbdbf32c45e",
+     "Id": "b71820ea-df00-4bba-959b-879cca75bffa",
      "Name": "inc",
      "Sid": 140,
      "Bindings": {
@@ -3814,7 +3717,6 @@
      "TextColor": "#59FFFFFF",
      "HorizontalAlignment": 2,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 980,
@@ -3822,12 +3724,12 @@
      "Width": 280,
      "Height": 30,
      "Visible": true,
-     "Id": "6a37ac98-e82b-4e58-a948-d6fd88388d88",
+     "Id": "d6d0f9ce-0e42-4677-bd3e-6dddf2011228",
      "Name": "pagina",
      "Sid": 94
     }
    ],
-   "Id": "84287470-adda-40af-88ba-2ca9c3b22a51",
+   "Id": "011a84e4-dd10-4bbc-8ad1-15231053ede7",
    "Name": "Strategia",
    "Sid": 0
   },
@@ -3835,9 +3737,9 @@
    "InGameScreen": true,
    "IdleScreen": true,
    "PitScreen": false,
-   "ScreenId": "6ce2d4c2-0e52-4b37-a638-8ee3bf2b461a",
-   "ForegroundLayerScreenId": "1e4ff918-a74b-488a-b084-3c913e7920b9",
-   "BackgroundLayerScreenId": "6f47669a-4f8a-42b6-9428-c43439e01570",
+   "ScreenId": "fdfd0fbb-c783-4f91-966e-deaf25852410",
+   "ForegroundLayerScreenId": "a0296e35-d01f-4ae5-8fac-602599ab9d46",
+   "BackgroundLayerScreenId": "9f098788-f3da-4f58-aaf1-c8d99b9f82ef",
    "IsForegroundLayer": false,
    "IsBackgroundLayer": false,
    "BackgroundColor": "#FF000000",
@@ -3863,7 +3765,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "e2bfab2e-bd79-475d-a6d5-47e476b44733",
+     "Id": "408d7a23-d29f-48ca-aad3-3e0b12e4c7c4",
      "Name": "pos box",
      "Sid": 142
     },
@@ -3874,11 +3776,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Posizione",
+     "Text": "POS",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -3886,7 +3787,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "97526439-9904-422f-bd51-d19b89238c6a",
+     "Id": "c29f1926-8fce-4008-8e17-2da63b365b40",
      "Name": "pos label",
      "Sid": 143
     },
@@ -3901,7 +3802,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -3909,7 +3809,7 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "8ef9ba54-d580-4f65-b61e-7569b8785395",
+     "Id": "fd378037-00aa-42c2-b908-dc51cb07b40e",
      "Name": "pos",
      "Sid": 144,
      "Bindings": {
@@ -3942,7 +3842,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "b972ca04-006e-46e4-9c77-86d02003260b",
+     "Id": "2e91d223-8bad-4a79-b901-fc3542f1779b",
      "Name": "aname box",
      "Sid": 145
     },
@@ -3953,11 +3853,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Davanti",
+     "Text": "AHEAD",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 274,
@@ -3965,7 +3864,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "3166ee40-22a8-4870-979d-ba0c41399237",
+     "Id": "650699e6-1263-4471-b01e-7f1d936c6a33",
      "Name": "aname label",
      "Sid": 146
     },
@@ -3980,7 +3879,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 274,
@@ -3988,14 +3886,14 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "6174515e-d4e9-484c-8b10-a8e77413d6c5",
+     "Id": "9b9ddc39-5c03-4999-b6bb-21ec10652ee1",
      "Name": "aname",
      "Sid": 147,
      "Bindings": {
       "Text": {
        "Formula": {
         "Interpreter": 1,
-        "Expression": "var v=$prop('External.RarePitWall.Race.AheadName'); return v ? String(v).substring(0,12) : '–';"
+        "Expression": "var v=$prop('External.RarePitWall.Race.AheadName'); if(!v) return '–'; v=String(v); return v.substring(0,12);"
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
@@ -4022,7 +3920,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "e1fe96d8-a00a-479a-8c7e-253344ba8641",
+     "Id": "6df339d1-b403-4f31-a1ab-913e31bf8262",
      "Name": "flaps box",
      "Sid": 148
     },
@@ -4033,11 +3931,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Giri benzina",
+     "Text": "LAPS",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 522,
@@ -4045,7 +3942,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "cbfd9538-df79-4bff-88b8-e44def0b91b2",
+     "Id": "7fb2953d-27d4-460c-bb36-6ab03f7d6e01",
      "Name": "flaps label",
      "Sid": 149
     },
@@ -4060,7 +3957,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 522,
@@ -4068,7 +3964,7 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "a8a59ad0-0cee-48e3-a47e-f94123087d4b",
+     "Id": "0828a52c-35c5-4705-ae4f-ccfc597f2c30",
      "Name": "flaps",
      "Sid": 150,
      "Bindings": {
@@ -4078,6 +3974,13 @@
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
+      },
+      "TextColor": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],0)>0 && isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],0)<2,'#FFFF4D6A','#FFFFFFFF')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "TextColor"
       }
      }
     },
@@ -4101,7 +4004,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "d9637c7e-d5c3-4822-9a76-7baf099655b2",
+     "Id": "b26004f2-5998-4f4d-94fb-798d7f7d522c",
      "Name": "tip box",
      "Sid": 151
     },
@@ -4112,11 +4015,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Consiglio",
+     "Text": "TIP",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 770,
@@ -4124,7 +4026,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "c0bc5da5-0e6d-46d1-bc6a-3fed457b0da3",
+     "Id": "0c21958c-a26b-417c-a3e2-b982b1d0869c",
      "Name": "tip label",
      "Sid": 152
     },
@@ -4139,7 +4041,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 770,
@@ -4147,14 +4048,14 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "bc149c98-7379-43f5-b72f-0df6ac876dc2",
+     "Id": "d270dc0c-4252-4a2f-89b2-3420f9ba4dc7",
      "Name": "tip",
      "Sid": 153,
      "Bindings": {
       "Text": {
        "Formula": {
         "Interpreter": 1,
-        "Expression": "var v=$prop('External.RarePitWall.Coach.Tip'); return v ? String(v).substring(0,11) : '–';"
+        "Expression": "var v=$prop('External.RarePitWall.Coach.Tip'); if(!v) return '–'; v=String(v); return v.substring(0,9);"
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
@@ -4188,7 +4089,7 @@
      "Width": 236,
      "Height": 112,
      "Visible": true,
-     "Id": "b35ac363-09c1-4cb1-b2d9-f376ab194e84",
+     "Id": "6214f77c-b6f8-4ee4-9914-25a9e470fa2f",
      "Name": "lap box",
      "Sid": 154
     },
@@ -4199,11 +4100,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Giro",
+     "Text": "LAP",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -4211,7 +4111,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "1fc0582c-3331-4ba6-80f8-30317bc3837e",
+     "Id": "b97857cc-f219-4876-880c-ab5ca5be10f2",
      "Name": "lap label",
      "Sid": 155
     },
@@ -4226,7 +4126,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -4234,7 +4133,7 @@
      "Width": 236,
      "Height": 78,
      "Visible": true,
-     "Id": "2440de60-df37-4924-82fe-0ba50daa5375",
+     "Id": "d33b8c22-a582-4a44-b0e3-5b6bd8c2eeaa",
      "Name": "lap",
      "Sid": 156,
      "Bindings": {
@@ -4267,7 +4166,7 @@
      "Width": 236,
      "Height": 175,
      "Visible": true,
-     "Id": "38e07c30-d9c8-420b-b571-10d132345921",
+     "Id": "55587af7-3c2b-49c4-bff3-1fc81f141ce2",
      "Name": "cdelta box",
      "Sid": 157
     },
@@ -4278,11 +4177,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Delta Coach",
+     "Text": "COACH Δ",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -4290,7 +4188,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "871fa761-4f7a-4072-92f2-6e752d8020e4",
+     "Id": "0f4fed2a-2d87-4f72-80c7-ea144e58bddb",
      "Name": "cdelta label",
      "Sid": 158
     },
@@ -4305,7 +4203,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -4313,7 +4210,7 @@
      "Width": 236,
      "Height": 141,
      "Visible": true,
-     "Id": "2c9b015a-2833-4c62-83f0-3652d7239b80",
+     "Id": "005f4da5-e286-4ece-a1d1-00e4c9dccf34",
      "Name": "cdelta",
      "Sid": 159,
      "Bindings": {
@@ -4328,7 +4225,7 @@
       "TextColor": {
        "Formula": {
         "Interpreter": 1,
-        "Expression": "var d=$prop('External.RarePitWall.Coach.Delta'); if(d===null||d===undefined) return '#FFFFFFFF'; return d<0?'#FF3DDC84':'#FFFF4D6A';"
+        "Expression": "var d=$prop('External.RarePitWall.Coach.Delta'); if(d===null||d===undefined) return '#FFFFFFFF'; return d<=0?'#FF3DDC84':'#FFFF4D6A';"
        },
        "Mode": 2,
        "TargetPropertyName": "TextColor"
@@ -4355,7 +4252,7 @@
      "Width": 236,
      "Height": 175,
      "Visible": true,
-     "Id": "8521130d-e91f-4ee6-af8d-c79554da6cdf",
+     "Id": "a1f9b6cf-fb1a-48f4-b1dd-a131ede72a0f",
      "Name": "cgear box",
      "Sid": 160
     },
@@ -4366,11 +4263,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Marcia · minima",
+     "Text": "GEAR·MIN",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -4378,7 +4274,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "ecefdab7-e7fa-45c1-96f7-e357a952ba43",
+     "Id": "e451ab2d-8ef1-46ed-81a1-240a88de219f",
      "Name": "cgear label",
      "Sid": 161
     },
@@ -4393,7 +4289,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -4401,7 +4296,7 @@
      "Width": 236,
      "Height": 141,
      "Visible": true,
-     "Id": "f972ac84-b014-479b-b8a7-5c3e311d38cf",
+     "Id": "9bfd3bdf-c140-4546-9007-633ce426b01c",
      "Name": "cgear",
      "Sid": 162,
      "Bindings": {
@@ -4435,7 +4330,7 @@
      "Width": 236,
      "Height": 175,
      "Visible": true,
-     "Id": "7409c0cc-434e-49d6-a7fa-4e757f63a453",
+     "Id": "e4af3d5f-2639-4fc9-b9db-baa6e18f2696",
      "Name": "cnext box",
      "Sid": 163
     },
@@ -4446,11 +4341,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Curva dopo",
+     "Text": "NEXT",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -4458,7 +4352,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "a15b6638-4a76-4660-8ee8-63c169d59268",
+     "Id": "e41e1c61-201e-4794-92f1-e1f5db732969",
      "Name": "cnext label",
      "Sid": 164
     },
@@ -4473,7 +4367,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -4481,14 +4374,14 @@
      "Width": 236,
      "Height": 141,
      "Visible": true,
-     "Id": "eca11a40-3178-4c34-b471-723b0d9d572d",
+     "Id": "58b354ed-04b6-44ab-9d15-9f2ac2d7bbc0",
      "Name": "cnext",
      "Sid": 165,
      "Bindings": {
       "Text": {
        "Formula": {
         "Interpreter": 1,
-        "Expression": "var v=$prop('External.RarePitWall.Coach.NextCorner'); return v ? String(v).replace('sinistra','sx').replace('destra','dx').substring(0,10) : '–';"
+        "Expression": "var v=$prop('External.RarePitWall.Coach.NextCorner'); if(!v) return '–'; v=String(v).replace('sinistra','sx').replace('destra','dx'); return v.substring(0,10);"
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
@@ -4515,7 +4408,7 @@
      "Width": 236,
      "Height": 175,
      "Visible": true,
-     "Id": "7b50c7fa-d5f7-48c3-a5bb-074b75530106",
+     "Id": "79190d58-0987-4c3c-b1e2-2c3c55d18db6",
      "Name": "catch box",
      "Sid": 166
     },
@@ -4526,11 +4419,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Ti prende",
+     "Text": "CATCH",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -4538,7 +4430,7 @@
      "Width": 236,
      "Height": 22,
      "Visible": true,
-     "Id": "082183f6-20c5-4a2d-a8ee-2f1b039de17d",
+     "Id": "e9ec1eb1-a009-451e-9fe5-a19d04f1a511",
      "Name": "catch label",
      "Sid": 167
     },
@@ -4553,7 +4445,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1018,
@@ -4561,7 +4452,7 @@
      "Width": 236,
      "Height": 141,
      "Visible": true,
-     "Id": "cc299cac-eb56-44ce-83c6-864b7bdec133",
+     "Id": "a3df717f-9c99-4b49-8933-e0e1b668c2d3",
      "Name": "catch",
      "Sid": 168,
      "Bindings": {
@@ -4602,7 +4493,7 @@
      "Width": 732,
      "Height": 360,
      "Visible": true,
-     "Id": "0d821387-edc5-4204-870c-e97a8d3d4a52",
+     "Id": "9360b40f-b38d-49c8-8244-6d7ff793ab17",
      "Name": "cambio",
      "Sid": 169
     },
@@ -4617,7 +4508,6 @@
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 294,
@@ -4625,7 +4515,7 @@
      "Width": 200,
      "Height": 24,
      "Visible": true,
-     "Id": "73ac8709-5cca-485d-bb3c-9e5e54ed49fe",
+     "Id": "f234f498-b321-482f-8064-9b844a77684f",
      "Name": "Item170",
      "Sid": 170
     },
@@ -4640,7 +4530,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 294,
@@ -4648,7 +4537,7 @@
      "Width": 200,
      "Height": 60,
      "Visible": true,
-     "Id": "a7d7a3bb-57fd-45fe-b89b-a5366a390d40",
+     "Id": "c33c6ac8-7f45-40fd-a3e7-1f9b40fa9cc7",
      "Name": "frenata",
      "Sid": 171,
      "Bindings": {
@@ -4681,7 +4570,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 514,
@@ -4689,7 +4577,7 @@
      "Width": 252,
      "Height": 360,
      "Visible": true,
-     "Id": "164a7f7d-6662-48b7-b4fb-546d87eb8500",
+     "Id": "5896aeb2-e324-4546-8a06-9f3a2183ff80",
      "Name": "curva",
      "Sid": 172,
      "Bindings": {
@@ -4714,7 +4602,6 @@
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 786,
@@ -4722,7 +4609,7 @@
      "Width": 200,
      "Height": 24,
      "Visible": true,
-     "Id": "0828f74e-b9ac-462f-acda-e1e6d01ebf3d",
+     "Id": "2d09b22d-945f-4c15-9663-8d60e16df668",
      "Name": "Item173",
      "Sid": 173
     },
@@ -4737,7 +4624,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 786,
@@ -4745,7 +4631,7 @@
      "Width": 200,
      "Height": 66,
      "Visible": true,
-     "Id": "b65f878e-a7f8-46f3-aa81-74f0bdf1e0d1",
+     "Id": "418eef95-85ff-4bd5-9c2d-3b2f999792a2",
      "Name": "verso",
      "Sid": 174,
      "Bindings": {
@@ -4779,7 +4665,7 @@
      "Width": 476.8,
      "Height": 112,
      "Visible": true,
-     "Id": "59d8011d-7f06-43d3-b19f-dcecd2ad16b6",
+     "Id": "9afae91c-2776-42c1-8b52-63f1bacaee39",
      "Name": "Serena box",
      "Sid": 175
     },
@@ -4790,11 +4676,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Serena",
+     "Text": "SERENA",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 26,
@@ -4802,7 +4687,7 @@
      "Width": 476.8,
      "Height": 22,
      "Visible": true,
-     "Id": "1e250471-82e4-4cf9-8044-618ed7a4baa9",
+     "Id": "d8979377-e294-4323-944b-d4de3d280da6",
      "Name": "Item176",
      "Sid": 176
     },
@@ -4817,7 +4702,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 36,
@@ -4825,14 +4709,14 @@
      "Width": 456.8,
      "Height": 74,
      "Visible": true,
-     "Id": "5153fb5b-821a-4f00-98fb-cad0e6615aab",
+     "Id": "f48ea3ad-441b-4939-95de-f0b0fad3bcdb",
      "Name": "Serena",
      "Sid": 177,
      "Bindings": {
       "Text": {
        "Formula": {
         "Interpreter": 1,
-        "Expression": "var v=$prop('External.RarePitWall.Serena.Text'); return v ? String(v).substring(0,34) : '–';"
+        "Expression": "var v=$prop('External.RarePitWall.Serena.Text'); return v ? String(v).substring(0,34) : 'Il Coach parte quando sei in pista con Rare Pit Wall acceso';"
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
@@ -4859,7 +4743,7 @@
      "Width": 238.4,
      "Height": 112,
      "Visible": true,
-     "Id": "1925713a-f81d-431f-95b9-7e16828f0bf9",
+     "Id": "00b097fb-5426-4af9-89ae-3dae448497d4",
      "Name": "ahead box",
      "Sid": 178
     },
@@ -4870,11 +4754,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Davanti",
+     "Text": "GAP ▲",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 514.8,
@@ -4882,7 +4765,7 @@
      "Width": 238.4,
      "Height": 22,
      "Visible": true,
-     "Id": "52d73996-eead-40ea-b6e3-bc9c0ba66291",
+     "Id": "ab2865da-866e-4480-9bf0-4f0b3cc4fdfc",
      "Name": "ahead label",
      "Sid": 179
     },
@@ -4897,7 +4780,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 514.8,
@@ -4905,14 +4787,14 @@
      "Width": 238.4,
      "Height": 78,
      "Visible": true,
-     "Id": "9d2ba0bc-d2a2-467d-bfd1-82bc544abe20",
+     "Id": "2592aaed-7495-442f-8b89-677ae9c66146",
      "Name": "ahead",
      "Sid": 180,
      "Bindings": {
       "Text": {
        "Formula": {
         "Interpreter": 1,
-        "Expression": "var v=$prop('External.RarePitWall.Race.GapAhead'); if(v===null||v===undefined) return '–'; return '+'+format(v,'0.0')+'';"
+        "Expression": "var v=$prop('External.RarePitWall.Race.GapAhead'); if(v===null||v===undefined) return '–'; return ''+format(v,'0.0')+'';"
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
@@ -4939,7 +4821,7 @@
      "Width": 238.4,
      "Height": 112,
      "Visible": true,
-     "Id": "13c1b022-474a-4268-868a-6edce03fa862",
+     "Id": "0147a34c-2ef7-441e-a00d-67e41f2fafe5",
      "Name": "behind box",
      "Sid": 181
     },
@@ -4950,11 +4832,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Dietro",
+     "Text": "GAP ▼",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 765.1999999999999,
@@ -4962,7 +4843,7 @@
      "Width": 238.4,
      "Height": 22,
      "Visible": true,
-     "Id": "25bc83f4-51c0-4c59-ad1d-68f9bd3bbb15",
+     "Id": "bd07cd94-bf5a-487d-8ee1-ed4bfcbe517a",
      "Name": "behind label",
      "Sid": 182
     },
@@ -4977,7 +4858,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 765.1999999999999,
@@ -4985,14 +4865,14 @@
      "Width": 238.4,
      "Height": 78,
      "Visible": true,
-     "Id": "c27d142c-1b4c-43d5-9ea9-4797f9dc8184",
+     "Id": "d0b6c491-3a9c-4c0f-ad82-43d818edcdfb",
      "Name": "behind",
      "Sid": 183,
      "Bindings": {
       "Text": {
        "Formula": {
         "Interpreter": 1,
-        "Expression": "var v=$prop('External.RarePitWall.Race.GapBehind'); if(v===null||v===undefined) return '–'; return '-'+format(v,'0.0')+'';"
+        "Expression": "var v=$prop('External.RarePitWall.Race.GapBehind'); if(v===null||v===undefined) return '–'; return ''+format(v,'0.0')+'';"
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
@@ -5019,7 +4899,7 @@
      "Width": 238.4,
      "Height": 112,
      "Visible": true,
-     "Id": "9a4bd4b3-8981-4460-9c8c-36c1fd788137",
+     "Id": "e91e8e22-2785-4f4e-94f3-4b60f08f2e5f",
      "Name": "catchl box",
      "Sid": 184
     },
@@ -5030,11 +4910,10 @@
      "FontWeight": "Normal",
      "FontStyle": "Normal",
      "FontSize": 16,
-     "Text": "Tra",
+     "Text": "IN",
      "TextColor": "#FFBDBDBD",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1015.5999999999999,
@@ -5042,7 +4921,7 @@
      "Width": 238.4,
      "Height": 22,
      "Visible": true,
-     "Id": "24e30f2b-6f0c-44ad-862e-2c4684152d6f",
+     "Id": "9b74347a-6b15-4d7a-ac24-cb0fec60c485",
      "Name": "catchl label",
      "Sid": 185
     },
@@ -5057,7 +4936,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 1015.5999999999999,
@@ -5065,7 +4943,7 @@
      "Width": 238.4,
      "Height": 78,
      "Visible": true,
-     "Id": "8dbbcf75-cb1c-4406-8edf-3ff6fc179917",
+     "Id": "4744afb5-fd8e-4f87-9cd1-6b16f8924d29",
      "Name": "catchl",
      "Sid": 186,
      "Bindings": {
@@ -5097,7 +4975,6 @@
      "TextColor": "#59FFFFFF",
      "HorizontalAlignment": 2,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 980,
@@ -5105,12 +4982,12 @@
      "Width": 280,
      "Height": 30,
      "Visible": true,
-     "Id": "02a7285c-1de0-4ba3-bfd7-9f7ecab7b1ca",
+     "Id": "d8913ccc-78df-488d-8c02-11ba2bc17b55",
      "Name": "pagina",
      "Sid": 141
     }
    ],
-   "Id": "a50e200f-8545-4d70-8593-d0ca78a27b22",
+   "Id": "7f75230e-7dc0-4414-85c7-bea7902efaae",
    "Name": "Coach",
    "Sid": 0
   },
@@ -5118,7 +4995,7 @@
    "InGameScreen": false,
    "IdleScreen": false,
    "PitScreen": false,
-   "ScreenId": "1e4ff918-a74b-488a-b084-3c913e7920b9",
+   "ScreenId": "a0296e35-d01f-4ae5-8fac-602599ab9d46",
    "ForegroundLayerScreenId": null,
    "BackgroundLayerScreenId": null,
    "IsForegroundLayer": true,
@@ -5131,17 +5008,17 @@
      "IsRectangleItem": true,
      "BackgroundColor": "#14FFFFFF",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
-     "Left": 347,
+     "Left": 227,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "c3c9ed30-2116-4576-9723-e43ca78f4200",
+     "Id": "0bc4e0f0-ef1f-4ef5-bd8b-1e94de735f7d",
      "Name": "luce 1 spenta",
      "Sid": 187
     },
@@ -5150,17 +5027,17 @@
      "IsRectangleItem": true,
      "BackgroundColor": "#FF19E05A",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
-     "Left": 347,
+     "Left": 227,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "f722d111-d816-4960-8adf-27521e848b18",
+     "Id": "f1df4d61-e489-403b-8abd-f91bb5a83aab",
      "Name": "luce 1",
      "Sid": 188,
      "Bindings": {
@@ -5178,17 +5055,17 @@
      "IsRectangleItem": true,
      "BackgroundColor": "#14FFFFFF",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
-     "Left": 407,
+     "Left": 311,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "39fb7bb5-7348-4054-b4b0-66994be4c392",
+     "Id": "30387817-74c1-415b-97cd-af17dbf303b6",
      "Name": "luce 2 spenta",
      "Sid": 189
     },
@@ -5197,17 +5074,17 @@
      "IsRectangleItem": true,
      "BackgroundColor": "#FF19E05A",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
-     "Left": 407,
+     "Left": 311,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "3c498567-d352-4db8-be43-5fde8aa4ad54",
+     "Id": "06f7b6b2-c9fd-446d-abcf-8afee85a3f5d",
      "Name": "luce 2",
      "Sid": 190,
      "Bindings": {
@@ -5225,17 +5102,17 @@
      "IsRectangleItem": true,
      "BackgroundColor": "#14FFFFFF",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
-     "Left": 467,
+     "Left": 395,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "79a8c983-eee9-4856-821c-c7cc6be9f31a",
+     "Id": "f1993857-8020-42fc-9f65-9160516966cc",
      "Name": "luce 3 spenta",
      "Sid": 191
     },
@@ -5244,17 +5121,17 @@
      "IsRectangleItem": true,
      "BackgroundColor": "#FF19E05A",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
-     "Left": 467,
+     "Left": 395,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "50c3f860-ce76-4ac6-818e-6ac2f621ba2c",
+     "Id": "53dc7a34-ede3-42f6-80e3-616f8122c141",
      "Name": "luce 3",
      "Sid": 192,
      "Bindings": {
@@ -5272,17 +5149,17 @@
      "IsRectangleItem": true,
      "BackgroundColor": "#14FFFFFF",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
-     "Left": 527,
+     "Left": 479,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "2bc8ceb6-1031-4e44-80c3-eef6b5d2071b",
+     "Id": "91263107-d612-48a2-a4a5-ad389bffc0c6",
      "Name": "luce 4 spenta",
      "Sid": 193
     },
@@ -5291,17 +5168,17 @@
      "IsRectangleItem": true,
      "BackgroundColor": "#FF19E05A",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
-     "Left": 527,
+     "Left": 479,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "14a3aece-30eb-4cee-8bd5-ae0d7d08607d",
+     "Id": "653aa65b-d8f3-4dd2-a3a5-941d60d64e27",
      "Name": "luce 4",
      "Sid": 194,
      "Bindings": {
@@ -5319,36 +5196,36 @@
      "IsRectangleItem": true,
      "BackgroundColor": "#14FFFFFF",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
-     "Left": 587,
+     "Left": 563,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "2300ddbd-eb5f-49ad-af4c-7d940c52ed6a",
+     "Id": "c897b0fe-c5de-4383-b7e5-529f8ab536db",
      "Name": "luce 5 spenta",
      "Sid": 195
     },
     {
      "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
      "IsRectangleItem": true,
-     "BackgroundColor": "#FF19E05A",
+     "BackgroundColor": "#FFFFD21A",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
-     "Left": 587,
+     "Left": 563,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "5c9de633-d5d2-4a97-9f59-52a01f692b21",
+     "Id": "7f8fdb97-228f-4c37-ae31-3be919dfd177",
      "Name": "luce 5",
      "Sid": 196,
      "Bindings": {
@@ -5366,17 +5243,17 @@
      "IsRectangleItem": true,
      "BackgroundColor": "#14FFFFFF",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
      "Left": 647,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "024f480e-7b25-41af-9492-5f2d9906bd24",
+     "Id": "de04043f-f721-4d39-9176-2d562bfce7c7",
      "Name": "luce 6 spenta",
      "Sid": 197
     },
@@ -5385,17 +5262,17 @@
      "IsRectangleItem": true,
      "BackgroundColor": "#FFFFD21A",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
      "Left": 647,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "0a959804-7f18-4d3a-b378-498deefa59b2",
+     "Id": "5361536c-dd10-46e7-9fa0-60edf0998165",
      "Name": "luce 6",
      "Sid": 198,
      "Bindings": {
@@ -5413,17 +5290,17 @@
      "IsRectangleItem": true,
      "BackgroundColor": "#14FFFFFF",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
-     "Left": 707,
+     "Left": 731,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "b4491535-719f-4d58-bc72-e7b1e616c174",
+     "Id": "34c76251-c0c5-44e3-b60b-58043f7e325b",
      "Name": "luce 7 spenta",
      "Sid": 199
     },
@@ -5432,17 +5309,17 @@
      "IsRectangleItem": true,
      "BackgroundColor": "#FFFFD21A",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
-     "Left": 707,
+     "Left": 731,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "6402b698-19c7-42a2-b04e-7cf51c468f6d",
+     "Id": "f34b078e-69e0-40da-9bd7-478217513c1c",
      "Name": "luce 7",
      "Sid": 200,
      "Bindings": {
@@ -5460,36 +5337,36 @@
      "IsRectangleItem": true,
      "BackgroundColor": "#14FFFFFF",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
-     "Left": 767,
+     "Left": 815,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "0912ad95-9698-4623-8cf5-2c48ed7863df",
+     "Id": "e8f4016c-9168-4644-a61f-4222c401fd2c",
      "Name": "luce 8 spenta",
      "Sid": 201
     },
     {
      "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
      "IsRectangleItem": true,
-     "BackgroundColor": "#FFFFD21A",
+     "BackgroundColor": "#FFFF2A2A",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
-     "Left": 767,
+     "Left": 815,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "60559573-5a74-41ae-83bf-ce5521c892a4",
+     "Id": "be536ec4-5234-4b61-991f-0119f3159698",
      "Name": "luce 8",
      "Sid": 202,
      "Bindings": {
@@ -5507,17 +5384,17 @@
      "IsRectangleItem": true,
      "BackgroundColor": "#14FFFFFF",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
-     "Left": 827,
+     "Left": 899,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "e25dc3f3-074c-4a05-aa33-3ba5853efa2b",
+     "Id": "d9e3560c-c7db-4e95-aedb-276a8cbf6608",
      "Name": "luce 9 spenta",
      "Sid": 203
     },
@@ -5526,17 +5403,17 @@
      "IsRectangleItem": true,
      "BackgroundColor": "#FFFF2A2A",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
-     "Left": 827,
+     "Left": 899,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "89919f60-4c02-4220-8256-6c5292bcaf0f",
+     "Id": "162f47df-abd6-4af8-a372-89fc9d1a0ef3",
      "Name": "luce 9",
      "Sid": 204,
      "Bindings": {
@@ -5554,42 +5431,101 @@
      "IsRectangleItem": true,
      "BackgroundColor": "#14FFFFFF",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
-     "Left": 887,
+     "Left": 983,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "7edc06ad-de93-4dbb-8385-629eab67ebf9",
+     "Id": "447dc071-cc33-4ae4-9b5b-ad517f663402",
      "Name": "luce 10 spenta",
      "Sid": 205
     },
     {
      "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
      "IsRectangleItem": true,
-     "BackgroundColor": "#FFFF2A2A",
+     "BackgroundColor": "#FF2A7BFF",
      "BorderStyle": {
-      "RadiusTopLeft": 23,
-      "RadiusTopRight": 23,
-      "RadiusBottomLeft": 23,
-      "RadiusBottomRight": 23
+      "RadiusTopLeft": 3,
+      "RadiusTopRight": 3,
+      "RadiusBottomLeft": 3,
+      "RadiusBottomRight": 3
      },
-     "Left": 887,
+     "Left": 983,
      "Top": 22,
-     "Width": 46,
+     "Width": 70,
      "Height": 46,
      "Visible": true,
-     "Id": "56b2a91b-d6b8-4a29-b0ed-3cb99bfddbc4",
+     "Id": "2a35667e-0de4-4cd2-b9d9-e5b72f2c97e0",
      "Name": "luce 10",
      "Sid": 206,
      "Bindings": {
       "Visible": {
        "Formula": {
         "Expression": "isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached],0)>0 || isnull([DataCorePlugin.GameData.NewData.CarSettings_CurrentDisplayedRPMPercent],0) >= 91"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF000000",
+     "BorderStyle": {
+      "RadiusTopLeft": 0,
+      "RadiusTopRight": 0,
+      "RadiusBottomLeft": 0,
+      "RadiusBottomRight": 0
+     },
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "69f134a6-bd2b-4432-985c-3b3d1c2dc627",
+     "Name": "avviso BANDIERA NERA",
+     "Sid": 207,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Black],0)>0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 70,
+     "Text": "BANDIERA NERA",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 1,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "c9b1efd2-ed50-4973-b39e-783b2b90d402",
+     "Name": "avviso BANDIERA NERA testo",
+     "Sid": 208,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Black],0)>0"
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
@@ -5611,13 +5547,13 @@
      "Width": 1280,
      "Height": 120,
      "Visible": true,
-     "Id": "3ab4c22e-fbec-4a34-8bf7-24519f254c2b",
-     "Name": "avviso LIMITATORE",
-     "Sid": 207,
+     "Id": "46de84f8-6c7f-4624-be52-5937c74666b8",
+     "Name": "avviso BLU",
+     "Sid": 209,
      "Bindings": {
       "Visible": {
        "Formula": {
-        "Expression": "isnull([DataCorePlugin.GameData.NewData.PitLimiterOn],0)>0"
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Blue],0)>0"
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
@@ -5631,11 +5567,10 @@
      "FontWeight": "Bold",
      "FontStyle": "Normal",
      "FontSize": 70,
-     "Text": "LIMITATORE",
+     "Text": "BLU",
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 0,
@@ -5643,13 +5578,13 @@
      "Width": 1280,
      "Height": 120,
      "Visible": true,
-     "Id": "a50ece59-a7a4-4194-9e3e-dc4e543c40f4",
-     "Name": "avviso LIMITATORE testo",
-     "Sid": 208,
+     "Id": "4eb0dcaa-7c2f-48e0-8031-c76c01552ca2",
+     "Name": "avviso BLU testo",
+     "Sid": 210,
      "Bindings": {
       "Visible": {
        "Formula": {
-        "Expression": "isnull([DataCorePlugin.GameData.NewData.PitLimiterOn],0)>0"
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Blue],0)>0"
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
@@ -5671,73 +5606,13 @@
      "Width": 1280,
      "Height": 120,
      "Visible": true,
-     "Id": "bfaa28b0-bfb2-41a0-a80c-3947ec5b0b22",
-     "Name": "avviso BANDIERA GIALLA",
-     "Sid": 209,
-     "Bindings": {
-      "Visible": {
-       "Formula": {
-        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Yellow],0)>0"
-       },
-       "Mode": 2,
-       "TargetPropertyName": "Visible"
-      }
-     }
-    },
-    {
-     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
-     "IsTextItem": true,
-     "Font": "Good Timing",
-     "FontWeight": "Bold",
-     "FontStyle": "Normal",
-     "FontSize": 70,
-     "Text": "BANDIERA GIALLA",
-     "TextColor": "#FF000000",
-     "HorizontalAlignment": 1,
-     "VerticalAlignment": 1,
-     "TextPadding": {},
-     "BackgroundColor": "#00FFFFFF",
-     "BorderStyle": {},
-     "Left": 0,
-     "Top": 300,
-     "Width": 1280,
-     "Height": 120,
-     "Visible": true,
-     "Id": "ffbdf44a-be74-4b44-8868-88678a44a413",
-     "Name": "avviso BANDIERA GIALLA testo",
-     "Sid": 210,
-     "Bindings": {
-      "Visible": {
-       "Formula": {
-        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Yellow],0)>0"
-       },
-       "Mode": 2,
-       "TargetPropertyName": "Visible"
-      }
-     }
-    },
-    {
-     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
-     "IsRectangleItem": true,
-     "BackgroundColor": "#FF2A7BFF",
-     "BorderStyle": {
-      "RadiusTopLeft": 0,
-      "RadiusTopRight": 0,
-      "RadiusBottomLeft": 0,
-      "RadiusBottomRight": 0
-     },
-     "Left": 0,
-     "Top": 300,
-     "Width": 1280,
-     "Height": 120,
-     "Visible": true,
-     "Id": "475af05a-1b24-4ee7-aecf-49265989310a",
-     "Name": "avviso BANDIERA BLU",
+     "Id": "af439fc5-9400-447c-be9f-28cc7db5a041",
+     "Name": "avviso GIALLA",
      "Sid": 211,
      "Bindings": {
       "Visible": {
        "Formula": {
-        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Blue],0)>0"
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Yellow],0)>0"
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
@@ -5751,11 +5626,10 @@
      "FontWeight": "Bold",
      "FontStyle": "Normal",
      "FontSize": 70,
-     "Text": "BANDIERA BLU",
-     "TextColor": "#FFFFFFFF",
+     "Text": "GIALLA",
+     "TextColor": "#FF000000",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 0,
@@ -5763,13 +5637,13 @@
      "Width": 1280,
      "Height": 120,
      "Visible": true,
-     "Id": "9704e17f-25e7-4ea7-98fa-5d77523f8abc",
-     "Name": "avviso BANDIERA BLU testo",
+     "Id": "c66ace26-6083-4ec8-846e-e71f53c9e23e",
+     "Name": "avviso GIALLA testo",
      "Sid": 212,
      "Bindings": {
       "Visible": {
        "Formula": {
-        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Blue],0)>0"
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Yellow],0)>0"
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
@@ -5779,7 +5653,7 @@
     {
      "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
      "IsRectangleItem": true,
-     "BackgroundColor": "#FFFF4D6A",
+     "BackgroundColor": "#FFFFFFFF",
      "BorderStyle": {
       "RadiusTopLeft": 0,
       "RadiusTopRight": 0,
@@ -5791,13 +5665,13 @@
      "Width": 1280,
      "Height": 120,
      "Visible": true,
-     "Id": "829b6ce0-72d3-45e6-99d2-27be8514be71",
-     "Name": "avviso BENZINA IN RISERVA",
+     "Id": "cfebafdd-1c07-4ed3-9b6b-42c518a81154",
+     "Name": "avviso ULTIMO GIRO",
      "Sid": 213,
      "Bindings": {
       "Visible": {
        "Formula": {
-        "Expression": "isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)>0 && isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)<2"
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_White],0)>0"
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
@@ -5811,11 +5685,10 @@
      "FontWeight": "Bold",
      "FontStyle": "Normal",
      "FontSize": 70,
-     "Text": "BENZINA IN RISERVA",
-     "TextColor": "#FFFFFFFF",
+     "Text": "ULTIMO GIRO",
+     "TextColor": "#FF000000",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 0,
@@ -5823,13 +5696,131 @@
      "Width": 1280,
      "Height": 120,
      "Visible": true,
-     "Id": "ec039ef0-bb4f-4717-a929-84b64f20228a",
-     "Name": "avviso BENZINA IN RISERVA testo",
+     "Id": "64aa8f57-5014-489e-84ca-0021b206b62e",
+     "Name": "avviso ULTIMO GIRO testo",
      "Sid": 214,
      "Bindings": {
       "Visible": {
        "Formula": {
-        "Expression": "isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)>0 && isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)<2"
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_White],0)>0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFF2A2A",
+     "BorderStyle": {
+      "RadiusTopLeft": 0,
+      "RadiusTopRight": 0,
+      "RadiusBottomLeft": 0,
+      "RadiusBottomRight": 0
+     },
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "71f4c11c-d971-48ef-a88b-a15c1974cb54",
+     "Name": "avviso LIMITATORE!",
+     "Sid": 215,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.IsInPitLane],0)>0 && isnull([DataCorePlugin.GameData.NewData.PitLimiterOn],0)=0 && isnull([DataCorePlugin.GameData.NewData.SpeedKmh],0)>30"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 70,
+     "Text": "LIMITATORE!",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 1,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "d1bfe2f0-5329-4be0-9b3e-a7fd68085a43",
+     "Name": "avviso LIMITATORE! testo",
+     "Sid": 216,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.IsInPitLane],0)>0 && isnull([DataCorePlugin.GameData.NewData.PitLimiterOn],0)=0 && isnull([DataCorePlugin.GameData.NewData.SpeedKmh],0)>30"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFF2A2A",
+     "BorderStyle": {
+      "RadiusTopLeft": 0,
+      "RadiusTopRight": 0,
+      "RadiusBottomLeft": 0,
+      "RadiusBottomRight": 0
+     },
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "d2ccfbbd-00ea-4576-ae3b-417825981f03",
+     "Name": "avviso BENZINA!",
+     "Sid": 217,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)>0 && isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)<1.5 && isnull([DataCorePlugin.GameData.NewData.IsInPitLane],0)=0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 70,
+     "Text": "BENZINA!",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 1,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "b1d738d1-b0a9-439c-ada5-d0d211324f40",
+     "Name": "avviso BENZINA! testo",
+     "Sid": 218,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)>0 && isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)<1.5 && isnull([DataCorePlugin.GameData.NewData.IsInPitLane],0)=0"
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
@@ -5837,7 +5828,7 @@
      }
     }
    ],
-   "Id": "17b354a5-a223-4ab0-9f28-1f5de980fbec",
+   "Id": "89751e50-0bf2-46e0-9e86-ac9ec884e6f0",
    "Name": "Luci e avvisi",
    "Sid": 0
   },
@@ -5845,7 +5836,7 @@
    "InGameScreen": false,
    "IdleScreen": false,
    "PitScreen": false,
-   "ScreenId": "6f47669a-4f8a-42b6-9428-c43439e01570",
+   "ScreenId": "9f098788-f3da-4f58-aaf1-c8d99b9f82ef",
    "ForegroundLayerScreenId": null,
    "BackgroundLayerScreenId": null,
    "IsForegroundLayer": false,
@@ -5868,12 +5859,12 @@
      "Width": 1280,
      "Height": 720,
      "Visible": true,
-     "Id": "a5c177cc-02c2-4175-8b38-5d87ee04b988",
+     "Id": "8b9f3b33-a117-4fe8-a83d-eb2709a859a2",
      "Name": "sfondo",
-     "Sid": 215
+     "Sid": 219
     }
    ],
-   "Id": "b38a701e-27c8-4552-9c37-434c26c834f7",
+   "Id": "40a72f1f-491e-48ad-8f95-a8bab89031e8",
    "Name": "Sfondo",
    "Sid": 0
   }

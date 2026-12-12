@@ -1,4 +1,5 @@
 {
+  "coachV1": true,
   "gt": {
     "style": "realistic",
     "center": "speed",
@@ -8,7 +9,8 @@
     "pages": [
       { "name": "Guida", "slots": ["delta", "fuel", "flaps", "togo", "lapcur", "last", "best", "inc", "tc", "map", "bias", "abs", "pos"] },
       { "name": "Tempi", "slots": ["s1", "s2", "s3", "ideal", "est", "last", "best", "delta", "lapcur", "lap", "pos", "togo", "inc"] },
-      { "name": "Strategia", "slots": ["fuel", "flaps", "ahead", "behind", "pos", "togo", "time", "inc", "track", "air", "bias", "lap", "delta"] }
+      { "name": "Strategia", "slots": ["fuel", "flaps", "ahead", "behind", "pos", "togo", "time", "inc", "track", "air", "bias", "lap", "delta"] },
+      { "name": "Coach", "coach": true, "slots": ["cdelta", "cgear", "cnext", "catch", "fueladd", "ahead", "behind", "catchl", "pos", "aname", "flaps", "tip", "lap"] }
     ]
   },
   "formula": {
@@ -20,7 +22,8 @@
     "pages": [
       { "name": "Guida", "slots": ["delta", "last", "best", "pos", "lapcur", "est", "ideal", "inc", "bias", "lap", "togo", "fuel", "flaps"] },
       { "name": "Tempi", "slots": ["s1", "s2", "s3", "ideal", "est", "last", "best", "delta", "lapcur", "lap", "pos", "togo", "inc"] },
-      { "name": "Strategia", "slots": ["fuel", "flaps", "ahead", "behind", "pos", "togo", "time", "inc", "track", "air", "bias", "lap", "delta"] }
+      { "name": "Strategia", "slots": ["fuel", "flaps", "ahead", "behind", "pos", "togo", "time", "inc", "track", "air", "bias", "lap", "delta"] },
+      { "name": "Coach", "coach": true, "slots": ["cdelta", "cgear", "cnext", "catch", "fueladd", "ahead", "behind", "catchl", "pos", "aname", "flaps", "tip", "lap"] }
     ]
   }
 }

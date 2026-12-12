@@ -264,7 +264,7 @@ const PAGES: Page[] = [
       also(["ov-radar", "tab-voce"]),
   },
   {
-    id: "tab-cruscotto", group: "Schede", title: "Cruscotto sul telefono", words: "telefono qr cruscotto caselle pagine stile rare realistic simple luci cambiata avvisi limitatore benzina bandiere gt formula",
+    id: "tab-cruscotto", group: "Schede", title: "Cruscotto sul telefono", words: "telefono qr cruscotto caselle pagine stile rare realistic simple luci cambiata avvisi limitatore benzina bandiere gt formula coach frenata serena simhub esporta",
     body: () =>
       head("Schede", "Cruscotto sul telefono", "Il telefono diventa il cruscotto dell'auto: marcia, luci di cambiata e le caselle che scegli tu.") +
       shot("tab-cruscotto", "La scheda Cruscotto con l'anteprima") +
@@ -280,9 +280,11 @@ const PAGES: Page[] = [
         ["Pagine", "Più pagine da scorrere col dito sul telefono. Doppio clic sul nome per cambiarlo."],
         ["Luci di cambiata", "Barra, pallini o tutto lo schermo che lampeggia; colori Rare o alto contrasto."],
         ["Avvisi a tutto schermo", "Bandiere, limitatore dimenticato in corsia box, benzina quasi finita."],
+        ["Pagina Coach", "Spunta «Pagina Coach» su una pagina: al centro la prossima curva con i metri alla frenata (la barra si riempie e diventa rossa quando frenare), in basso l'ultima frase di Serena. Tra le caselle ci sono anche delta del Coach, curva dopo, consiglio, chi ti raggiunge, benzina da mettere e nomi di chi è davanti e dietro."],
+        ["Esporta su SimHub", "Crea in SimHub due cruscotti uguali a questi, «Rare Pit Wall - Il mio cruscotto GT» e «… Formula». Premi di nuovo dopo ogni modifica: si riscrivono solo questi due."],
       ]) +
       tip("Si salva da solo: il telefono si aggiorna entro 2 secondi, anche in pista.") +
-      also(["faq"]),
+      also(["simhub", "faq"]),
   },
   {
     id: "tab-replay", group: "Schede", title: "Replay e clip", words: "replay momenti clip video highlight social reel discord commento esporta",
@@ -326,7 +328,8 @@ const PAGES: Page[] = [
         ["Come si mettono", "Scheda Collegamento → «Installa i cruscotti in SimHub». Li trovi in SimHub, Dash Studio, con il nome «Rare Pit Wall - …». Se SimHub era aperto, chiudilo e riaprilo per il carattere Good Timing."],
         ["Le 6 versioni", "Rare, Realistic e Simple, come il Cruscotto sul telefono, ognuno per GT (10 luci) e Formula (15 luci, le ultime blu)."],
         ["Le 4 pagine", "Guida, Tempi, Strategia e Coach (prossima curva, metri alla frenata, chi ti raggiunge, frase di Serena). Le cambi con il tasto che scegli in SimHub per «pagina successiva»."],
-        ["Avvisi", "Limitatore, bandiera gialla o blu e benzina in riserva compaiono in una fascia al centro."],
+        ["Avvisi", "Bandiere, limitatore dimenticato e benzina in riserva compaiono in una fascia al centro."],
+        ["Un cruscotto tuo", "Preparalo nella scheda Cruscotto (stile, pagine, caselle, pagina Coach) e premi «Esporta su SimHub»: è più comodo che modificarlo dentro SimHub, ed è uguale a quello del telefono."],
       ]) +
       kv("Coach", [
         ["Coach.Delta", "Secondi sul riferimento del Coach (negativo = più veloce)."],

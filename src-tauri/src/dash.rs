@@ -21,6 +21,21 @@ pub fn set_config(v: serde_json::Value) {
     c.1 = v;
 }
 
+/// Pagina Coach del Cruscotto (12/12/2026, richiesta di Gianluca: «falle uguali» tra telefono e SimHub):
+/// gli stessi valori che vanno a SimHub (overlay::simhub_values), preparati quando un telefono chiede i dati
+pub static COACH: Mutex<Option<serde_json::Map<String, serde_json::Value>>> = Mutex::new(None);
+/// ultima richiesta di /dati (millisecondi): il telefono è collegato se ha chiesto negli ultimi 3 secondi
+static LAST_ASK: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
+}
+
+/// un telefono (o l'anteprima della scheda Cruscotto) sta guardando il cruscotto
+pub fn active() -> bool {
+    now_ms() - LAST_ASK.load(std::sync::atomic::Ordering::Relaxed) < 3000
+}
+
 /// Dati per il cruscotto (aggiornati dalla lettura di iRacing)
 #[derive(Serialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
@@ -90,7 +105,12 @@ pub fn start(dash: Arc<Mutex<Dash>>) -> Option<String> {
             }
             let res = match path.as_str() {
                 "/dati" => {
-                    let body = serde_json::to_string(&*dash.lock().unwrap()).unwrap_or_default();
+                    LAST_ASK.store(now_ms(), std::sync::atomic::Ordering::Relaxed);
+                    let mut v = serde_json::to_value(&*dash.lock().unwrap()).unwrap_or_default();
+                    if let (Some(o), Some(c)) = (v.as_object_mut(), COACH.lock().unwrap().clone()) {
+                        o.insert("coach".into(), serde_json::Value::Object(c));
+                    }
+                    let body = v.to_string();
                     tiny_http::Response::from_string(body).with_header(header("Content-Type", "application/json")).with_header(header("Cache-Control", "no-store"))
                 }
                 // scheda Cruscotto: la configurazione della categoria in uso (o di quella chiesta dall'anteprima)

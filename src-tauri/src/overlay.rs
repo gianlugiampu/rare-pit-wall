@@ -2132,7 +2132,10 @@ fn start_reader(app: AppHandle) {
             let sec_bounds: Vec<f32> = if slow.sectors.len() >= 2 { slow.sectors.clone() } else { vec![0.0, 1.0 / 3.0, 2.0 / 3.0] };
             let smooth = bars_open || app.get_webview_window(&label("mappa")).is_some();
             // C1: con SimHub acceso servono le auto per distacchi e «chi ti raggiunge»
-            let sh = crate::simhub::on() && fast.connected;
+            let to_simhub = crate::simhub::on() && fast.connected;
+            // pagina Coach del Cruscotto sul telefono: gli stessi valori
+            let to_phone = crate::dash::active() && fast.connected;
+            let sh = to_simhub || to_phone;
             let read_cars = cars_win || bars_open || sh || (director && tick % 60 == 0);
             let need_cars = (bars_open || cars_win) && (smooth || tick % 2 == 0) || (director && tick % 60 == 0);
             let mut cars: Vec<Car> = vec![];
@@ -2207,7 +2210,13 @@ fn start_reader(app: AppHandle) {
                 }
             }
             if sh && tick % 6 == 0 {
-                crate::simhub::push(simhub_values(&fast, &slow, &cars));
+                let v = simhub_values(&fast, &slow, &cars);
+                *crate::dash::COACH.lock().unwrap() = to_phone.then(|| v.clone());
+                if to_simhub {
+                    crate::simhub::push(v);
+                }
+            } else if !sh && tick % 60 == 0 {
+                *crate::dash::COACH.lock().unwrap() = None;
             }
             if windows {
                 let frame = Frame { fast: &fast, slow: (tick % 15 == 0).then_some(&slow), cars: need_cars.then_some(&cars) };

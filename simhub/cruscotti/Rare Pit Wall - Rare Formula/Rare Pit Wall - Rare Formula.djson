@@ -1,6 +1,6 @@
 {
  "Version": 2,
- "Id": "0195fb39-0aff-45e5-9636-10b2891491f0",
+ "Id": "a3363601-90fd-48bb-bfe9-0791fce626af",
  "BaseHeight": 720,
  "BaseWidth": 1280,
  "BackgroundColor": "#FF0C0015",
@@ -9,9 +9,9 @@
    "InGameScreen": true,
    "IdleScreen": true,
    "PitScreen": false,
-   "ScreenId": "1fe7c503-9bb0-4f6e-ad0a-9ffe0b400b8e",
-   "ForegroundLayerScreenId": "05b78f0a-9b59-474f-99fd-2541b6ee486f",
-   "BackgroundLayerScreenId": "4d7149e4-5641-4659-8286-abe042069138",
+   "ScreenId": "01ecc44f-a391-48a2-b29c-52eba1c19667",
+   "ForegroundLayerScreenId": "b713b923-faf6-4dee-9c0b-73ea72e099f7",
+   "BackgroundLayerScreenId": "f5bce98f-07a9-4083-ba0a-d9c673f9075f",
    "IsForegroundLayer": false,
    "IsBackgroundLayer": false,
    "BackgroundColor": "#FF0C0015",
@@ -37,7 +37,7 @@
      "Width": 358.09523809523813,
      "Height": 178,
      "Visible": true,
-     "Id": "4082b3e5-e7bf-4a9b-a601-966103cf6c76",
+     "Id": "439a8910-016a-4084-a1b3-3b3df18e62fe",
      "Name": "delta box",
      "Sid": 1
     },
@@ -52,7 +52,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 62,
@@ -60,7 +59,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "eb5b6b11-b585-488e-b3a7-4d488280b898",
+     "Id": "0cc0e66f-0ceb-4751-bd88-62922f46c6cb",
      "Name": "delta label",
      "Sid": 2
     },
@@ -75,7 +74,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 60,
@@ -83,7 +81,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "a0d378e6-ee3c-4e6a-9ee6-a58d6f5213fc",
+     "Id": "3abc50df-e211-4fcb-9c94-fad11b11d1f6",
      "Name": "delta",
      "Sid": 3,
      "Bindings": {
@@ -125,7 +123,7 @@
      "Width": 358.09523809523813,
      "Height": 178,
      "Visible": true,
-     "Id": "b65f7915-d269-4a35-b985-02c19edb3060",
+     "Id": "4bf90447-8f80-49b1-a726-505c63956d56",
      "Name": "last box",
      "Sid": 4
     },
@@ -136,11 +134,10 @@
      "FontWeight": "Bold",
      "FontStyle": "Normal",
      "FontSize": 15,
-     "Text": "ULTIMO GIRO",
+     "Text": "ULTIMO",
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 62,
@@ -148,7 +145,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "9a85f77d-db2e-4b18-9cb7-f3923ed735d8",
+     "Id": "4a612c2d-c018-4938-9269-3bd977eea4e9",
      "Name": "last label",
      "Sid": 5
     },
@@ -163,7 +160,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 60,
@@ -171,7 +167,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "9053edc3-f7e8-45ba-b086-154bc90ce829",
+     "Id": "f10e51dd-2ab7-498d-8fe2-e278a7aec96a",
      "Name": "last",
      "Sid": 6,
      "Bindings": {
@@ -182,14 +178,6 @@
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
-      },
-      "TextColor": {
-       "Formula": {
-        "Interpreter": 1,
-        "Expression": "var l=$prop('DataCorePlugin.GameRawData.Telemetry.LapLastLapTime'), b=$prop('DataCorePlugin.GameRawData.Telemetry.LapBestLapTime'); return (l>0&&b>0&&l<=b)?'#FFB55CFF':'#FFFFC93C';"
-       },
-       "Mode": 2,
-       "TargetPropertyName": "TextColor"
       }
      }
     },
@@ -213,7 +201,7 @@
      "Width": 358.09523809523813,
      "Height": 178,
      "Visible": true,
-     "Id": "f014f3d4-ed73-4919-843a-7c63b1e0a49c",
+     "Id": "bdefd452-74f8-42a1-8123-29019aeb1618",
      "Name": "best box",
      "Sid": 7
     },
@@ -228,7 +216,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 62,
@@ -236,7 +223,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "91e4c7e1-a39a-4757-acff-040a715c8461",
+     "Id": "4ba00f83-a994-471c-87ee-a0c6bffc9a77",
      "Name": "best label",
      "Sid": 8
     },
@@ -251,7 +238,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 60,
@@ -259,7 +245,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "a92a7d75-95c2-4c5b-b624-cc89a1d1a97b",
+     "Id": "fb99eefe-f30c-4790-aa44-0465700b5e61",
      "Name": "best",
      "Sid": 9,
      "Bindings": {
@@ -300,7 +286,7 @@
      "Width": 358.09523809523813,
      "Height": 178,
      "Visible": true,
-     "Id": "31fc53ed-1a5a-4e2e-8c4c-61cab4238f2d",
+     "Id": "8ac9792e-4dea-4d03-9dad-872e4b12ab8e",
      "Name": "pos box",
      "Sid": 10
     },
@@ -315,7 +301,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 907.9047619047619,
@@ -323,7 +308,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "71b669ec-3960-4fd9-a5c8-d5fd3a698020",
+     "Id": "676aed23-766e-4e42-88c3-a9cf39c2d1bf",
      "Name": "pos label",
      "Sid": 11
     },
@@ -338,7 +323,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 905.9047619047619,
@@ -346,7 +330,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "64a20462-4d05-403b-ae74-6c5e738873c3",
+     "Id": "30879ab6-4bc8-41de-ac4d-aabee7dd2aef",
      "Name": "pos",
      "Sid": 12,
      "Bindings": {
@@ -379,7 +363,7 @@
      "Width": 358.09523809523813,
      "Height": 178,
      "Visible": true,
-     "Id": "3193d9d9-d73d-4c42-b9a0-f6f71ab47b1e",
+     "Id": "08f54fc6-efd3-467c-890e-5b932820fb62",
      "Name": "lapcur box",
      "Sid": 13
     },
@@ -394,7 +378,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 907.9047619047619,
@@ -402,7 +385,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "d198aff4-8573-4542-a5fe-aeadef988823",
+     "Id": "95731f4a-3b32-4f8f-b2c7-02c469007fc1",
      "Name": "lapcur label",
      "Sid": 14
     },
@@ -417,7 +400,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 905.9047619047619,
@@ -425,7 +407,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "8c194d98-4b5e-4472-9552-6d23902aadc0",
+     "Id": "594b84f8-72ca-4cd1-a0e9-37d73b25c641",
      "Name": "lapcur",
      "Sid": 15,
      "Bindings": {
@@ -459,7 +441,7 @@
      "Width": 358.09523809523813,
      "Height": 178,
      "Visible": true,
-     "Id": "cfbc78e8-f19e-464a-b625-4ed3b311a50e",
+     "Id": "140c3609-9070-465c-b454-0dae4b40fc46",
      "Name": "est box",
      "Sid": 16
     },
@@ -474,7 +456,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 907.9047619047619,
@@ -482,7 +463,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "0d528ab1-793a-483f-97a8-b7c97afdbcc0",
+     "Id": "37d22f47-a514-4cff-8506-fb8ca603ab54",
      "Name": "est label",
      "Sid": 17
     },
@@ -497,7 +478,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 905.9047619047619,
@@ -505,7 +485,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "aa45cd1a-5ae6-44f7-ac26-7ad6dfb9b657",
+     "Id": "05689831-1311-41fe-8fe6-e470f4730247",
      "Name": "est",
      "Sid": 18,
      "Bindings": {
@@ -548,7 +528,7 @@
      "Width": 440,
      "Height": 440,
      "Visible": true,
-     "Id": "f3882202-51e7-445a-8215-3307da2dd106",
+     "Id": "c125eb63-03b7-436c-9d79-fc5b47591d78",
      "Name": "anello",
      "Sid": 19
     },
@@ -563,7 +543,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 434.09523809523813,
@@ -571,7 +550,7 @@
      "Width": 411.8095238095238,
      "Height": 230,
      "Visible": true,
-     "Id": "4222d504-0491-4ae3-97b2-c76f5ef2aa51",
+     "Id": "8904871a-bddd-497d-8609-a023936b41ec",
      "Name": "marcia",
      "Sid": 20,
      "Bindings": {
@@ -595,21 +574,20 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 434.09523809523813,
      "Top": 472.4,
      "Width": 411.8095238095238,
-     "Height": 56,
+     "Height": 46,
      "Visible": true,
-     "Id": "7f61bbb3-ca33-402d-a971-f07e0ecfb848",
+     "Id": "2a0c1f6f-15dc-40e3-a97f-0c93e94d08cd",
      "Name": "velocità",
      "Sid": 21,
      "Bindings": {
       "Text": {
        "Formula": {
-        "Expression": "format(isnull([DataCorePlugin.GameData.NewData.SpeedKmh],0),'0')"
+        "Expression": "format(isnull([DataCorePlugin.GameData.NewData.SpeedKmh],0),'0')+' KM/H'"
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
@@ -627,7 +605,6 @@
      "TextColor": "#59FFFFFF",
      "HorizontalAlignment": 2,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 980,
@@ -635,12 +612,12 @@
      "Width": 280,
      "Height": 30,
      "Visible": true,
-     "Id": "5ebd066b-b9e8-4887-8405-1bf84a7fb37c",
+     "Id": "49483f63-297e-4ecf-872b-190b1c95436e",
      "Name": "pagina",
      "Sid": 0
     }
    ],
-   "Id": "52d89937-70d0-438b-9ad9-e72fe3a56403",
+   "Id": "9f2b5b27-f034-4dfa-ad2b-6fa6cee0a056",
    "Name": "Guida",
    "Sid": 0
   },
@@ -648,9 +625,9 @@
    "InGameScreen": true,
    "IdleScreen": true,
    "PitScreen": false,
-   "ScreenId": "0d0324e5-dec3-4aa4-b471-b7ce04fcde96",
-   "ForegroundLayerScreenId": "05b78f0a-9b59-474f-99fd-2541b6ee486f",
-   "BackgroundLayerScreenId": "4d7149e4-5641-4659-8286-abe042069138",
+   "ScreenId": "34160e68-a67d-46dc-8fd9-96f4ccccf236",
+   "ForegroundLayerScreenId": "b713b923-faf6-4dee-9c0b-73ea72e099f7",
+   "BackgroundLayerScreenId": "f5bce98f-07a9-4083-ba0a-d9c673f9075f",
    "IsForegroundLayer": false,
    "IsBackgroundLayer": false,
    "BackgroundColor": "#FF0C0015",
@@ -676,7 +653,7 @@
      "Width": 358.09523809523813,
      "Height": 178,
      "Visible": true,
-     "Id": "53bf7082-9ca9-48ac-b542-ef2083c95db9",
+     "Id": "19625564-2b86-4593-a9ae-b498d4e9171b",
      "Name": "s1 box",
      "Sid": 23
     },
@@ -691,7 +668,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 62,
@@ -699,7 +675,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "b2c4c037-78f2-4738-9d4c-74edfe04c642",
+     "Id": "c9fd76ff-a51e-45db-8a0a-f1dce714ab1f",
      "Name": "s1 label",
      "Sid": 24
     },
@@ -714,7 +690,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 60,
@@ -722,7 +697,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "0e42e574-5237-4f3c-badc-e6471c63076d",
+     "Id": "aaef1ac0-15b0-4379-b559-094aaa8321c1",
      "Name": "s1",
      "Sid": 25,
      "Bindings": {
@@ -756,7 +731,7 @@
      "Width": 358.09523809523813,
      "Height": 178,
      "Visible": true,
-     "Id": "f760f80b-39a3-4a01-8ed7-ab4252ae3f92",
+     "Id": "064b2681-5a28-499c-9e22-b6d3c3e06f8c",
      "Name": "s2 box",
      "Sid": 26
     },
@@ -771,7 +746,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 62,
@@ -779,7 +753,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "8f4e5d37-7a96-4759-8aed-9e5bdfa2f652",
+     "Id": "83559130-153b-4dec-bd6b-0d9dc714367c",
      "Name": "s2 label",
      "Sid": 27
     },
@@ -794,7 +768,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 60,
@@ -802,7 +775,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "5f73bb98-71ee-4220-90b9-a0dfcf2f553b",
+     "Id": "bd5dafd0-199b-452b-9c21-2eb703d821f0",
      "Name": "s2",
      "Sid": 28,
      "Bindings": {
@@ -836,7 +809,7 @@
      "Width": 358.09523809523813,
      "Height": 178,
      "Visible": true,
-     "Id": "4502283c-0f7b-4d5f-a9ca-0601ca95363e",
+     "Id": "b6ed09cb-3717-4161-8084-14163fe6b64c",
      "Name": "s3 box",
      "Sid": 29
     },
@@ -851,7 +824,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 62,
@@ -859,7 +831,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "bd9bd294-7ac1-4f18-a9fc-e201b392f4a5",
+     "Id": "1369ba6f-98c7-4e15-ada0-04c2b9e7384f",
      "Name": "s3 label",
      "Sid": 30
     },
@@ -874,7 +846,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 60,
@@ -882,7 +853,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "f1de868e-2855-4053-9449-c7fa5a811d26",
+     "Id": "335b9f17-c51b-4dfd-896c-d59e4e0e62f4",
      "Name": "s3",
      "Sid": 31,
      "Bindings": {
@@ -916,7 +887,7 @@
      "Width": 358.09523809523813,
      "Height": 178,
      "Visible": true,
-     "Id": "8a7354e6-aaf4-4604-a237-097b1579cb2c",
+     "Id": "296bdf8a-c159-42bf-811f-dc7ce8beeaa1",
      "Name": "ideal box",
      "Sid": 32
     },
@@ -931,7 +902,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 907.9047619047619,
@@ -939,7 +909,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "942af8b8-6c28-4cc9-857c-56012e707ab2",
+     "Id": "0c374ec4-6b97-4806-aa80-95f750c21825",
      "Name": "ideal label",
      "Sid": 33
     },
@@ -954,7 +924,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 905.9047619047619,
@@ -962,7 +931,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "8831b67b-db87-4dbf-9419-ba65a945bb89",
+     "Id": "966514da-0b37-4151-aca0-1908f31a2915",
      "Name": "ideal",
      "Sid": 34,
      "Bindings": {
@@ -996,7 +965,7 @@
      "Width": 358.09523809523813,
      "Height": 178,
      "Visible": true,
-     "Id": "bcadef3c-0d94-445c-8238-7e84f6bd4014",
+     "Id": "db271f5c-1cd9-4e8d-beec-e53f622cbd6f",
      "Name": "est box",
      "Sid": 35
     },
@@ -1011,7 +980,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 907.9047619047619,
@@ -1019,7 +987,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "48d0e79b-9418-4422-a813-39c2f3952de1",
+     "Id": "9b50ca5d-c7ea-4147-9e92-29084582de5e",
      "Name": "est label",
      "Sid": 36
     },
@@ -1034,7 +1002,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 905.9047619047619,
@@ -1042,7 +1009,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "0dab6b15-03ed-44fa-b6e4-0f20fa5fbb97",
+     "Id": "56ed7e48-6705-4406-aee8-253be6f3011c",
      "Name": "est",
      "Sid": 37,
      "Bindings": {
@@ -1076,7 +1043,7 @@
      "Width": 358.09523809523813,
      "Height": 178,
      "Visible": true,
-     "Id": "34184c6a-fb09-4800-b2fb-28f10cc8dfad",
+     "Id": "e170f064-690f-4250-b837-ee9b6c597aaa",
      "Name": "last box",
      "Sid": 38
     },
@@ -1087,11 +1054,10 @@
      "FontWeight": "Bold",
      "FontStyle": "Normal",
      "FontSize": 15,
-     "Text": "ULTIMO GIRO",
+     "Text": "ULTIMO",
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 907.9047619047619,
@@ -1099,7 +1065,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "ab02883b-ffdf-4bb7-b1e3-7e032772abd6",
+     "Id": "0172b0e8-21fd-4139-90a5-4a1151b63302",
      "Name": "last label",
      "Sid": 39
     },
@@ -1114,7 +1080,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 905.9047619047619,
@@ -1122,7 +1087,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "512e96a2-bdea-41a9-b8b6-e60474a4ac91",
+     "Id": "1ac3dcad-a372-4dbd-92c1-acb2454970a2",
      "Name": "last",
      "Sid": 40,
      "Bindings": {
@@ -1133,14 +1098,6 @@
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
-      },
-      "TextColor": {
-       "Formula": {
-        "Interpreter": 1,
-        "Expression": "var l=$prop('DataCorePlugin.GameRawData.Telemetry.LapLastLapTime'), b=$prop('DataCorePlugin.GameRawData.Telemetry.LapBestLapTime'); return (l>0&&b>0&&l<=b)?'#FFB55CFF':'#FFFFC93C';"
-       },
-       "Mode": 2,
-       "TargetPropertyName": "TextColor"
       }
      }
     },
@@ -1173,7 +1130,7 @@
      "Width": 440,
      "Height": 440,
      "Visible": true,
-     "Id": "a362fc41-675d-4199-ba47-22cdfcbc4ab1",
+     "Id": "ed3134c8-f7b3-4b5a-8756-c843ee1a80f7",
      "Name": "anello",
      "Sid": 41
     },
@@ -1188,7 +1145,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 434.09523809523813,
@@ -1196,7 +1152,7 @@
      "Width": 411.8095238095238,
      "Height": 230,
      "Visible": true,
-     "Id": "0b24c786-784a-4d9f-af5a-86bca8aebd4c",
+     "Id": "5e1e7e0f-b076-4a40-a892-4fbbbbbfaca7",
      "Name": "marcia",
      "Sid": 42,
      "Bindings": {
@@ -1220,21 +1176,20 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 434.09523809523813,
      "Top": 472.4,
      "Width": 411.8095238095238,
-     "Height": 56,
+     "Height": 46,
      "Visible": true,
-     "Id": "7b78dd7c-da89-470a-b5da-9a95bb410e21",
+     "Id": "e02cafb8-6090-4a9f-806a-9e9ffc9a412c",
      "Name": "velocità",
      "Sid": 43,
      "Bindings": {
       "Text": {
        "Formula": {
-        "Expression": "format(isnull([DataCorePlugin.GameData.NewData.SpeedKmh],0),'0')"
+        "Expression": "format(isnull([DataCorePlugin.GameData.NewData.SpeedKmh],0),'0')+' KM/H'"
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
@@ -1252,7 +1207,6 @@
      "TextColor": "#59FFFFFF",
      "HorizontalAlignment": 2,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 980,
@@ -1260,12 +1214,12 @@
      "Width": 280,
      "Height": 30,
      "Visible": true,
-     "Id": "f98b6d81-facb-4eb7-baab-28f688959654",
+     "Id": "e51bcf08-90fd-4765-88c7-018c22d02e28",
      "Name": "pagina",
      "Sid": 22
     }
    ],
-   "Id": "477b8a5d-57d0-4687-8311-366934c9e213",
+   "Id": "94ffe2e8-c6d3-42bd-bc78-9807a6166050",
    "Name": "Tempi",
    "Sid": 0
   },
@@ -1273,9 +1227,9 @@
    "InGameScreen": true,
    "IdleScreen": true,
    "PitScreen": false,
-   "ScreenId": "3b0fadb0-66dc-4345-a33e-3a172656c058",
-   "ForegroundLayerScreenId": "05b78f0a-9b59-474f-99fd-2541b6ee486f",
-   "BackgroundLayerScreenId": "4d7149e4-5641-4659-8286-abe042069138",
+   "ScreenId": "73fa8087-b181-4b7c-9386-86fbe18e0132",
+   "ForegroundLayerScreenId": "b713b923-faf6-4dee-9c0b-73ea72e099f7",
+   "BackgroundLayerScreenId": "f5bce98f-07a9-4083-ba0a-d9c673f9075f",
    "IsForegroundLayer": false,
    "IsBackgroundLayer": false,
    "BackgroundColor": "#FF0C0015",
@@ -1301,7 +1255,7 @@
      "Width": 358.09523809523813,
      "Height": 178,
      "Visible": true,
-     "Id": "d4aff37d-30bd-4bed-86a1-18cb85554c7a",
+     "Id": "c743afef-2392-4d3f-9dda-d4f0bb29a742",
      "Name": "fuel box",
      "Sid": 45
     },
@@ -1316,7 +1270,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 62,
@@ -1324,7 +1277,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "d5d3c272-5286-4467-9df6-20bb1fd159cc",
+     "Id": "20eb4980-5646-4b48-87cd-53a3d6dfb817",
      "Name": "fuel label",
      "Sid": 46
     },
@@ -1339,7 +1292,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 60,
@@ -1347,7 +1299,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "17a53a9b-8e2f-4dac-b355-6af7a0c40e03",
+     "Id": "79e746c1-b2d6-4ac2-bbbe-e19b69606f75",
      "Name": "fuel",
      "Sid": 47,
      "Bindings": {
@@ -1380,7 +1332,7 @@
      "Width": 358.09523809523813,
      "Height": 178,
      "Visible": true,
-     "Id": "6237e3e1-3a5f-4555-a6db-776b09bf18cc",
+     "Id": "55257f6f-4335-4260-bdd8-b0a3d3a19084",
      "Name": "flaps box",
      "Sid": 48
     },
@@ -1395,7 +1347,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 62,
@@ -1403,7 +1354,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "18f9e971-4910-40da-a045-1e3068d79d00",
+     "Id": "a0c0efa4-d4d7-4306-ba1b-20b76b83f52f",
      "Name": "flaps label",
      "Sid": 49
     },
@@ -1418,7 +1369,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 60,
@@ -1426,7 +1376,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "9ed55af8-6e17-4317-947c-bbbbd3223944",
+     "Id": "f048f5a9-abea-43b6-9e05-3147c14f00d6",
      "Name": "flaps",
      "Sid": 50,
      "Bindings": {
@@ -1436,6 +1386,13 @@
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
+      },
+      "TextColor": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],0)>0 && isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],0)<2,'#FFFF4D6A','#FFFFFFFF')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "TextColor"
       }
      }
     },
@@ -1459,7 +1416,7 @@
      "Width": 358.09523809523813,
      "Height": 178,
      "Visible": true,
-     "Id": "59b9cbbb-f1ed-4ed2-b0ce-d34075f0ba05",
+     "Id": "d71b0b5f-ad29-40a6-89ee-74308d59937f",
      "Name": "ahead box",
      "Sid": 51
     },
@@ -1474,7 +1431,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 62,
@@ -1482,7 +1438,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "a50841b5-ebe2-493b-b58e-78883bbf7570",
+     "Id": "ac4c95b5-3af1-46e3-a33a-0738e237a95a",
      "Name": "ahead label",
      "Sid": 52
     },
@@ -1497,7 +1453,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 60,
@@ -1505,14 +1460,14 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "ed7f441e-1392-4605-b03a-3f850191859d",
+     "Id": "3e85245e-1577-4159-908c-31f29f9cbfde",
      "Name": "ahead",
      "Sid": 53,
      "Bindings": {
       "Text": {
        "Formula": {
         "Interpreter": 1,
-        "Expression": "var v=$prop('External.RarePitWall.Race.GapAhead'); if(v===null||v===undefined) return '–'; return '+'+format(v,'0.0')+'';"
+        "Expression": "var v=$prop('External.RarePitWall.Race.GapAhead'); if(v===null||v===undefined) return '–'; return ''+format(v,'0.0')+'';"
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
@@ -1539,7 +1494,7 @@
      "Width": 358.09523809523813,
      "Height": 178,
      "Visible": true,
-     "Id": "70e60bac-27fb-4f5f-96d5-d31544e53be6",
+     "Id": "be7ca3d0-5286-4779-b0a1-e35b671fd639",
      "Name": "behind box",
      "Sid": 54
     },
@@ -1554,7 +1509,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 907.9047619047619,
@@ -1562,7 +1516,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "f2191f7a-da2a-459e-9ff5-c8dc29505ba8",
+     "Id": "fe9747e1-e8cc-4086-9ad4-b10da47a86cd",
      "Name": "behind label",
      "Sid": 55
     },
@@ -1577,7 +1531,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 905.9047619047619,
@@ -1585,14 +1538,14 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "1cb6600f-a250-48fd-802e-d12bce3433e7",
+     "Id": "7f2b9895-9612-41c2-a617-c4b249057039",
      "Name": "behind",
      "Sid": 56,
      "Bindings": {
       "Text": {
        "Formula": {
         "Interpreter": 1,
-        "Expression": "var v=$prop('External.RarePitWall.Race.GapBehind'); if(v===null||v===undefined) return '–'; return '-'+format(v,'0.0')+'';"
+        "Expression": "var v=$prop('External.RarePitWall.Race.GapBehind'); if(v===null||v===undefined) return '–'; return ''+format(v,'0.0')+'';"
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
@@ -1619,7 +1572,7 @@
      "Width": 358.09523809523813,
      "Height": 178,
      "Visible": true,
-     "Id": "0ff0ad16-edbe-45cc-b06e-a6cbc646406e",
+     "Id": "731392de-a671-4721-a60b-6d5f078fd198",
      "Name": "pos box",
      "Sid": 57
     },
@@ -1634,7 +1587,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 907.9047619047619,
@@ -1642,7 +1594,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "b59533a8-13ee-4865-90e5-3adc2caa5490",
+     "Id": "ef11bc0a-472b-4816-b409-cb11eedb6c3d",
      "Name": "pos label",
      "Sid": 58
     },
@@ -1657,7 +1609,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 905.9047619047619,
@@ -1665,7 +1616,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "83519cdc-83c6-45b0-8cf3-f59fb1e297ee",
+     "Id": "af5489d4-05b9-4f1b-a696-fd7b1e3b6c00",
      "Name": "pos",
      "Sid": 59,
      "Bindings": {
@@ -1698,7 +1649,7 @@
      "Width": 358.09523809523813,
      "Height": 178,
      "Visible": true,
-     "Id": "9d5ffc47-f73d-47cc-bc0f-f9e439b1f1c6",
+     "Id": "9cff5056-e1ed-48d6-b3a5-42ab57edb0b0",
      "Name": "togo box",
      "Sid": 60
     },
@@ -1713,7 +1664,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 907.9047619047619,
@@ -1721,7 +1671,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "0b186272-498d-443b-b84b-1687e8b64e92",
+     "Id": "546bdb01-8164-4549-bbd8-b6eb02370162",
      "Name": "togo label",
      "Sid": 61
     },
@@ -1736,7 +1686,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 905.9047619047619,
@@ -1744,7 +1693,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "ab992069-4b18-43d0-b831-c4a5c688cc9e",
+     "Id": "4f31c20c-6fdb-428c-9ec1-518771fcc882",
      "Name": "togo",
      "Sid": 62,
      "Bindings": {
@@ -1786,7 +1735,7 @@
      "Width": 440,
      "Height": 440,
      "Visible": true,
-     "Id": "8ab4bbdd-cc93-49d9-8654-432e66aa8c57",
+     "Id": "83d396e2-4b00-45c1-b3f5-047aeac34d9d",
      "Name": "anello",
      "Sid": 63
     },
@@ -1801,7 +1750,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 434.09523809523813,
@@ -1809,7 +1757,7 @@
      "Width": 411.8095238095238,
      "Height": 230,
      "Visible": true,
-     "Id": "fad96f3f-cd4b-41a2-b829-193711f481b1",
+     "Id": "e7d31f90-f3ee-4fb0-84b4-4e6e103bf775",
      "Name": "marcia",
      "Sid": 64,
      "Bindings": {
@@ -1833,21 +1781,20 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 434.09523809523813,
      "Top": 472.4,
      "Width": 411.8095238095238,
-     "Height": 56,
+     "Height": 46,
      "Visible": true,
-     "Id": "62d2deac-72da-48c5-a3fa-d6d5f213ca93",
+     "Id": "dd91467e-52db-4ded-8f7b-ed645ad30119",
      "Name": "velocità",
      "Sid": 65,
      "Bindings": {
       "Text": {
        "Formula": {
-        "Expression": "format(isnull([DataCorePlugin.GameData.NewData.SpeedKmh],0),'0')"
+        "Expression": "format(isnull([DataCorePlugin.GameData.NewData.SpeedKmh],0),'0')+' KM/H'"
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
@@ -1865,7 +1812,6 @@
      "TextColor": "#59FFFFFF",
      "HorizontalAlignment": 2,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 980,
@@ -1873,12 +1819,12 @@
      "Width": 280,
      "Height": 30,
      "Visible": true,
-     "Id": "65b4a7aa-d7f0-4271-9f55-7e10948120f6",
+     "Id": "95720909-4f2f-4a6f-bc1f-cc1404d9aad1",
      "Name": "pagina",
      "Sid": 44
     }
    ],
-   "Id": "5f87223b-dacb-4794-b158-19010b232088",
+   "Id": "b93192ba-159d-45d2-9b92-2a9511199af4",
    "Name": "Strategia",
    "Sid": 0
   },
@@ -1886,9 +1832,9 @@
    "InGameScreen": true,
    "IdleScreen": true,
    "PitScreen": false,
-   "ScreenId": "45cb9bd7-94ae-4888-a599-aaef1be25c25",
-   "ForegroundLayerScreenId": "05b78f0a-9b59-474f-99fd-2541b6ee486f",
-   "BackgroundLayerScreenId": "4d7149e4-5641-4659-8286-abe042069138",
+   "ScreenId": "14945a63-9b73-48f3-b150-8945f0ac72aa",
+   "ForegroundLayerScreenId": "b713b923-faf6-4dee-9c0b-73ea72e099f7",
+   "BackgroundLayerScreenId": "f5bce98f-07a9-4083-ba0a-d9c673f9075f",
    "IsForegroundLayer": false,
    "IsBackgroundLayer": false,
    "BackgroundColor": "#FF0C0015",
@@ -1914,7 +1860,7 @@
      "Width": 358.09523809523813,
      "Height": 157.33333333333334,
      "Visible": true,
-     "Id": "6de336ee-b18a-4d73-adc8-89fb88533325",
+     "Id": "dbc654d8-162c-4bdc-a4af-7e7d6e6dfc22",
      "Name": "cdelta box",
      "Sid": 67
     },
@@ -1929,7 +1875,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 62,
@@ -1937,7 +1882,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "ab8adc83-1045-4845-9480-497a02af02a1",
+     "Id": "5c7319fa-abc7-45ef-92d7-4035039ce6cf",
      "Name": "cdelta label",
      "Sid": 68
     },
@@ -1952,7 +1897,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 60,
@@ -1960,7 +1904,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "36f95b39-87c8-4bba-9dd1-982ebc140a38",
+     "Id": "5a0c3a98-569b-42ba-a4b6-396a6d36aca1",
      "Name": "cdelta",
      "Sid": 69,
      "Bindings": {
@@ -1975,7 +1919,7 @@
       "TextColor": {
        "Formula": {
         "Interpreter": 1,
-        "Expression": "var d=$prop('External.RarePitWall.Coach.Delta'); if(d===null||d===undefined) return '#FFFFFFFF'; return d<0?'#FF3DDC84':'#FFFF4D6A';"
+        "Expression": "var d=$prop('External.RarePitWall.Coach.Delta'); if(d===null||d===undefined) return '#FFFFFFFF'; return d<=0?'#FF3DDC84':'#FFFF4D6A';"
        },
        "Mode": 2,
        "TargetPropertyName": "TextColor"
@@ -2002,7 +1946,7 @@
      "Width": 358.09523809523813,
      "Height": 157.33333333333334,
      "Visible": true,
-     "Id": "a4a05bcd-cc70-420f-9b5e-4ae6cbd24fea",
+     "Id": "d742b59a-8d5d-4a15-826f-106f9988e052",
      "Name": "cgear box",
      "Sid": 70
     },
@@ -2017,7 +1961,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 62,
@@ -2025,7 +1968,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "8a7b470e-8ae3-4501-860a-1d84bcbc52dd",
+     "Id": "37e8e54f-3ce0-4c9d-99c0-9f04a3d42811",
      "Name": "cgear label",
      "Sid": 71
     },
@@ -2040,7 +1983,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 60,
@@ -2048,7 +1990,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "89f47663-8677-4c38-b6d2-aa50102022e9",
+     "Id": "256a8a3b-4f95-4ba7-b111-a4de648d5942",
      "Name": "cgear",
      "Sid": 72,
      "Bindings": {
@@ -2082,7 +2024,7 @@
      "Width": 358.09523809523813,
      "Height": 157.33333333333334,
      "Visible": true,
-     "Id": "386039ea-6602-44ee-ba6f-5098aadb2266",
+     "Id": "8a1b526d-97a1-420c-b9c5-62f8842b04bc",
      "Name": "cnext box",
      "Sid": 73
     },
@@ -2097,7 +2039,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 62,
@@ -2105,7 +2046,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "18b8a2fa-4caa-45b9-9b55-bc4315b993de",
+     "Id": "6cd22d1b-24b6-447f-8c98-8583342c67d0",
      "Name": "cnext label",
      "Sid": 74
     },
@@ -2120,7 +2061,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 60,
@@ -2128,14 +2068,14 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "53162318-03ad-45d4-83f3-3977e5317fa5",
+     "Id": "313a9f3f-84a8-4770-b9aa-1d0800f70088",
      "Name": "cnext",
      "Sid": 75,
      "Bindings": {
       "Text": {
        "Formula": {
         "Interpreter": 1,
-        "Expression": "var v=$prop('External.RarePitWall.Coach.NextCorner'); return v ? String(v).replace('sinistra','sx').replace('destra','dx').substring(0,10) : '–';"
+        "Expression": "var v=$prop('External.RarePitWall.Coach.NextCorner'); if(!v) return '–'; v=String(v).replace('sinistra','sx').replace('destra','dx'); return v.substring(0,10);"
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
@@ -2162,7 +2102,7 @@
      "Width": 358.09523809523813,
      "Height": 157.33333333333334,
      "Visible": true,
-     "Id": "705bf9c8-8227-4819-9193-b0f5457d34b8",
+     "Id": "4635e67a-2423-4e9e-8005-aceba28c7804",
      "Name": "catch box",
      "Sid": 76
     },
@@ -2177,7 +2117,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 907.9047619047619,
@@ -2185,7 +2124,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "b1435326-a2e5-444e-a757-b736c2b2d6e5",
+     "Id": "6feee643-e4c9-42ab-9674-adb4f85d9cff",
      "Name": "catch label",
      "Sid": 77
     },
@@ -2200,7 +2139,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 905.9047619047619,
@@ -2208,7 +2146,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "4f28648d-fb94-49a2-91a4-00d94c8a1843",
+     "Id": "d47d37e1-22c0-4bb7-a60c-1aca887208f4",
      "Name": "catch",
      "Sid": 78,
      "Bindings": {
@@ -2249,7 +2187,7 @@
      "Width": 358.09523809523813,
      "Height": 157.33333333333334,
      "Visible": true,
-     "Id": "21cdb3bc-9eb2-4b94-842a-55fb46a64e65",
+     "Id": "32de21a4-ed34-4cda-8f42-e24ac53ef000",
      "Name": "fueladd box",
      "Sid": 79
     },
@@ -2264,7 +2202,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 907.9047619047619,
@@ -2272,7 +2209,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "ba1a14b6-7281-4be0-b05d-921a23b2a67a",
+     "Id": "533ade72-2bd9-415e-9ffb-1314ce9afd8e",
      "Name": "fueladd label",
      "Sid": 80
     },
@@ -2287,7 +2224,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 905.9047619047619,
@@ -2295,7 +2231,7 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "818a8f64-d8a9-4855-9261-13932a5e8a3c",
+     "Id": "58809355-ba15-40fc-be29-ac0dc87872f9",
      "Name": "fueladd",
      "Sid": 81,
      "Bindings": {
@@ -2329,7 +2265,7 @@
      "Width": 358.09523809523813,
      "Height": 157.33333333333334,
      "Visible": true,
-     "Id": "a7cc5d15-d9f4-4a8e-9de9-55e6e49d137d",
+     "Id": "c843a297-3cc5-47c7-8fad-4e38297473ab",
      "Name": "ahead box",
      "Sid": 82
     },
@@ -2344,7 +2280,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 907.9047619047619,
@@ -2352,7 +2287,7 @@
      "Width": 310.09523809523813,
      "Height": 26,
      "Visible": true,
-     "Id": "e441a304-cce8-4603-bc4a-02b78c149552",
+     "Id": "29223fb9-5fbc-4beb-92af-5f0c247c0ec6",
      "Name": "ahead label",
      "Sid": 83
     },
@@ -2367,7 +2302,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 905.9047619047619,
@@ -2375,14 +2309,14 @@
      "Width": 318.09523809523813,
      "Height": 62,
      "Visible": true,
-     "Id": "44186e1a-e844-4e3f-a854-8232be06d3db",
+     "Id": "9f894954-51a7-48bd-bdb3-fe61dbcd0ee9",
      "Name": "ahead",
      "Sid": 84,
      "Bindings": {
       "Text": {
        "Formula": {
         "Interpreter": 1,
-        "Expression": "var v=$prop('External.RarePitWall.Race.GapAhead'); if(v===null||v===undefined) return '–'; return '+'+format(v,'0.0')+'';"
+        "Expression": "var v=$prop('External.RarePitWall.Race.GapAhead'); if(v===null||v===undefined) return '–'; return ''+format(v,'0.0')+'';"
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
@@ -2418,7 +2352,7 @@
      "Width": 380,
      "Height": 380,
      "Visible": true,
-     "Id": "380d9c5c-255e-4f22-a620-416887eb176a",
+     "Id": "fa310375-6911-4029-80ad-acc77db6bf1a",
      "Name": "anello",
      "Sid": 85
     },
@@ -2433,7 +2367,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 434.09523809523813,
@@ -2441,7 +2374,7 @@
      "Width": 411.8095238095238,
      "Height": 190,
      "Visible": true,
-     "Id": "1fa1b99d-0009-45ed-985c-e4e9411900bd",
+     "Id": "db48a1dc-915f-4b08-be25-00f86349bb64",
      "Name": "curva",
      "Sid": 86,
      "Bindings": {
@@ -2466,22 +2399,21 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 434.09523809523813,
      "Top": 426.2,
      "Width": 411.8095238095238,
-     "Height": 56,
+     "Height": 50,
      "Visible": true,
-     "Id": "bcd04872-3adf-489e-9215-af832ba01721",
+     "Id": "b24eeeb5-3364-4bc7-b0d9-0328daf33b7c",
      "Name": "frenata",
      "Sid": 87,
      "Bindings": {
       "Text": {
        "Formula": {
         "Interpreter": 1,
-        "Expression": "var d=String($prop('External.RarePitWall.Coach.CornerDir')||''); var s=d.indexOf('sinistra')>=0&&d.indexOf('destra')>=0?'esse':d.indexOf('sinistra')>=0?'sx':d.indexOf('destra')>=0?'dx':''; var g=$prop('External.RarePitWall.Coach.CornerGrade'); var m=$prop('External.RarePitWall.Coach.BrakeDistance'); if($prop('External.RarePitWall.Coach.BrakeNow')) return 'FRENA'; if(m===null||m===undefined) return '–'; return format(m,'0')+' m'+(s?' · '+s:'')+(g?' '+g:'');"
+        "Expression": "var d=String($prop('External.RarePitWall.Coach.CornerDir')||''); var s=d.indexOf('sinistra')>=0&&d.indexOf('destra')>=0?'esse':d.indexOf('sinistra')>=0?'sx':d.indexOf('destra')>=0?'dx':''; var g=$prop('External.RarePitWall.Coach.CornerGrade'); var m=$prop('External.RarePitWall.Coach.BrakeDistance'); if($prop('External.RarePitWall.Coach.BrakeNow')) return 'FRENA'; if(m===null||m===undefined) return '–'; return format(m,'0')+' m'+(s?' · '+s+(g?' '+g:''):'');"
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
@@ -2511,7 +2443,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "81298c6b-c6a5-4552-8144-5d523407a5e2",
+     "Id": "f7c55be5-d558-46a0-bc89-a86dc3d1f4fb",
      "Name": "frenata 1 spenta",
      "Sid": 88
     },
@@ -2530,7 +2462,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "af377ac8-2517-4022-9510-9881a9e3c78d",
+     "Id": "874a4f5d-6c84-4fe0-b9a0-e05873ca656d",
      "Name": "frenata 1",
      "Sid": 89,
      "Bindings": {
@@ -2559,7 +2491,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "94ab353b-9cbf-4424-971a-d06c3689f45a",
+     "Id": "e488c10f-720e-4aeb-8f5e-8095573b3027",
      "Name": "frenata 1 ora",
      "Sid": 90,
      "Bindings": {
@@ -2588,7 +2520,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "8350c8c1-e75a-4a3f-9f0a-9a6477eda344",
+     "Id": "f0ef6d5c-7bf8-49a4-b26c-0a2029edd3d0",
      "Name": "frenata 2 spenta",
      "Sid": 91
     },
@@ -2607,7 +2539,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "8d0b458a-b861-46bc-98c2-a368c8b2e13c",
+     "Id": "eff26049-7e89-439a-943d-417903392338",
      "Name": "frenata 2",
      "Sid": 92,
      "Bindings": {
@@ -2636,7 +2568,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "4c0e89a3-2695-43a2-8a7c-0887baaf588a",
+     "Id": "92f099e9-7e82-4007-91e2-2c653171acb8",
      "Name": "frenata 2 ora",
      "Sid": 93,
      "Bindings": {
@@ -2665,7 +2597,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "8f3ea1a7-7500-461f-874b-ca90056a7d72",
+     "Id": "4f0889a8-4127-4e59-b278-bf1dcc08ddec",
      "Name": "frenata 3 spenta",
      "Sid": 94
     },
@@ -2684,7 +2616,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "200ede2c-42c3-4d11-80f7-89a01b4cb296",
+     "Id": "2fdcb4b2-0fb0-43cf-93cb-3b1fa9ba44ba",
      "Name": "frenata 3",
      "Sid": 95,
      "Bindings": {
@@ -2713,7 +2645,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "bc0b8ae5-d278-4c51-8e92-df8bd2aead74",
+     "Id": "0da7b571-0a49-4c9b-8525-fe63de831c3d",
      "Name": "frenata 3 ora",
      "Sid": 96,
      "Bindings": {
@@ -2742,7 +2674,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "ef142e0c-38cf-4c41-8cb9-00c9ed9018e5",
+     "Id": "d694d231-7ac5-415d-88f0-7af8c2b8607c",
      "Name": "frenata 4 spenta",
      "Sid": 97
     },
@@ -2761,7 +2693,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "eb5758e7-58b1-4f22-ad85-552d6d8569ac",
+     "Id": "c13e1e03-73f0-42d0-8283-2b68abdea055",
      "Name": "frenata 4",
      "Sid": 98,
      "Bindings": {
@@ -2790,7 +2722,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "1ffdef58-8e99-4063-9f4c-7445288f647a",
+     "Id": "d109223e-d0f8-4130-b9c4-a9bcafb3933a",
      "Name": "frenata 4 ora",
      "Sid": 99,
      "Bindings": {
@@ -2819,7 +2751,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "8783ae8f-f2bb-462a-a463-4af657e0c28f",
+     "Id": "c9e06c94-85f1-4c2b-b069-c561b7e898a4",
      "Name": "frenata 5 spenta",
      "Sid": 100
     },
@@ -2838,7 +2770,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "fd57c562-fdf0-4a4a-b0f2-5e84a3ef4c70",
+     "Id": "e408a012-14ef-4193-8007-5057a1696a07",
      "Name": "frenata 5",
      "Sid": 101,
      "Bindings": {
@@ -2867,7 +2799,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "127d05ec-5f86-4294-9ef5-1ca2e99d432e",
+     "Id": "ebd21ef8-0334-4a4b-b9d6-0a8d194a04e7",
      "Name": "frenata 5 ora",
      "Sid": 102,
      "Bindings": {
@@ -2896,7 +2828,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "ee0af374-472f-4de0-86eb-2626cb2ab091",
+     "Id": "f7766af3-cdcd-4a5e-8e67-d437f2b1e841",
      "Name": "frenata 6 spenta",
      "Sid": 103
     },
@@ -2915,7 +2847,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "dfb9ac90-1676-40e0-8cbc-bba2f270e1ac",
+     "Id": "1540d9e2-672f-41af-89da-f0ecb89b2a76",
      "Name": "frenata 6",
      "Sid": 104,
      "Bindings": {
@@ -2944,7 +2876,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "acb638f5-377b-4296-a2a5-eeac470cdff5",
+     "Id": "573477d6-3886-46c8-b98c-586c8622baed",
      "Name": "frenata 6 ora",
      "Sid": 105,
      "Bindings": {
@@ -2973,7 +2905,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "2be4f5b7-8823-4b11-a322-82dda7b1cf4d",
+     "Id": "6d20a275-5133-4159-91fd-2be788b313a7",
      "Name": "frenata 7 spenta",
      "Sid": 106
     },
@@ -2992,7 +2924,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "f2b6da22-21ee-4c20-aebb-245d97aeb9b3",
+     "Id": "d29120a1-d271-4f08-acd4-64486ce97446",
      "Name": "frenata 7",
      "Sid": 107,
      "Bindings": {
@@ -3021,7 +2953,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "40ac0d3f-26e1-4632-a4e8-a28bed8d327c",
+     "Id": "d307e45b-3abb-47a4-8733-0dbb711fed9f",
      "Name": "frenata 7 ora",
      "Sid": 108,
      "Bindings": {
@@ -3050,7 +2982,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "0b48ccfe-c172-4953-8363-56f5791361f1",
+     "Id": "243261dd-1ae8-4b0b-8986-77d65e5d55c0",
      "Name": "frenata 8 spenta",
      "Sid": 109
     },
@@ -3069,7 +3001,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "1edf18ef-66b6-4558-9b91-d76dda610b44",
+     "Id": "7d94f950-3c21-4e69-ab37-897994ca115d",
      "Name": "frenata 8",
      "Sid": 110,
      "Bindings": {
@@ -3098,7 +3030,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "bb64f693-cbc2-452e-944a-ffc4161a7e26",
+     "Id": "9f76b12c-3818-44e8-b2d0-709b45200efb",
      "Name": "frenata 8 ora",
      "Sid": 111,
      "Bindings": {
@@ -3127,7 +3059,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "472ca4c7-7490-44a7-977f-cf436b0bb248",
+     "Id": "b0eb0d31-32b5-437d-930c-61f026865e54",
      "Name": "frenata 9 spenta",
      "Sid": 112
     },
@@ -3146,7 +3078,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "d06cf148-de47-4a77-8120-1f638deb403d",
+     "Id": "8f75de24-035e-46df-aa25-724b73d38979",
      "Name": "frenata 9",
      "Sid": 113,
      "Bindings": {
@@ -3175,7 +3107,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "535bc9f9-d1db-40d3-80b3-8e0b4963419a",
+     "Id": "9242dead-540f-4513-aa6d-4fa2ad57ba5b",
      "Name": "frenata 9 ora",
      "Sid": 114,
      "Bindings": {
@@ -3204,7 +3136,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "500591c6-67a3-4d03-9d63-f33f561ae2d4",
+     "Id": "1c550506-fd9d-46c4-b289-50ca85768455",
      "Name": "frenata 10 spenta",
      "Sid": 115
     },
@@ -3223,7 +3155,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "9b77a61d-8e8d-4d37-8f1d-28c8a717ca20",
+     "Id": "530afd1a-1776-4b25-8efa-ec4d07e5407f",
      "Name": "frenata 10",
      "Sid": 116,
      "Bindings": {
@@ -3252,7 +3184,7 @@
      "Width": 32,
      "Height": 18,
      "Visible": true,
-     "Id": "c37acec1-f4f8-474f-b619-2dc81a85e4cc",
+     "Id": "8f01eb47-7393-43c7-930d-3b9333840993",
      "Name": "frenata 10 ora",
      "Sid": 117,
      "Bindings": {
@@ -3286,7 +3218,7 @@
      "Width": 1200,
      "Height": 64,
      "Visible": true,
-     "Id": "208a2239-2cdd-483e-acce-fa6a4b7b781b",
+     "Id": "f580a6f3-2441-41a9-be5f-60fbacdb44a9",
      "Name": "Serena box",
      "Sid": 118
     },
@@ -3301,7 +3233,6 @@
      "TextColor": "#FFCF94FF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 62,
@@ -3309,7 +3240,7 @@
      "Width": 140,
      "Height": 64,
      "Visible": true,
-     "Id": "f9b0a957-6803-4a9a-a24e-9d896712d046",
+     "Id": "e9e69098-2f75-4085-b312-d7938e704d05",
      "Name": "Serena label",
      "Sid": 119
     },
@@ -3324,7 +3255,6 @@
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 0,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 200,
@@ -3332,14 +3262,14 @@
      "Width": 1020,
      "Height": 64,
      "Visible": true,
-     "Id": "fa9a4046-24ad-4a68-a9b8-06906610668f",
+     "Id": "f3a55212-8ede-4c12-92df-a93391617ae7",
      "Name": "Serena",
      "Sid": 120,
      "Bindings": {
       "Text": {
        "Formula": {
         "Interpreter": 1,
-        "Expression": "var v=$prop('External.RarePitWall.Serena.Text'); return v ? String(v).substring(0,90) : 'Rare Pit Wall: accendi «Manda i dati a SimHub» nella scheda Collegamento';"
+        "Expression": "var v=$prop('External.RarePitWall.Serena.Text'); return v ? String(v).substring(0,90) : 'Il Coach parte quando sei in pista con Rare Pit Wall acceso';"
        },
        "Mode": 2,
        "TargetPropertyName": "Text"
@@ -3357,7 +3287,6 @@
      "TextColor": "#59FFFFFF",
      "HorizontalAlignment": 2,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 980,
@@ -3365,12 +3294,12 @@
      "Width": 280,
      "Height": 30,
      "Visible": true,
-     "Id": "0f0c6df4-8f8a-4b7a-a2c0-d6d522846a61",
+     "Id": "c8a25332-cb27-40d4-9288-edc7c541f9ee",
      "Name": "pagina",
      "Sid": 66
     }
    ],
-   "Id": "f77a8ff5-6b71-4f70-a3d2-7643a90833f5",
+   "Id": "94031da1-feca-46f5-a555-fa8ff12d63a3",
    "Name": "Coach",
    "Sid": 0
   },
@@ -3378,7 +3307,7 @@
    "InGameScreen": false,
    "IdleScreen": false,
    "PitScreen": false,
-   "ScreenId": "05b78f0a-9b59-474f-99fd-2541b6ee486f",
+   "ScreenId": "b713b923-faf6-4dee-9c0b-73ea72e099f7",
    "ForegroundLayerScreenId": null,
    "BackgroundLayerScreenId": null,
    "IsForegroundLayer": true,
@@ -3401,7 +3330,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "e57fc117-df7e-4eb3-9a38-c52bea082a26",
+     "Id": "977ab8f6-efdf-4f23-877a-df6f72fc6a4f",
      "Name": "luce 1 spenta",
      "Sid": 121
     },
@@ -3420,7 +3349,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "02ea5dc9-7d57-4076-8220-ca8a46f5fc40",
+     "Id": "76256e3b-aa4d-45ba-8e44-1f8ed1831d98",
      "Name": "luce 1",
      "Sid": 122,
      "Bindings": {
@@ -3448,7 +3377,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "cb466090-48d1-44c3-a1c1-3f7a6b8c4340",
+     "Id": "b5fb5bbb-ccfb-4431-b678-48718bfa16f6",
      "Name": "luce 2 spenta",
      "Sid": 123
     },
@@ -3467,7 +3396,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "3b2a700b-854d-45b9-bc92-a22794baa0a2",
+     "Id": "dd1de98a-19ac-4a5d-9c17-b86a291d8fc6",
      "Name": "luce 2",
      "Sid": 124,
      "Bindings": {
@@ -3495,7 +3424,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "71813c05-e231-4503-9ffe-89f5170efdac",
+     "Id": "3b239def-31e7-4502-99f9-384496128bd0",
      "Name": "luce 3 spenta",
      "Sid": 125
     },
@@ -3514,7 +3443,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "47941028-eeb9-4e40-93ef-77b7a1e9248a",
+     "Id": "f06a805a-268e-4cc6-9d3c-dac118066ac5",
      "Name": "luce 3",
      "Sid": 126,
      "Bindings": {
@@ -3542,7 +3471,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "1ed81df2-5009-488f-94b2-2fd367fdfd3f",
+     "Id": "de18e409-af55-47cb-b37d-4f5ea715c5c6",
      "Name": "luce 4 spenta",
      "Sid": 127
     },
@@ -3561,7 +3490,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "a861c6d7-2c17-46e4-8b22-3e833963f8bb",
+     "Id": "798e4392-1e4b-42c6-a7ed-c0f750ef4a87",
      "Name": "luce 4",
      "Sid": 128,
      "Bindings": {
@@ -3589,7 +3518,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "ed43f01b-c869-403d-a5e7-a3801b668d9f",
+     "Id": "1332a775-bb11-49cb-ac12-2dfbc3e9a950",
      "Name": "luce 5 spenta",
      "Sid": 129
     },
@@ -3608,7 +3537,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "833e63c8-3c0f-4c72-8175-c494967e1638",
+     "Id": "b3a912b3-9ea5-4d12-91f2-51a942e02827",
      "Name": "luce 5",
      "Sid": 130,
      "Bindings": {
@@ -3636,7 +3565,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "2a4396d2-4014-4acf-968c-42ed51ed5f2d",
+     "Id": "9c0479ae-b10c-4018-997d-82aeadc21105",
      "Name": "luce 6 spenta",
      "Sid": 131
     },
@@ -3655,7 +3584,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "18c128bd-e4fd-4fd7-a539-e1cd3a1fbbbf",
+     "Id": "b75b759d-653d-41bb-a9fd-45c86530f90b",
      "Name": "luce 6",
      "Sid": 132,
      "Bindings": {
@@ -3683,7 +3612,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "5779d336-6eef-49b5-a70f-496982abde58",
+     "Id": "86891d7b-303a-487a-b01c-354e8a4a7094",
      "Name": "luce 7 spenta",
      "Sid": 133
     },
@@ -3702,7 +3631,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "ddd163bf-dc4f-48da-b91e-a20189e99ca3",
+     "Id": "4a6e0aa6-ee5a-42b3-bf6f-083b79b43035",
      "Name": "luce 7",
      "Sid": 134,
      "Bindings": {
@@ -3730,7 +3659,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "6e3a5d30-65a0-46f0-a1fa-a9a9a33d0e39",
+     "Id": "29c44d6c-3cb1-42b9-9620-a3091e5998b4",
      "Name": "luce 8 spenta",
      "Sid": 135
     },
@@ -3749,7 +3678,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "ec197c85-007c-4a62-bb73-e5af417ae68e",
+     "Id": "8a038a06-6dd1-4429-9101-72c3b6017246",
      "Name": "luce 8",
      "Sid": 136,
      "Bindings": {
@@ -3777,7 +3706,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "63d4b35e-118a-45dd-8e3c-076a957a2029",
+     "Id": "9dc41072-87e9-4e8a-aee0-15bd527162d5",
      "Name": "luce 9 spenta",
      "Sid": 137
     },
@@ -3796,7 +3725,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "e0ccd224-02c7-4a44-a4b4-9a29e74ed0de",
+     "Id": "658dbcc5-7c35-4036-af10-cf843c33cd9c",
      "Name": "luce 9",
      "Sid": 138,
      "Bindings": {
@@ -3824,7 +3753,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "7909e619-f71e-4261-b7bb-5c8f4c4c5a0b",
+     "Id": "b11d614c-4baf-43c4-83c4-b387a35969fa",
      "Name": "luce 10 spenta",
      "Sid": 139
     },
@@ -3843,7 +3772,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "1d4299af-0a18-450d-8af0-ef69f8b51db8",
+     "Id": "00a8849e-85be-4d5c-8904-6ae9380129a0",
      "Name": "luce 10",
      "Sid": 140,
      "Bindings": {
@@ -3871,7 +3800,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "acca6f8b-4ab8-4bf4-8b77-6fa8d8fd83eb",
+     "Id": "9c74c1f3-7980-4dc4-9bda-b961a8cf77b8",
      "Name": "luce 11 spenta",
      "Sid": 141
     },
@@ -3890,7 +3819,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "fc58479f-1dcd-432c-ba10-508f67b791dc",
+     "Id": "da59b3fa-05c0-48b2-a40b-d360ab5bae50",
      "Name": "luce 11",
      "Sid": 142,
      "Bindings": {
@@ -3918,14 +3847,14 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "ebf086e1-4987-4c6a-aeba-2a9ee36a007f",
+     "Id": "302a7f3e-0cde-436d-adba-7033f70cbed7",
      "Name": "luce 12 spenta",
      "Sid": 143
     },
     {
      "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
      "IsRectangleItem": true,
-     "BackgroundColor": "#FFFFFFFF",
+     "BackgroundColor": "#FFB55CFF",
      "BorderStyle": {
       "RadiusTopLeft": 18,
       "RadiusTopRight": 18,
@@ -3937,7 +3866,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "d2b63772-f7fc-4d7c-8474-4ef7bfae22dc",
+     "Id": "22486963-571d-46d4-9ee6-324f08da6e53",
      "Name": "luce 12",
      "Sid": 144,
      "Bindings": {
@@ -3965,7 +3894,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "6237c6b3-aba3-4635-a4f1-e5c0d8973a93",
+     "Id": "6ea0ff73-0793-446c-bd41-92c9870f8942",
      "Name": "luce 13 spenta",
      "Sid": 145
     },
@@ -3984,7 +3913,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "9100c0a0-0034-43f4-a844-f65f89250575",
+     "Id": "df8a0496-e426-445e-b0d0-ed75b042ebda",
      "Name": "luce 13",
      "Sid": 146,
      "Bindings": {
@@ -4012,7 +3941,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "7a3fb884-3fe9-4432-b1ff-c09c9d64bf91",
+     "Id": "52777cf4-17f6-4a2c-9040-a0b02325a9be",
      "Name": "luce 14 spenta",
      "Sid": 147
     },
@@ -4031,7 +3960,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "cdf117f3-9f97-4adb-a7be-d2a3d093d822",
+     "Id": "6c308cb9-a067-4bf2-a0b8-9c25e7eb98aa",
      "Name": "luce 14",
      "Sid": 148,
      "Bindings": {
@@ -4059,7 +3988,7 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "481845d0-93e3-413a-99e1-f00a4320a986",
+     "Id": "c0ae0aa3-50d8-4274-87a7-737fdaa9beee",
      "Name": "luce 15 spenta",
      "Sid": 149
     },
@@ -4078,13 +4007,72 @@
      "Width": 36,
      "Height": 36,
      "Visible": true,
-     "Id": "43dd669f-c1ff-4d47-81da-94f8d99d93e2",
+     "Id": "dcbff360-f7c7-496a-a885-7cf3653b5af9",
      "Name": "luce 15",
      "Sid": 150,
      "Bindings": {
       "Visible": {
        "Formula": {
         "Expression": "isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached],0)>0 || isnull([DataCorePlugin.GameData.NewData.CarSettings_CurrentDisplayedRPMPercent],0) >= 94"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FF000000",
+     "BorderStyle": {
+      "RadiusTopLeft": 0,
+      "RadiusTopRight": 0,
+      "RadiusBottomLeft": 0,
+      "RadiusBottomRight": 0
+     },
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "b0edd898-7ebe-4526-94f3-1343ef14442b",
+     "Name": "avviso BANDIERA NERA",
+     "Sid": 151,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Black],0)>0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 70,
+     "Text": "BANDIERA NERA",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 1,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "0e8d4e71-d095-4e88-bd88-cd1b04f08d6c",
+     "Name": "avviso BANDIERA NERA testo",
+     "Sid": 152,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Black],0)>0"
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
@@ -4106,13 +4094,13 @@
      "Width": 1280,
      "Height": 120,
      "Visible": true,
-     "Id": "43df63e5-0f2c-4158-8288-064715a12c60",
-     "Name": "avviso LIMITATORE",
-     "Sid": 151,
+     "Id": "acb44d6b-886e-49cd-87ec-2830e476d2ec",
+     "Name": "avviso BLU",
+     "Sid": 153,
      "Bindings": {
       "Visible": {
        "Formula": {
-        "Expression": "isnull([DataCorePlugin.GameData.NewData.PitLimiterOn],0)>0"
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Blue],0)>0"
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
@@ -4126,11 +4114,10 @@
      "FontWeight": "Bold",
      "FontStyle": "Normal",
      "FontSize": 70,
-     "Text": "LIMITATORE",
+     "Text": "BLU",
      "TextColor": "#FFFFFFFF",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 0,
@@ -4138,13 +4125,13 @@
      "Width": 1280,
      "Height": 120,
      "Visible": true,
-     "Id": "ace5dc9c-f6fd-40e0-a8a4-2be9198b383f",
-     "Name": "avviso LIMITATORE testo",
-     "Sid": 152,
+     "Id": "f741031b-3ddc-4e12-98ce-a624edaa3e27",
+     "Name": "avviso BLU testo",
+     "Sid": 154,
      "Bindings": {
       "Visible": {
        "Formula": {
-        "Expression": "isnull([DataCorePlugin.GameData.NewData.PitLimiterOn],0)>0"
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Blue],0)>0"
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
@@ -4166,73 +4153,13 @@
      "Width": 1280,
      "Height": 120,
      "Visible": true,
-     "Id": "0a5fa436-3965-48dc-a7ed-a310a5583167",
-     "Name": "avviso BANDIERA GIALLA",
-     "Sid": 153,
-     "Bindings": {
-      "Visible": {
-       "Formula": {
-        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Yellow],0)>0"
-       },
-       "Mode": 2,
-       "TargetPropertyName": "Visible"
-      }
-     }
-    },
-    {
-     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
-     "IsTextItem": true,
-     "Font": "Good Timing",
-     "FontWeight": "Bold",
-     "FontStyle": "Normal",
-     "FontSize": 70,
-     "Text": "BANDIERA GIALLA",
-     "TextColor": "#FF000000",
-     "HorizontalAlignment": 1,
-     "VerticalAlignment": 1,
-     "TextPadding": {},
-     "BackgroundColor": "#00FFFFFF",
-     "BorderStyle": {},
-     "Left": 0,
-     "Top": 300,
-     "Width": 1280,
-     "Height": 120,
-     "Visible": true,
-     "Id": "4c991b99-2004-463f-bc9c-4bb4143e38a2",
-     "Name": "avviso BANDIERA GIALLA testo",
-     "Sid": 154,
-     "Bindings": {
-      "Visible": {
-       "Formula": {
-        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Yellow],0)>0"
-       },
-       "Mode": 2,
-       "TargetPropertyName": "Visible"
-      }
-     }
-    },
-    {
-     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
-     "IsRectangleItem": true,
-     "BackgroundColor": "#FF2A7BFF",
-     "BorderStyle": {
-      "RadiusTopLeft": 0,
-      "RadiusTopRight": 0,
-      "RadiusBottomLeft": 0,
-      "RadiusBottomRight": 0
-     },
-     "Left": 0,
-     "Top": 300,
-     "Width": 1280,
-     "Height": 120,
-     "Visible": true,
-     "Id": "120d7e48-78c9-4473-b78e-a7b79285f847",
-     "Name": "avviso BANDIERA BLU",
+     "Id": "3d7e44ca-50a0-429f-9f76-7e0d748e0b72",
+     "Name": "avviso GIALLA",
      "Sid": 155,
      "Bindings": {
       "Visible": {
        "Formula": {
-        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Blue],0)>0"
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Yellow],0)>0"
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
@@ -4246,11 +4173,10 @@
      "FontWeight": "Bold",
      "FontStyle": "Normal",
      "FontSize": 70,
-     "Text": "BANDIERA BLU",
-     "TextColor": "#FFFFFFFF",
+     "Text": "GIALLA",
+     "TextColor": "#FF000000",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 0,
@@ -4258,13 +4184,13 @@
      "Width": 1280,
      "Height": 120,
      "Visible": true,
-     "Id": "9ac70f4c-2c43-4a59-b537-ad7bf5910be9",
-     "Name": "avviso BANDIERA BLU testo",
+     "Id": "19058c0f-a965-4bd6-be70-c0ab98026629",
+     "Name": "avviso GIALLA testo",
      "Sid": 156,
      "Bindings": {
       "Visible": {
        "Formula": {
-        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Blue],0)>0"
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_Yellow],0)>0"
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
@@ -4274,7 +4200,7 @@
     {
      "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
      "IsRectangleItem": true,
-     "BackgroundColor": "#FFFF4D6A",
+     "BackgroundColor": "#FFFFFFFF",
      "BorderStyle": {
       "RadiusTopLeft": 0,
       "RadiusTopRight": 0,
@@ -4286,13 +4212,13 @@
      "Width": 1280,
      "Height": 120,
      "Visible": true,
-     "Id": "694cad20-91d0-47a3-a473-25c0759dbad3",
-     "Name": "avviso BENZINA IN RISERVA",
+     "Id": "4068917e-9175-4f8d-840e-55ae8d1b650d",
+     "Name": "avviso ULTIMO GIRO",
      "Sid": 157,
      "Bindings": {
       "Visible": {
        "Formula": {
-        "Expression": "isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)>0 && isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)<2"
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_White],0)>0"
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
@@ -4306,11 +4232,10 @@
      "FontWeight": "Bold",
      "FontStyle": "Normal",
      "FontSize": 70,
-     "Text": "BENZINA IN RISERVA",
-     "TextColor": "#FFFFFFFF",
+     "Text": "ULTIMO GIRO",
+     "TextColor": "#FF000000",
      "HorizontalAlignment": 1,
      "VerticalAlignment": 1,
-     "TextPadding": {},
      "BackgroundColor": "#00FFFFFF",
      "BorderStyle": {},
      "Left": 0,
@@ -4318,13 +4243,131 @@
      "Width": 1280,
      "Height": 120,
      "Visible": true,
-     "Id": "5a510f37-ab43-4e80-9dc3-d3d8e65590b3",
-     "Name": "avviso BENZINA IN RISERVA testo",
+     "Id": "3a895bb2-8840-4bc2-8024-8b2e8cb8f687",
+     "Name": "avviso ULTIMO GIRO testo",
      "Sid": 158,
      "Bindings": {
       "Visible": {
        "Formula": {
-        "Expression": "isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)>0 && isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)<2"
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Flag_White],0)>0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFF2A2A",
+     "BorderStyle": {
+      "RadiusTopLeft": 0,
+      "RadiusTopRight": 0,
+      "RadiusBottomLeft": 0,
+      "RadiusBottomRight": 0
+     },
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "b99f7225-eb1e-47ca-87a0-485ca1b75af8",
+     "Name": "avviso LIMITATORE!",
+     "Sid": 159,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.IsInPitLane],0)>0 && isnull([DataCorePlugin.GameData.NewData.PitLimiterOn],0)=0 && isnull([DataCorePlugin.GameData.NewData.SpeedKmh],0)>30"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 70,
+     "Text": "LIMITATORE!",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 1,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "825b00b0-2634-4155-9a76-82d3f476193c",
+     "Name": "avviso LIMITATORE! testo",
+     "Sid": 160,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.IsInPitLane],0)>0 && isnull([DataCorePlugin.GameData.NewData.PitLimiterOn],0)=0 && isnull([DataCorePlugin.GameData.NewData.SpeedKmh],0)>30"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFF2A2A",
+     "BorderStyle": {
+      "RadiusTopLeft": 0,
+      "RadiusTopRight": 0,
+      "RadiusBottomLeft": 0,
+      "RadiusBottomRight": 0
+     },
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "75a651f6-901a-432c-9255-0f65af0647ba",
+     "Name": "avviso BENZINA!",
+     "Sid": 161,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)>0 && isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)<1.5 && isnull([DataCorePlugin.GameData.NewData.IsInPitLane],0)=0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Good Timing",
+     "FontWeight": "Bold",
+     "FontStyle": "Normal",
+     "FontSize": 70,
+     "Text": "BENZINA!",
+     "TextColor": "#FFFFFFFF",
+     "HorizontalAlignment": 1,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "BorderStyle": {},
+     "Left": 0,
+     "Top": 300,
+     "Width": 1280,
+     "Height": 120,
+     "Visible": true,
+     "Id": "0637d346-0430-4b17-aaf3-26785f03e6a6",
+     "Name": "avviso BENZINA! testo",
+     "Sid": 162,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)>0 && isnull([DataCorePlugin.Computed.Fuel_RemainingLaps],99)<1.5 && isnull([DataCorePlugin.GameData.NewData.IsInPitLane],0)=0"
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
@@ -4332,7 +4375,7 @@
      }
     }
    ],
-   "Id": "678e8b5f-8705-44b4-9385-e2288c847afa",
+   "Id": "18f9ef1b-e788-418e-a8bb-057e7f9ceeab",
    "Name": "Luci e avvisi",
    "Sid": 0
   },
@@ -4340,7 +4383,7 @@
    "InGameScreen": false,
    "IdleScreen": false,
    "PitScreen": false,
-   "ScreenId": "4d7149e4-5641-4659-8286-abe042069138",
+   "ScreenId": "f5bce98f-07a9-4083-ba0a-d9c673f9075f",
    "ForegroundLayerScreenId": null,
    "BackgroundLayerScreenId": null,
    "IsForegroundLayer": false,
@@ -4379,12 +4422,12 @@
      "Width": 1280,
      "Height": 720,
      "Visible": true,
-     "Id": "eaa731b3-108b-471a-be01-46f1d45d0f9c",
+     "Id": "e2055c2d-0345-4e4d-b6d5-e53a59f889b9",
      "Name": "sfondo",
-     "Sid": 159
+     "Sid": 163
     }
    ],
-   "Id": "f59de6ea-d759-4b2a-9afd-b4bb66a46bec",
+   "Id": "f171d47e-ee24-430c-80ec-7764077605c5",
    "Name": "Sfondo",
    "Sid": 0
   }

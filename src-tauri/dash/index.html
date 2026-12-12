@@ -88,6 +88,23 @@ body { font-family: Montserrat, "Segoe UI", system-ui, sans-serif; }
 .cd .mid .sub { font-size: clamp(28px, 8vw, 80px); }
 .cd .ring .sub { font-size: clamp(20px, 5vw, 48px); }
 #rotate { display: none; }
+/* ——— pagina Coach (12/12/2026, uguale al cruscotto SimHub): prossima curva, frenata e Serena ——— */
+.coach .body { bottom: 17vh; }
+.s-rare.coach .logo { display: none; }
+.s-rare.coach .ring { width: min(100%, 58vh); }
+.s-rare.coach .ring .gear { font-size: clamp(50px, 27vh, 230px); }
+.s-simple.coach .mid .gear { font-size: clamp(60px, 34vh, 280px); }
+.cbar { display: flex; gap: .6vw; margin-top: 1.4vh; }
+.cbar i { width: 2.4vw; height: 1.6vh; min-height: 6px; border-radius: 3px; background: rgb(255 255 255 / .1); }
+.s-rare .cbar { gap: .4vw; } .s-rare .cbar i { width: 1.5vw; }
+.cbar i.on { background: var(--slow); } .cbar i.now { background: var(--bad); }
+.banner { position: absolute; left: 3vw; right: 3vw; bottom: 3vh; height: 10vh; border-radius: 10px; display: flex; align-items: center; gap: 2vw; padding: 0 2vw; font-size: clamp(11px, 2.4vw, 22px); white-space: nowrap; overflow: hidden; }
+.banner b { font: 700 clamp(9px, 1.5vw, 14px) Montserrat, sans-serif; letter-spacing: .12em; color: var(--ink); flex: none; }
+.banner span { overflow: hidden; text-overflow: ellipsis; }
+.s-rare .banner { background: #170027; border: 1px solid #3d006b; } .s-rare .banner b { color: var(--p200); }
+.s-simple .banner { background: #17101f; border: 1px solid #2a2236; }
+.s-realistic .slot.wide b { font-size: clamp(11px, 2.2vw, 24px); max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 0 1vw; }
+.s-realistic .gearbox .sp b.cdir { background: transparent; color: #fff; }
 @media (orientation: portrait) { #rotate { display: block; color: var(--slow); } }
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -152,6 +169,22 @@ const secItem = (k) => () => {
   return [secT(t), t == null ? "" : b != null && t <= b + 0.0005 ? "pb" : "slow"];
 };
 
+// ——— dati del Coach (gli stessi che vanno a SimHub, External.RarePitWall.*) ———
+const C = (d, k) => (d.coach && d.coach[k] != null ? d.coach[k] : null);
+const dirShort = (v) => String(v || "").replace("sinistra", "sx").replace("destra", "dx");
+const dirOf = (d) => {
+  const t = String(C(d, "Coach.CornerDir") || "");
+  return t.includes("sinistra") && t.includes("destra") ? "esse" : t.includes("sinistra") ? "sx" : t.includes("destra") ? "dx" : "";
+};
+const brakeText = (d) => {
+  if (C(d, "Coach.BrakeNow")) return "FRENA";
+  const m = C(d, "Coach.BrakeDistance");
+  if (m == null) return "–";
+  const dir = dirOf(d), g = C(d, "Coach.CornerGrade");
+  return `${Math.round(m)} m${dir ? ` · ${dir}${g ? ` ${g}` : ""}` : ""}`;
+};
+const cut = (v, n) => (v == null || v === "" ? "–" : String(v).slice(0, n));
+
 // ——— cosa può mostrare una casella: [nome, nome corto, valore] ———
 const ITEMS = {
   delta: ["Delta", "DELTA", (d) => [sgn(d.delta), d.delta == null ? "" : d.delta <= 0 ? "pb" : "bad"]],
@@ -178,6 +211,17 @@ const ITEMS = {
   track: ["Pista", "TRACK", (d) => [d.trackTemp != null ? `${num(d.trackTemp)}°` : "–", ""]],
   air: ["Aria", "AIR", (d) => [d.airTemp != null ? `${num(d.airTemp)}°` : "–", ""]],
   lap: ["Giro", "LAP", (d) => [d.lap > 0 ? String(d.lap) : "–", ""]],
+  // Coach (12/12/2026): gli stessi del cruscotto SimHub
+  cdelta: ["Delta Coach", "COACH Δ", (d) => { const v = C(d, "Coach.Delta"); return [sgn(v), v == null ? "" : v <= 0 ? "pb" : "bad"]; }],
+  cgear: ["Marcia · minima", "GEAR·MIN", (d) => { const g = C(d, "Coach.CornerGear"), v = C(d, "Coach.CornerMinSpeed"); return [g ? `${g}ª${v ? ` · ${Math.round(v)}` : ""}` : "–", ""]; }],
+  cnext: ["Curva dopo", "NEXT", (d) => [cut(C(d, "Coach.NextCorner") && dirShort(C(d, "Coach.NextCorner")), 10), ""]],
+  catch: ["Ti prende", "CATCH", (d) => { const n = C(d, "Race.CatchNumber"), c = C(d, "Race.CatchCorner"); return [n ? `#${n}${c ? ` · c${c}` : ""}` : "–", "slow"]; }],
+  catchl: ["Tra", "IN", (d) => { const v = C(d, "Race.CatchLaps"); return [v != null ? `${num(v)} giri` : "–", "slow"]; }],
+  fueladd: ["Da mettere", "ADD", (d) => { const v = C(d, "Fuel.ToAdd"); return [v != null ? `+${num(v)} L` : "–", ""]; }],
+  aname: ["Davanti", "AHEAD", (d) => [cut(C(d, "Race.AheadName"), 12), ""]],
+  bname: ["Dietro", "BEHIND", (d) => [cut(C(d, "Race.BehindName"), 12), ""]],
+  cpos: ["Posizione di classe", "CLASS", (d) => { const v = C(d, "Race.ClassPosition"); return [v > 0 ? `P${v}` : "–", ""]; }],
+  tip: ["Consiglio", "TIP", (d) => [cut(C(d, "Coach.Tip"), 9), "slow"]],
   vuota: ["", "", () => ["", ""]],
 };
 
@@ -208,8 +252,22 @@ function build() {
   built = key;
   const leds = `<div class="leds ${(cfg && cfg.lights) || "barra"}">${"<i></i>".repeat(10)}</div>`;
   const center = (cfg && cfg.center) || "speed";
+  const coach = !!(pages()[pgi()] || {}).coach;
+  const cbar = `<div class="cbar">${"<i></i>".repeat(10)}</div>`;
+  const banner = coach ? `<div class="banner"><b>SERENA</b><span class="ser"></span></div>` : "";
   let html = "";
-  if (style === "realistic") {
+  if (style === "realistic" && coach) {
+    html = `${leds}<div class="screen"><div class="top">${[8, 9, 10, 11, 12].map(slotHtml).join("")}</div>
+      <div class="side" style="grid-column:1">${slotHtml(0)}${slotHtml(1)}</div>
+      <div class="gearbox"><div class="rpm"><small>FRENATA</small><span class="cbm">–</span></div><div class="gear cn">–</div><div class="sp"><small>CURVA</small><b class="cdir">–</b></div></div>
+      <div class="side" style="grid-column:5">${slotHtml(2)}${slotHtml(3)}</div>
+      <div class="bottom"><div class="slot wide"><i>SERENA</i><b class="ser">–</b></div>${[5, 6, 7].map(slotHtml).join("")}</div></div>`;
+  } else if (coach) {
+    const cls = style === "rare" ? "ring" : "mid";
+    html = `${leds}<div class="body"><div class="col">${[0, 1, 2].map(slotHtml).join("")}</div>
+      <div class="${cls}"><span class="gear cn">–</span><span class="sub cb">–</span>${cbar}</div>
+      <div class="col">${[3, 4, 5].map(slotHtml).join("")}</div></div>${banner}`;
+  } else if (style === "realistic") {
     html = `${leds}<div class="screen"><div class="top">${[8, 9, 10, 11, 12].map(slotHtml).join("")}</div>
       <div class="side" style="grid-column:1">${slotHtml(0)}${slotHtml(1)}</div>
       <div class="gearbox"><div class="rpm"><small>RPM</small><span class="rpmv">0</span></div><div class="gear">N</div><div class="sp"><small>${center === "delta" ? "DELTA" : "KM/H"}</small><b class="spv${center === "delta" ? " delta" : ""}">0</b></div></div>
@@ -225,10 +283,10 @@ function build() {
       <div class="col">${[3, 4, 5].map(slotHtml).join("")}</div></div>`;
   }
   const stage = $("stage");
-  stage.className = `s-${style}${cat === "formula" ? " formula" : ""}${EDIT ? " edit" : ""}${center === "delta" ? " cd" : ""}`;
+  stage.className = `s-${style}${cat === "formula" ? " formula" : ""}${EDIT ? " edit" : ""}${center === "delta" ? " cd" : ""}${coach ? " coach" : ""}`;
   stage.innerHTML = html;
   const slots = pages()[pgi()].slots || [];
-  stage.querySelectorAll(".slot").forEach((el) => {
+  stage.querySelectorAll(".slot[data-i]").forEach((el) => {
     const i = Number(el.dataset.i);
     const it = ITEMS[slots[i]] || ITEMS.vuota;
     el.querySelector("i").textContent = style === "realistic" ? it[1] : it[0];
@@ -310,7 +368,15 @@ function render(d) {
   stepSectors(d);
   const stage = $("stage");
   const g = d.gear === -1 ? "R" : d.gear === 0 ? "N" : String(d.gear);
-  stage.querySelectorAll(".gear").forEach((x) => (x.textContent = g));
+  stage.querySelectorAll(".gear:not(.cn)").forEach((x) => (x.textContent = g));
+  // pagina Coach: prossima curva, metri alla frenata (barra che si riempie negli ultimi 200 m), frase di Serena
+  const now = !!C(d, "Coach.BrakeNow"), m = C(d, "Coach.BrakeDistance");
+  stage.querySelectorAll(".cn").forEach((x) => (x.textContent = C(d, "Coach.Corner") != null ? String(C(d, "Coach.Corner")) : "–"));
+  stage.querySelectorAll(".cb").forEach((x) => { x.textContent = brakeText(d); x.classList.toggle("bad", now); });
+  stage.querySelectorAll(".cbm").forEach((x) => { x.textContent = now ? "FRENA" : m != null ? `${Math.round(m)} m` : "–"; x.classList.toggle("bad", now); });
+  stage.querySelectorAll(".cdir").forEach((x) => { const dir = dirOf(d), gr = C(d, "Coach.CornerGrade"); x.textContent = dir ? `${dir}${gr ? ` ${gr}` : ""}` : "–"; });
+  stage.querySelectorAll(".cbar i").forEach((x, i) => { x.className = now ? "now" : m != null && m <= 200 - i * 20 ? "on" : ""; });
+  stage.querySelectorAll(".ser").forEach((x) => (x.textContent = C(d, "Serena.Text") || (d.coach ? "–" : "Il Coach parte quando sei in pista con Rare Pit Wall acceso.")));
   const center = (cfg && cfg.center) || "speed";
   const style = (cfg && cfg.style) || "simple";
   stage.querySelectorAll(".spv").forEach((x) => {
@@ -322,7 +388,7 @@ function render(d) {
   });
   stage.querySelectorAll(".rpmv").forEach((x) => (x.textContent = String(Math.round(d.rpm))));
   const slots = pages()[pgi()].slots || [];
-  stage.querySelectorAll(".slot").forEach((el) => {
+  stage.querySelectorAll(".slot[data-i]").forEach((el) => {
     const it = ITEMS[slots[Number(el.dataset.i)]] || ITEMS.vuota;
     const [txt, cls] = it[2](d);
     const b = el.querySelector("b");
@@ -343,6 +409,12 @@ function demo() {
     fuelL: 22.4, fuelLaps: 8.6, position: 6, cars: 24, lap: 12, track: "Anteprima", car: "", lapCur: t % 106, lapPct: (t % 106) / 106,
     sectors: [0, 0.34, 0.68], lapsTogo: 9, timeRemain: 760, gapAhead: 1.2, gapBehind: 0.8, incidents: 4, incLimit: 17, bias: 54.5, tc: 3, abs: 2, map: 1,
     trackTemp: 31.2, airTemp: 22.4, flags: 0, pitRoad: false, limiter: false,
+    coach: {
+      "Coach.Delta": -0.21, "Coach.Corner": 7, "Coach.CornerDir": "destra", "Coach.CornerGrade": 3, "Coach.CornerGear": 3, "Coach.CornerMinSpeed": 92,
+      "Coach.BrakeDistance": Math.max(0, 200 - (t % 5) * 50), "Coach.BrakeNow": t % 5 > 4, "Coach.NextCorner": "8 sinistra 4", "Coach.Tip": "c4 freni 8 m presto",
+      "Race.GapAhead": 1.2, "Race.GapBehind": 0.8, "Race.AheadName": "M. Rossi", "Race.BehindName": "L. Bianchi", "Race.ClassPosition": 4,
+      "Race.CatchNumber": "22", "Race.CatchLaps": 1.8, "Race.CatchCorner": 8, "Fuel.ToAdd": 24.6, "Serena.Text": "Curva 4: perdi 2 decimi. La causa: freni 8 metri prima.",
+    },
   };
 }
 
