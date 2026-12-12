@@ -105,6 +105,10 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.71.0": [
+    "Cruscotto: la nuova pagina Coach (prossima curva, metri alla frenata, frase di Serena) e 10 caselle del Coach: chi ti raggiunge, benzina da mettere, consiglio, nomi di chi è davanti e dietro… La trovi in fondo alle pagine; puoi spuntare «Pagina Coach» su qualsiasi pagina.",
+    "Cruscotto: «Esporta su SimHub» crea in SimHub due cruscotti uguali al telefono, «Rare Pit Wall - Il mio cruscotto GT» e «… Formula». Premi di nuovo dopo ogni modifica.",
+  ],
   "0.70.0": [
     "Cruscotti SimHub del team: nella scheda Collegamento il pulsante «Installa i cruscotti in SimHub» mette in SimHub 6 cruscotti (Rare, Realistic e Simple, per GT e Formula) con le pagine Guida, Tempi, Strategia e la nuova Coach, insieme al carattere Good Timing. Come si usano nella Guida, pagina «SimHub».",
   ],
