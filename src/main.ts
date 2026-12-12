@@ -105,6 +105,9 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.72.0": [
+    "Registro della gara: durante la gara il programma annota ogni 5 secondi le posizioni della Classifica e quelle di iRacing. Se vedi posizioni strane, dopo la gara vai in Collegamento → «Mostra il registro dell'ultima gara» e manda il file a Gianluca su Discord.",
+  ],
   "0.71.0": [
     "Cruscotto: la nuova pagina Coach (prossima curva, metri alla frenata, frase di Serena) e 10 caselle del Coach: chi ti raggiunge, benzina da mettere, consiglio, nomi di chi è davanti e dietro… La trovi in fondo alle pagine; puoi spuntare «Pagina Coach» su qualsiasi pagina.",
     "Cruscotto: «Esporta su SimHub» crea in SimHub due cruscotti uguali al telefono, «Rare Pit Wall - Il mio cruscotto GT» e «… Formula». Premi di nuovo dopo ogni modifica.",
