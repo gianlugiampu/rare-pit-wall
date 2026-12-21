@@ -338,6 +338,8 @@ pub struct Engineer {
     five_said: bool,
     time_said: u8,
     inc_warned: i32,
+    /// I6 (21/12/2026): incidenti al controllo precedente (per dire i salti di +2 e +4)
+    inc_prev: i32,
     prev_flags: u32,
     flag_said: Vec<(u32, Instant)>,
     // P13 · stratega: distacchi a fine giro (stesse posizioni), ultimo avviso e auto ferma
@@ -738,6 +740,7 @@ impl Engineer {
             five_said: false,
             time_said: 0,
             inc_warned: 99,
+            inc_prev: 0,
             prev_flags: 0,
             flag_said: Vec::new(),
             hist_ahead: Vec::new(),
@@ -945,15 +948,24 @@ impl Engineer {
                         self.push("5 minuti alla fine".into(), false);
                     }
                 }
-                // Incidenti vicini al limite della squalifica
-                if let Some(limit) = t.inc_limit {
+                // Incidenti: a metà del limite, a 5 e a 2 dalla squalifica (I6: anche la metà)
+                if let Some(limit) = t.inc_limit.filter(|l| *l > 0) {
                     let left = limit - t.incidents;
-                    let level = if left <= 2 { 2 } else if left <= 5 { 5 } else { 99 };
+                    let half = limit / 2;
+                    let level = if left <= 2 { 2 } else if left <= 5 { 5 } else if half > 5 && left <= half { half } else { 99 };
                     if level < self.inc_warned {
                         self.inc_warned = level;
-                        self.push(format!("Attenzione agli incidenti: sei a {} su {}", t.incidents, limit), true);
+                        let text = if level > 5 { format!("Sei a metà del limite incidenti: {} su {limit}", t.incidents) } else { format!("Attenzione agli incidenti: sei a {} su {limit}, ne mancano {left}", t.incidents) };
+                        self.push(text, true);
                     }
                 }
+                // I6 · contatti e perdite di controllo (+2, +4): si dice subito il conto
+                if t.incidents >= self.inc_prev + 2 && self.inc_prev >= 0 && t.session_state == 4 {
+                    if let Some(text) = incident_jump_text(t.incidents - self.inc_prev, t.incidents, t.inc_limit) {
+                        self.push(text, true);
+                    }
+                }
+                self.inc_prev = t.incidents;
             }
             // P13: auto ferma o lentissima davanti (non lo dice lo spotter); al massimo ogni 20 secondi
             if s.strategy && t.on_track && !t.on_pit_road && t.speed_kmh > 60.0 && t.flags & CAUTION == 0 {
@@ -1414,6 +1426,10 @@ impl Engineer {
                 (false, _) => "Gara finita".to_string(),
             };
             self.push(format!("{head}: P{}{moved}{best}", t.position), true);
+            // I6 · debrief: incidenti, soste, consumo, passo e costanza
+            if let Some(text) = debrief_text(t, &self.lap_times) {
+                self.push(text, false);
+            }
         }
         // prova e qualifica: ogni 5 giri puliti la media e la costanza
         if !race && clean && t.last_lap > 0.0 {
@@ -1656,6 +1672,15 @@ fn plan_save_text(used: f32, fuel: f32, laps_remain: Option<i32>) -> Option<Stri
 }
 
 impl Engineer {
+    /// I6 · «ce la faccio a prenderlo?»
+    pub fn catch_answer(&self, t: &Tele) -> String {
+        let my = (self.lap_times.len() >= 3).then(|| {
+            let l = &self.lap_times[self.lap_times.len() - 3..];
+            l.iter().sum::<f32>() / 3.0
+        });
+        catch_text(t.gap_ahead, closing(&self.hist_ahead), t.laps_remain, &t.ahead_num, t.ahead_pace.map(|p| p.0), my)
+    }
+
     /// I4 · «e quello davanti / dietro?»: numero, distacco, chi recupera, passo e soste
     pub fn rival_text(&self, t: &Tele, ahead: bool) -> String {
         let (num, gap, hist, pace, stops) = if ahead { (&t.ahead_num, t.gap_ahead, &self.hist_ahead, t.ahead_pace, t.ahead_stops) } else { (&t.behind_num, t.gap_behind, &self.hist_behind, t.behind_pace, t.behind_stops) };
@@ -1886,6 +1911,11 @@ fn say_delta(d: f32) -> String {
 /// Risposta a una domanda fatta con un comando rapido: «benzina», «distacchi», «posizione», «tempi»
 pub fn answer(t: &Tele, what: &str) -> String {
     match what {
+        // I6
+        "incidenti" => match t.inc_limit.filter(|l| *l > 0) {
+            Some(l) => format!("Sei a {} incidenti su {l}, ne mancano {}", t.incidents, l - t.incidents),
+            None => format!("Sei a {} incidenti, senza limite", t.incidents),
+        },
         "benzina" => {
             let mut s = format!("Benzina: {} litri", t.fuel_l.round() as i32);
             if let Some(per) = t.fuel_per_lap.filter(|p| *p > 0.05) {
@@ -2246,6 +2276,107 @@ fn msg_ahead(gap: f32, rate: f32, laps_remain: Option<i32>) -> Option<String> {
     } else {
         format!("Recuperi {} a giro su chi ti precede: lo prendi in {laps} giri", say_gap(rate))
     })
+}
+
+// ——— I6 (21/12/2026) · incidenti, obiettivo su chi è davanti, debrief ———
+
+/// «Contatto, più 4: sei a 8 su 17»
+fn incident_jump_text(jump: i32, total: i32, limit: Option<i32>) -> Option<String> {
+    let what = match jump {
+        4 => "Contatto, più 4",
+        // salti più grandi: programma aperto a gara iniziata, non si sa cosa è successo
+        2 | 3 => "Più 2, perdita di controllo",
+        _ => return None,
+    };
+    Some(match limit.filter(|l| *l > 0) {
+        Some(l) => format!("{what}: sei a {total} su {l}"),
+        None => format!("{what}: sei a {total} incidenti"),
+    })
+}
+
+/// «Ce la faccio a prenderlo?»: con questo passo quando lo prendi, o che tempo serve
+pub fn catch_text(gap: Option<f32>, rate: Option<f32>, laps_remain: Option<i32>, num: &str, their_pace: Option<f32>, my_pace: Option<f32>) -> String {
+    let who = if num.is_empty() { "chi ti precede".to_string() } else { format!("il {num}") };
+    let Some(g) = gap else {
+        return "Davanti non c'è nessuno".into();
+    };
+    if g < 0.6 {
+        return format!("Hai {who} a {}: sei già sotto, attacca", say_gap(g));
+    }
+    // giri per prenderlo: quelli che restano meno uno (serve il tempo per passare), al massimo 5
+    let rem = laps_remain.filter(|r| *r > 0);
+    if let (Some(r), Some(rt)) = (rem, rate.filter(|r| *r > 0.05)) {
+        let laps = ((g - 0.5) / rt).ceil().max(1.0) as i32;
+        if laps < r {
+            return format!("Sì: recuperi {} a giro, prendi {who} in {laps} giri", say_gap(rt));
+        }
+    }
+    let n = rem.map(|r| (r - 1).clamp(1, 5)).unwrap_or(5);
+    let need = (g - 0.5) / n as f32;
+    let target = match (their_pace.filter(|p| *p > 0.0), my_pace.filter(|p| *p > 0.0)) {
+        (Some(p), _) => Some(p - need),
+        (None, Some(m)) => Some(m - need - rate.unwrap_or(0.0)),
+        _ => None,
+    };
+    let head = match rate {
+        Some(r) if r > 0.05 && rem.is_some() => format!("Con questo passo non prendi {who} prima della fine. "),
+        _ => String::new(),
+    };
+    match target {
+        Some(tt) => format!("{head}Per prenderlo in {n} giri devi girare in {}, {} a giro più di lui", say_time(tt), say_gap(need)),
+        None => format!("{head}Per prenderlo in {n} giri devi recuperare {} a giro", say_gap(need)),
+    }
+}
+
+/// Debrief dopo la bandiera a scacchi
+fn debrief_text(t: &Tele, laps: &[f32]) -> Option<String> {
+    let mut parts: Vec<String> = vec![];
+    parts.push(match t.incidents {
+        0 => "zero incidenti, pulito".to_string(),
+        1 => "un incidente".to_string(),
+        n => format!("{n} incidenti"),
+    });
+    if let Some(n) = t.my_stops {
+        parts.push(match n {
+            0 => "nessuna sosta".to_string(),
+            1 => "una sosta".to_string(),
+            n => format!("{n} soste"),
+        });
+    }
+    if let Some(p) = t.fuel_per_lap.filter(|p| *p > 0.05) {
+        parts.push(format!("consumo medio {} litri a giro", format!("{p:.1}").replace('.', " e ")));
+    }
+    if laps.len() >= 5 {
+        let mean = laps.iter().sum::<f32>() / laps.len() as f32;
+        let sd = (laps.iter().map(|x| (x - mean).powi(2)).sum::<f32>() / laps.len() as f32).sqrt();
+        parts.push(format!("passo medio {}, costanza più o meno {}", say_time(mean), say_gap(sd.max(0.1))));
+    }
+    (parts.len() >= 2).then(|| format!("Debrief: {}", parts.join(", ")))
+}
+
+#[cfg(test)]
+mod i6 {
+    use super::*;
+    #[test]
+    fn incidenti() {
+        assert_eq!(incident_jump_text(4, 8, Some(17)).unwrap(), "Contatto, più 4: sei a 8 su 17");
+        assert_eq!(incident_jump_text(2, 3, None).unwrap(), "Più 2, perdita di controllo: sei a 3 incidenti");
+        assert!(incident_jump_text(1, 1, None).is_none());
+        assert!(incident_jump_text(9, 9, None).is_none());
+    }
+    #[test]
+    fn prenderlo() {
+        assert_eq!(catch_text(Some(2.0), Some(0.5), Some(10), "7", None, None), "Sì: recuperi 5 decimi a giro, prendi il 7 in 3 giri");
+        let a = catch_text(Some(3.0), Some(0.1), Some(6), "7", Some(105.0), None);
+        assert!(a.starts_with("Con questo passo non prendi il 7 prima della fine. Per prenderlo in 5 giri devi girare in 1 minuto 44 e 5"), "{a}");
+        assert_eq!(catch_text(None, None, None, "", None, None), "Davanti non c'è nessuno");
+    }
+    #[test]
+    fn debrief() {
+        let t = Tele { incidents: 2, my_stops: Some(1), fuel_per_lap: Some(2.43), ..Default::default() };
+        let d = debrief_text(&t, &[100.0, 100.2, 99.8, 100.1, 99.9]).unwrap();
+        assert!(d.starts_with("Debrief: 2 incidenti, una sosta, consumo medio 2 e 4 litri a giro, passo medio 1 minuto 40"), "{d}");
+    }
 }
 
 /// Tempo sul giro che basta per tenere dietro chi ti segue fino alla fine

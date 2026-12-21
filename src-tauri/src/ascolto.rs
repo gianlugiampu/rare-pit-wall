@@ -222,6 +222,14 @@ pub const FRASI: &[(&str, &str)] = &[
     ("cambio le gomme", "consiglio_box"),
     ("devo cambiare le gomme", "consiglio_box"),
     ("piano sosta", "consiglio_box"),
+    // I6 (21/12/2026)
+    ("incidenti", "incidenti"),
+    ("quanti incidenti ho", "incidenti"),
+    ("limite incidenti", "incidenti"),
+    ("ce la faccio a prenderlo", "prendere"),
+    ("lo prendo", "prendere"),
+    ("riesco a prenderlo", "prendere"),
+    ("quanto devo girare", "prendere"),
 ];
 
 /// Stato mostrato nella scheda Voce
