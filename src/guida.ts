@@ -235,6 +235,7 @@ const PAGES: Page[] = [
         ["Profili veloci", "<b>Gara</b>: solo le cose importanti. <b>Allenamento</b>: tutto."],
         ["Cosa dire", "Tempo di ogni giro, benzina, distacchi, bandiere, info gara, Stratega, Coach, bip di frenata, modalità Scoperta."],
         ["Spotter Rare", "«Macchina a sinistra», «libero»… (spegni quello di iRacing)."],
+        ["Macchina e gara", "Allarmi del motore, consumo delle gomme ai box, bandiera blu con chi arriva, bandiera bianca, sorpassi col numero («Passato il 7»), chi hai dietro alla ripartenza, quanto ti è costato un errore."],
         ["Comandi", "Tasti del volante e comandi a voce: hanno le loro pagine."],
       ]) +
       also(["serena-comandi", "serena-tasti", "serena-coach", "serena-spotter"]),
@@ -313,6 +314,7 @@ const PAGES: Page[] = [
       kv("Cosa trovi", [
         ["Account", "Con chi è collegato il programma. «Scollega questo PC» per cambiare account."],
         ["Parti con Windows", "Il programma si accende da solo e resta vicino all'orologio."],
+        ["Ricevi le versioni beta", "Ricevi le versioni di prova prima degli altri. Possono avere qualche errore: spegni la spunta per tornare alle versioni normali (arrivano alla prossima uscita)."],
         ["Copia di sicurezza", "Overlay, posizioni, tasti, voce e microfono in un file in Documenti\\Rare Pit Wall. Utile se cambi PC."],
         ["SimHub", "Manda i numeri del programma a SimHub e installa i 6 cruscotti del team. Vedi la pagina «SimHub»."],
         ["Segnala un problema", "Scrivi cosa è successo: arriva a Gianluca con le informazioni tecniche."],

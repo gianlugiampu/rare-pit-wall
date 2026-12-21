@@ -109,6 +109,8 @@ const NOVITA: Record<string, string[]> = {
     "Ingegnere di pista più realistico (scheda Voce): effetto radio leggero con il click del tasto, carattere a scelta (Calmo e professionale o Secco tipo F1), frasi sempre diverse e ogni tanto il tuo nome.",
     "Serena aspetta i rettilinei per i messaggi normali (al massimo 7 secondi): niente chiacchiere in frenata. Spotter e pericoli restano immediati e gli avvisi urgenti sono un po' più forti.",
     "Distacchi oltre i 10 secondi detti in secondi interi («12 secondi»).",
+    "Serena conosce meglio macchina e gara: allarmi del motore (acqua, olio, motore spento), consumo delle gomme quando ti fermi ai box, bandiera blu con il numero di chi arriva, bandiera bianca, chi hai dietro alla ripartenza, sorpassi col numero («Passato il 7») e quanto ti è costato un errore.",
+    "Nuovo nella scheda Collegamento: «Ricevi le versioni beta» per provare le novità prima degli altri.",
   ],
   "0.74.0": [
     "Gara riconosciuta di nuovo: dall'aggiornamento di iRacing dell'8 dicembre il programma scambiava la gara per una prova, quindi la Classifica ordinava per giro migliore invece che per posizione. Corretto; torna a funzionare anche il registro della gara.",
@@ -327,7 +329,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     } catch {
       /* niente */
     }
-    const notes = NOVITA[st.version];
+    const notes = NOVITA[st.version] ?? NOVITA[st.version.split("-")[0]];
     if (notes && seen !== st.version) {
       $("news-v").textContent = `Rare Pit Wall ${st.version}`;
       $("news-list").innerHTML = notes.map((n) => `<li>${n}</li>`).join("");
@@ -738,6 +740,10 @@ window.addEventListener("DOMContentLoaded", async () => {
   const auto = $<HTMLInputElement>("autostart");
   auto.checked = await invoke<boolean>("get_autostart");
   auto.addEventListener("change", () => invoke("set_autostart", { on: auto.checked }));
+  // Canale beta (21/12/2026): accendendolo il programma controlla subito se c'è una versione di prova
+  const beta = $<HTMLInputElement>("beta");
+  beta.checked = await invoke<boolean>("get_beta");
+  beta.addEventListener("change", () => invoke("set_beta", { on: beta.checked }));
   // segnalazione di un problema: arriva a Gianluca (sito, pagina Admin)
   $("bug-send").addEventListener("click", async () => {
     const text = $<HTMLTextAreaElement>("bug-text").value.trim();

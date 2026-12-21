@@ -163,6 +163,11 @@ pub struct Tele {
     /// Momenti di chi ti precede e ti segue (idea di Gianluca del 4/12/2026): penalità, avvertimenti, uscite di pista.
     /// (frase, importante, è un'uscita di pista)
     pub rival_news: Vec<(String, bool, bool)>,
+    /// I2 (21/12/2026): numero di chi arriva a doppiarti (bandiera blu), allarmi del motore (EngineWarnings),
+    /// gomma più consumata (0–1, aggiornata ai box)
+    pub blue_by: String,
+    pub engine_warn: i32,
+    pub tyre_wear: Option<f32>,
 }
 
 /// P13 · rientro dopo una sosta fatta adesso
@@ -189,6 +194,7 @@ const FURLED: u32 = 0x80000;
 const REPAIR: u32 = 0x100000;
 const GREEN: u32 = 0x4;
 const ONE_LAP_TO_GREEN: u32 = 0x200;
+const WHITE: u32 = 0x2;
 
 /// Uscita della voce: Serena (Piper) se scaricata e scelta, altrimenti la voce di Windows
 struct Output {
@@ -276,6 +282,15 @@ pub struct Engineer {
     secco: bool,
     straights: bool,
     calm_since: Option<Instant>,
+    /// I2: allarmi del motore già detti (bit → quando), consumo gomme detto in questa sosta,
+    /// sorpassi: posizione stabile, chi c'era davanti e dietro, cambio in attesa (da quando) e sorpasso detto nel giro
+    engine_said: Vec<(i32, Instant)>,
+    wear_said: bool,
+    ov_pos: i32,
+    ov_ahead: String,
+    ov_behind: String,
+    ov_change: Option<(i32, Instant)>,
+    ov_said_lap: bool,
     pit_stopped: bool,
     mate_near_said: Option<Instant>,
     /// settore debole (2/12/2026): settore in corso, suo inizio, giro in corso e giri completi
@@ -668,6 +683,13 @@ impl Engineer {
             secco: false,
             straights: true,
             calm_since: None,
+            engine_said: Vec::new(),
+            wear_said: false,
+            ov_pos: 0,
+            ov_ahead: String::new(),
+            ov_behind: String::new(),
+            ov_change: None,
+            ov_said_lap: false,
             pit_stopped: false,
             mate_near_said: None,
             sec_idx: -1,
@@ -1141,10 +1163,73 @@ impl Engineer {
                     if !recent {
                         self.flag_said.retain(|(b, _)| *b != bit);
                         self.flag_said.push((bit, Instant::now()));
-                        self.push(text.into(), important);
+                        // I2: con la bandiera blu anche chi arriva
+                        let text = if bit == BLUE && !t.blue_by.is_empty() { format!("Bandiera blu: arriva il {}, lascia passare", t.blue_by) } else { text.to_string() };
+                        self.push(text, important);
                     }
                 }
             }
+        }
+        // ——— I2 (21/12/2026): allarmi del motore ———
+        if s.flags && t.on_track && !t.on_pit_road {
+            let rules: [(i32, &str, bool); 5] = [
+                (0x08, "Motore spento, riaccendi", true),
+                (0x01, "Temperatura dell'acqua alta: cerca aria pulita", false),
+                (0x40, "Temperatura dell'olio alta", false),
+                (0x04, "Pressione dell'olio bassa", false),
+                (0x02, "Pressione della benzina bassa", false),
+            ];
+            for (bit, text, urgent) in rules {
+                if t.engine_warn & bit != 0 && (bit != 0x08 || t.speed_kmh < 5.0) {
+                    let recent = self.engine_said.iter().any(|(b, at)| *b == bit && at.elapsed() < Duration::from_secs(if urgent { 15 } else { 120 }));
+                    if !recent {
+                        self.engine_said.retain(|(b, _)| *b != bit);
+                        self.engine_said.push((bit, Instant::now()));
+                        if urgent {
+                            self.push_urgent(text.into());
+                        } else {
+                            self.push(text.into(), true);
+                        }
+                    }
+                }
+            }
+        }
+        // ——— I2: consumo delle gomme quando ti fermi ai box (iRacing lo aggiorna nella piazzola) ———
+        if t.on_pit_road && t.speed_kmh < 3.0 && self.stop_secs > 1.5 && !self.wear_said && (race || t.session == "Practice") {
+            if let Some(w) = t.tyre_wear.filter(|w| *w < 0.97) {
+                self.wear_said = true;
+                let used = ((1.0 - w) * 100.0).round() as i32;
+                self.push(format!("Gomme: la più consumata ha perso il {used} per cento"), false);
+            }
+        }
+        if !t.on_pit_road {
+            self.wear_said = false;
+        }
+        // ——— I2: sorpassi col numero («Passato il 7», «Ti ha passato il 12»), quando la posizione resta 2 secondi ———
+        if race && s.race && t.on_track && !t.on_pit_road && t.session_state == 4 && t.position > 0 {
+            if self.ov_pos == 0 || t.position == self.ov_pos {
+                self.ov_change = None;
+                if self.ov_pos == 0 || (!t.ahead_num.is_empty() || !t.behind_num.is_empty()) {
+                    self.ov_pos = t.position;
+                    self.ov_ahead = t.ahead_num.clone();
+                    self.ov_behind = t.behind_num.clone();
+                }
+            } else {
+                let since = self.ov_change.filter(|(p, _)| *p == t.position).map(|(_, at)| at).unwrap_or_else(Instant::now);
+                self.ov_change = Some((t.position, since));
+                if since.elapsed() >= Duration::from_secs(2) {
+                    if let Some(text) = overtake_text(self.ov_pos, t.position, &self.ov_ahead, &self.ov_behind, &t.ahead_num, &t.behind_num) {
+                        self.ov_said_lap = true;
+                        self.push(text, false);
+                    }
+                    self.ov_pos = t.position;
+                    self.ov_ahead = t.ahead_num.clone();
+                    self.ov_behind = t.behind_num.clone();
+                    self.ov_change = None;
+                }
+            }
+        } else if !race {
+            self.ov_pos = 0;
         }
         // ——— Safety car e ripartenza (2/12/2026): con la voce di iRacing spenta lo dice Serena ———
         if s.flags && t.on_track && race {
@@ -1153,7 +1238,13 @@ impl Engineer {
                 self.push("Safety car in pista".into(), true);
             }
             if new & ONE_LAP_TO_GREEN != 0 {
-                self.push("Ultimo giro di safety car, ripartenza al prossimo giro".into(), true);
+                // I2: alla ripartenza anche chi hai dietro
+                let behind = if t.behind_num.is_empty() { String::new() } else { format!(": dietro hai il {}", t.behind_num) };
+                self.push(format!("Ultimo giro di safety car, ripartenza al prossimo giro{behind}"), true);
+            }
+            // I2: bandiera bianca, ultimo giro (con la voce di iRacing spenta)
+            if new & WHITE != 0 && t.flags & CAUTION == 0 {
+                self.push("Bandiera bianca, ultimo giro: portala a casa".into(), true);
             }
             if new & GREEN != 0 && self.prev_flags & CAUTION != 0 && t.flags & CAUTION == 0 {
                 self.push_urgent("Bandiera verde, si riparte".into());
@@ -1196,7 +1287,9 @@ impl Engineer {
                 self.push(format!("Giro migliore! {}{}", say_time(t.last_lap), pos), false);
             } else if !clean && !pit {
                 // giro con un'uscita (richiesta di Gianluca del 2/12/2026): si sa subito che non conta
-                self.push(format!("{}, giro non valido{}", say_time(t.last_lap), pos), false);
+                // I2: quanto è costato l'errore rispetto al tuo migliore pulito della sessione
+                let lost = if self.best_clean > 0.0 && t.last_lap - self.best_clean >= 0.5 { format!(", persi {}", say_gap(t.last_lap - self.best_clean)) } else { String::new() };
+                self.push(format!("{}, giro non valido{lost}{}", say_time(t.last_lap), pos), false);
             } else if s.info <= 1 {
                 // poche informazioni: il giro normale non si dice, solo la posizione se è cambiata
                 if !pos.is_empty() {
@@ -1275,7 +1368,8 @@ impl Engineer {
             return;
         }
         // Posizioni guadagnate o perse nel giro
-        if s.race && s.info >= 2 && self.prev_pos > 0 && t.position > 0 && t.position != self.prev_pos {
+        let named = std::mem::take(&mut self.ov_said_lap) && (self.prev_pos - t.position).abs() == 1;
+        if s.race && s.info >= 2 && !named && self.prev_pos > 0 && t.position > 0 && t.position != self.prev_pos {
             let diff = self.prev_pos - t.position;
             let k = diff.abs();
             let text = match (diff > 0, k == 1) {
@@ -1459,6 +1553,29 @@ impl Engineer {
             self.speaking_since = Some(Instant::now());
             self.last_end = Instant::now();
         }
+    }
+}
+
+/// I2 · sorpasso di una posizione: chi hai passato o chi ti ha passato (dai numeri di prima e di adesso)
+fn overtake_text(old_pos: i32, new_pos: i32, old_ahead: &str, old_behind: &str, new_ahead: &str, new_behind: &str) -> Option<String> {
+    if new_pos == old_pos - 1 && !old_ahead.is_empty() && new_behind == old_ahead {
+        Some(format!("Passato il {old_ahead}, sei P{new_pos}"))
+    } else if new_pos == old_pos + 1 && !old_behind.is_empty() && new_ahead == old_behind {
+        Some(format!("Ti ha passato il {old_behind}, sei P{new_pos}"))
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+mod sorpassi {
+    #[test]
+    fn dice_chi() {
+        assert_eq!(super::overtake_text(6, 5, "7", "12", "3", "7").as_deref(), Some("Passato il 7, sei P5"));
+        assert_eq!(super::overtake_text(6, 7, "7", "12", "12", "4").as_deref(), Some("Ti ha passato il 12, sei P7"));
+        // cambi strani (pit stop, più posizioni): niente
+        assert!(super::overtake_text(6, 4, "7", "12", "3", "9").is_none());
+        assert!(super::overtake_text(6, 5, "7", "12", "3", "9").is_none());
     }
 }
 

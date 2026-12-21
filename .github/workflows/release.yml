@@ -44,5 +44,6 @@ jobs:
           releaseName: "Rare Pit Wall v__VERSION__"
           releaseBody: "Scarica e apri il file «Rare Pit Wall_…_x64-setup.exe». Chi ha già il programma lo riceve da solo."
           releaseDraft: false
-          prerelease: false
+          # versioni beta (es. v0.75.0-beta.1): pre-release, la ricevono solo i programmi con «Ricevi le versioni beta»
+          prerelease: ${{ contains(github.ref_name, '-beta') }}
           includeUpdaterJson: true

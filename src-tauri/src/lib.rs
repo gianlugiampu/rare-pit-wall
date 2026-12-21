@@ -84,6 +84,9 @@ struct Config {
     /// C2: ultima disposizione del team chiesta dal sito («Usa») già presa
     #[serde(default)]
     layout_req_at: String,
+    /// Canale beta (21/12/2026, scelta di Gianluca): riceve anche le versioni di prova (pre-release su GitHub)
+    #[serde(default)]
+    beta: bool,
 }
 
 /// Toglie l'abbinamento ma tiene le impostazioni (voce, volume…)
@@ -1019,6 +1022,8 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     // P13: auto ferma o lentissima in pista davanti (entro 800 m), dalle posizioni di un secondo fa
                     let mut slow_ahead_m: Option<f32> = None;
                     let mut faster_behind: Option<f32> = None;
+                    // I2 (21/12/2026): chi arriva a doppiarti (o di una classe più veloce), per «Bandiera blu: arriva il 33»
+                    let mut blue_by = String::new();
                     let mut traffic_ahead_s: Option<f32> = None;
                     if me >= 0 && track_len_m > 0.0 {
                         let pcts: Vec<f32> = (0..64).map(|i| s.get_at("CarIdxLapDistPct", i).map(|v| v.as_f64() as f32).unwrap_or(-1.0)).collect();
@@ -1100,6 +1105,31 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                                 }
                             }
                         }
+                        // I2: auto più vicina dietro di te in pista (entro l'8% del giro) con più giri fatti o di una classe più veloce
+                        if pcts[me as usize] >= 0.0 {
+                            let my_laps = s.get_at("CarIdxLapCompleted", me as usize).map(|v| v.as_i32()).unwrap_or(0);
+                            let my_cls = overlay::car_brief(me as usize).map(|c| (c.1, c.2));
+                            let mut best: Option<(f32, String)> = None;
+                            for i in 0..64 {
+                                if i == me as usize || pcts[i] < 0.0 || s.get_at("CarIdxOnPitRoad", i).map(|v| v.as_bool()).unwrap_or(false) {
+                                    continue;
+                                }
+                                let mut d = pcts[me as usize] - pcts[i];
+                                if d < 0.0 {
+                                    d += 1.0;
+                                }
+                                if d > 0.08 {
+                                    continue;
+                                }
+                                let laps = s.get_at("CarIdxLapCompleted", i).map(|v| v.as_i32()).unwrap_or(0);
+                                let Some((num, cls, lap, _)) = overlay::car_brief(i) else { continue };
+                                let faster_class = my_cls.is_some_and(|(c, l)| cls != c && lap > 0.0 && l > 0.0 && lap < l - 1.0);
+                                if (laps > my_laps || faster_class) && best.as_ref().map_or(true, |b| d < b.0) {
+                                    best = Some((d, num));
+                                }
+                            }
+                            blue_by = best.map(|b| b.1).unwrap_or_default();
+                        }
                         pct_hist.push_back(pcts);
                         if pct_hist.len() > 20 {
                             pct_hist.pop_front();
@@ -1137,6 +1167,14 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         traffic_ahead_s,
                         track_short: TRACK_SHORT.lock().unwrap().clone(),
                         rival_news,
+                        blue_by,
+                        engine_warn: s.get("EngineWarnings").map(|v| v.as_i32()).unwrap_or(0),
+                        // I2: gomma più consumata (0–1 = quanta ne resta), iRacing la aggiorna ai box
+                        tyre_wear: ["LF", "RF", "LR", "RR"]
+                            .iter()
+                            .flat_map(|w| ["L", "M", "R"].map(|z| f(s, &format!("{w}wear{z}"))))
+                            .filter(|x| *x > 0.0)
+                            .fold(None, |m: Option<f32>, x| Some(m.map_or(x, |m| m.min(x)))),
                         ahead_idx,
                         behind_idx,
                         mate_gap,
@@ -2055,7 +2093,17 @@ async fn check_update(app: AppHandle, shared: Arc<Shared>, manual: bool) {
         tell("Aggiornamenti: chiudi iRacing e riprova");
         return;
     }
-    let Ok(updater) = app.updater() else { return };
+    // Canale beta: si guarda l'ultima release pubblicata, anche se è una versione di prova
+    let beta = load_config(&app).beta;
+    let updater = if beta {
+        match beta_endpoint().await {
+            Some(url) => app.updater_builder().endpoints(vec![url]).and_then(|b| b.build()),
+            None => app.updater(),
+        }
+    } else {
+        app.updater()
+    };
+    let Ok(updater) = updater else { return };
     match updater.check().await {
         Ok(Some(update)) => {
             tell(&format!("Installo la versione {}…", update.version));
@@ -2070,6 +2118,41 @@ async fn check_update(app: AppHandle, shared: Arc<Shared>, manual: bool) {
             site_log(load_config(&app).token, format!("controllo aggiornamenti non riuscito: {e}"));
         }
     }
+}
+
+/// Canale beta: latest.json dell'ultima release non in bozza (versione normale o di prova, la più recente)
+async fn beta_endpoint() -> Option<tauri::Url> {
+    let list: serde_json::Value = http()
+        .get("https://api.github.com/repos/gianlugiampu/rare-pit-wall/releases?per_page=10")
+        .header("User-Agent", "rare-pit-wall")
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .await
+        .ok()?
+        .json()
+        .await
+        .ok()?;
+    beta_url(&list)
+}
+
+fn beta_url(list: &serde_json::Value) -> Option<tauri::Url> {
+    let rel = list.as_array()?.iter().find(|r| !r["draft"].as_bool().unwrap_or(true))?;
+    let asset = rel["assets"].as_array()?.iter().find(|a| a["name"] == "latest.json")?;
+    asset["browser_download_url"].as_str()?.parse().ok()
+}
+
+#[tauri::command]
+fn get_beta(app: AppHandle) -> bool {
+    load_config(&app).beta
+}
+
+/// Accende o spegne il canale beta e controlla subito gli aggiornamenti
+#[tauri::command]
+fn set_beta(app: AppHandle, on: bool) {
+    let mut c = load_config(&app);
+    c.beta = on;
+    save_config(&app, &c);
+    check_update_soon(&app, true);
 }
 
 /// Aggiornamenti automatici: all'avvio, ogni 6 ore e quando si apre la finestra (al massimo ogni 10 minuti)
@@ -2114,7 +2197,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shared.clone())
-        .invoke_handler(tauri::generate_handler![get_state, pair, unpair, check_pairing, get_engineer, set_engineer, test_voice, say_phrase, last_session, dash_config_get, dash_config_set, dash_config_default, guide_voice, guide_open, voice_custom_get, voice_custom_add, voice_custom_remove, install_voice, set_live_manual, set_live_auto, get_moments, jump_to_moment, export_clips, clip_status, cancel_clips, open_videos,
+        .invoke_handler(tauri::generate_handler![get_state, pair, unpair, check_pairing, get_engineer, set_engineer, get_beta, set_beta, test_voice, say_phrase, last_session, dash_config_get, dash_config_set, dash_config_default, guide_voice, guide_open, voice_custom_get, voice_custom_add, voice_custom_remove, install_voice, set_live_manual, set_live_auto, get_moments, jump_to_moment, export_clips, clip_status, cancel_clips, open_videos,
             open_race_log, clip_files, send_clip, make_highlight,
             overlay::overlay_state, overlay::overlay_save, overlay::overlay_edit, overlay::overlay_set_scale, overlay::presets_get, overlay::preset_copy_from, overlay::preset_use, overlay::preset_new, overlay::preset_rename, overlay::preset_fav, overlay::preset_delete, overlay::preset_save, overlay::preset_set_bg, overlay::preset_bg, simhub::simhub_status, simhub::simhub_install_dashboards, simhub::simhub_save_dashboards, layout_share, layouts_team, layout_take, week_ref_share, overlay::sposta_close, overlay::overlay_list, overlay::overlay_toggle, overlay::overlay_snap, overlay::overlay_select, overlay::overlay_context, overlay::overlay_set_item, overlay::popup_close, audio_outputs, overlay::overlay_reset, overlay::overlay_open_settings, overlay::overlay_hello, overlay::overlay_drivers, overlay::overlay_map, overlay::overlay_map_dir, overlay::overlay_say, overlay::overlay_coach_ref, reffile::coach_ref_file, reffile::coach_ref_file_name,
             listen_state, listen_install, listen_set_mic, get_autostart, set_autostart, settings_backup, settings_restore, goal_state, goal_set, train_set, set_commentary, report_error, send_bug,
@@ -2270,5 +2353,19 @@ mod pagina_coach {
         let mut again = v.clone();
         again["gt"]["pages"].as_array_mut().unwrap().pop();
         assert_eq!(super::add_coach_page(again)["gt"]["pages"].as_array().unwrap().len(), 1);
+    }
+}
+
+#[cfg(test)]
+mod canale_beta {
+    #[test]
+    fn prende_la_release_piu_recente_non_in_bozza() {
+        let list = serde_json::json!([
+            { "draft": true, "assets": [{ "name": "latest.json", "browser_download_url": "https://x/bozza/latest.json" }] },
+            { "draft": false, "prerelease": true, "assets": [{ "name": "a.exe", "browser_download_url": "https://x/a.exe" }, { "name": "latest.json", "browser_download_url": "https://x/v0.75.0-beta.1/latest.json" }] },
+            { "draft": false, "assets": [{ "name": "latest.json", "browser_download_url": "https://x/v0.74.0/latest.json" }] }
+        ]);
+        assert_eq!(super::beta_url(&list).unwrap().as_str(), "https://x/v0.75.0-beta.1/latest.json");
+        assert!(super::beta_url(&serde_json::json!([])).is_none());
     }
 }
