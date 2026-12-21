@@ -111,6 +111,7 @@ const NOVITA: Record<string, string[]> = {
     "Distacchi oltre i 10 secondi detti in secondi interi («12 secondi»).",
     "Serena conosce meglio macchina e gara: allarmi del motore (acqua, olio, motore spento), consumo delle gomme quando ti fermi ai box, bandiera blu con il numero di chi arriva, bandiera bianca, chi hai dietro alla ripartenza, sorpassi col numero («Passato il 7») e quanto ti è costato un errore.",
     "Muretto box: briefing un minuto prima del via (partenza, giri, benzina, limite incidenti), avviso di undercut e overcut quando chi ti precede o ti segue si ferma, riassunto dello stint quando rientri ai box.",
+    "Consiglio per la sosta: a 10 e 5 giri di benzina Serena ti dice quando fermarti, quanti litri mettere e se cambiare le gomme (calo del passo contro il tempo della sosta). Chiedilo quando vuoi: «cosa faccio al box», «quanti litri metto», «cambio le gomme».",
     "Dialogo con Serena: «e quello davanti?», «e quello dietro?», «e poi?» (continua dall'ultima domanda); conferma ogni comando («Ricevuto, …»).",
     "Comandi che cambiano il piano, a voce o su un tasto: «box questo giro» (te lo ricorda prima dell'entrata), «resto fuori», «piano risparmio» (piano B: consumo e obiettivo a ogni giro) e «piano attacco» (piano A).",
     "Nuovo nella scheda Collegamento: «Ricevi le versioni beta» per provare le novità prima degli altri.",

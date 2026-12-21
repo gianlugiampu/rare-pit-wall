@@ -1271,6 +1271,11 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     }
                     if let Some(what) = ask {
                         let text = match what.as_str() {
+                            // I5 · consiglio per la sosta
+                            "consiglio_box" => engineer::pit_advice(&tele, eng.tyre_drop(), settings.auto_pit_margin).unwrap_or_else(|| match tele.fuel_per_lap {
+                                Some(p) if p > 0.05 => "Non serve fermarsi: la benzina basta fino alla fine".into(),
+                                _ => "Il consumo lo so dopo un paio di giri".into(),
+                            }),
                             "davanti" => eng.rival_text(&tele, true),
                             "dietro" => eng.rival_text(&tele, false),
                             "ripeti" => eng.last_text(),
@@ -2093,7 +2098,8 @@ static LAST_TOPIC: Mutex<String> = Mutex::new(String::new());
 /// I4 · «e poi?»: l'argomento che viene naturale dopo quello appena chiesto
 fn follow_up(last: &str) -> String {
     match last {
-        "benzina" => "risparmio",
+        "benzina" => "consiglio_box",
+        "consiglio_box" => "sosta",
         "risparmio" => "sosta",
         "distacchi" | "davanti" => "dietro",
         "dietro" => "passo",

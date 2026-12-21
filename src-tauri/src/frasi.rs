@@ -11,7 +11,8 @@ use std::time::Instant;
 /// (frase intera o inizio della frase, varianti «calmo», varianti «secco»). `{}` = il resto della frase.
 const REGOLE: &[(&str, bool, &[&str], &[&str])] = &[
     // (testo, è solo l'inizio della frase, calmo, secco)
-    ("Box questo giro per la benzina", false, &["Box questo giro per la benzina", "Box, box. Rientra questo giro, serve benzina", "Questo giro dentro ai box per la benzina"], &["Box box", "Box box, benzina"]),
+    ("Box questo giro per la benzina", true, &["Box questo giro per la benzina{}", "Box, box. Rientra questo giro per la benzina{}", "Questo giro dentro ai box per la benzina{}"], &["Box box{}", "Box box, benzina{}"]),
+    ("Box tra ", true, &["Box tra {}", "Sosta tra {}", "Ci fermiamo tra {}"], &["Box tra {}"]),
     ("Un minuto al via", false, &["Un minuto al via", "Manca un minuto, concentrati", "Un minuto alla partenza"], &["Un minuto"]),
     ("Giro di formazione: gomme fredde, attenzione alla prima curva", false, &["Giro di formazione: gomme fredde, attenzione alla prima curva", "Giro di formazione. Scalda le gomme, prima curva con calma"], &["Formazione, gomme fredde"]),
     ("Bandiera verde, si riparte", false, &["Bandiera verde, si riparte", "Verde, verde, verde!", "Si riparte, bandiera verde"], &["Verde verde"]),

@@ -236,6 +236,7 @@ const PAGES: Page[] = [
         ["Cosa dire", "Tempo di ogni giro, benzina, distacchi, bandiere, info gara, Stratega, Coach, bip di frenata, modalità Scoperta."],
         ["Spotter Rare", "«Macchina a sinistra», «libero»… (spegni quello di iRacing)."],
         ["Muretto box", "Briefing un minuto prima del via, undercut e overcut quando un rivale vicino si ferma, riassunto dello stint quando rientri ai box (con Stratega e Coach accesi)."],
+        ["Consiglio sosta", "A 10 e 5 giri di benzina: «Box tra 5 giri: metti 32 litri. Gomme: cambiale, sei 8 decimi più lento…». I litri bastano per arrivare in fondo con il margine del box automatico; se non entrano nel serbatoio dice «metti il pieno». Le gomme si consigliano se il tempo che recuperi supera quello in più per cambiarle (circa 15 secondi, meno se il rifornimento è lungo). A voce: «cosa faccio al box», «quanti litri metto», «cambio le gomme»."],
         ["Dialogo", "Chiedi «e quello davanti?», «e quello dietro?», «e poi?». Comandi: «box questo giro», «resto fuori», «piano risparmio» (piano B), «piano attacco» (piano A). Serena conferma sempre: «Ricevuto, …»."],
         ["Macchina e gara", "Allarmi del motore, consumo delle gomme ai box, bandiera blu con chi arriva, bandiera bianca, sorpassi col numero («Passato il 7»), chi hai dietro alla ripartenza, quanto ti è costato un errore."],
         ["Comandi", "Tasti del volante e comandi a voce: hanno le loro pagine."],

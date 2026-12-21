@@ -1523,12 +1523,21 @@ impl Engineer {
                     if laps_fuel < remain {
                         if laps_fuel < 1.6 && !self.box_said {
                             self.box_said = true;
-                            self.push("Box questo giro per la benzina".into(), true);
+                            // I5: anche quanti litri mettere
+                            let litres = pit_fuel(t, s.auto_pit_margin).filter(|l| *l >= 1.0).map(|l| format!(": metti {} litri", l as i32)).unwrap_or_default();
+                            self.push(format!("Box questo giro per la benzina{litres}"), true);
                         } else {
                             let whole = laps_fuel.floor() as i32;
-                            if [5, 3, 2].contains(&whole) && whole < self.fuel_said_at {
+                            if [10, 5, 3, 2].contains(&whole) && whole < self.fuel_said_at {
                                 self.fuel_said_at = whole;
-                                self.push(format!("{whole} giri di benzina"), whole <= 2);
+                                // I5 (21/12/2026): a 10 e 5 giri il consiglio completo (quando, litri, gomme)
+                                if whole >= 5 {
+                                    if let Some(text) = pit_advice(t, self.tyre_drop(), s.auto_pit_margin) {
+                                        self.push(text, true);
+                                    }
+                                } else {
+                                    self.push(format!("{whole} giri di benzina"), whole <= 2);
+                                }
                             }
                         }
                     }
@@ -2050,6 +2059,81 @@ pub fn stop_text(t: &Tele) -> Option<String> {
     } else {
         format!("Sosta prevista circa {} secondi, senza benzina", total as i32)
     })
+}
+
+// ——— I5 (21/12/2026) · consiglio per la sosta: quando, quanti litri, gomme sì o no ———
+
+/// Secondi per cambiare 4 gomme quando non si conosce l'auto (in iRacing benzina e gomme vanno insieme)
+const TYRE_CHANGE_S: f32 = 15.0;
+
+/// «Box tra 5 giri: metti 32 litri. Gomme: cambiale, …». None se la benzina basta o il consumo non si sa ancora.
+pub fn pit_advice(t: &Tele, tyre: Option<(f32, usize)>, margin: f32) -> Option<String> {
+    let per = t.fuel_per_lap.filter(|p| *p > 0.05)?;
+    let remain = t.laps_remain.map(|r| r as f32).or_else(|| match (t.time_remain, t.best_lap > 0.0) {
+        (Some(sec), true) => Some((sec as f32 / t.best_lap).ceil() + 1.0),
+        _ => None,
+    })?;
+    let laps_fuel = t.fuel_l / per;
+    if laps_fuel >= remain + 0.3 {
+        return None;
+    }
+    // ti fermi alla fine del giro N (l'ultimo che la benzina ti fa finire, tenendo mezzo giro di riserva)
+    let n = ((laps_fuel - 0.5).floor() as i32).max(0);
+    let when = match n {
+        0 => "Box questo giro".to_string(),
+        1 => "Box al prossimo giro".to_string(),
+        _ => format!("Box tra {n} giri"),
+    };
+    // litri: quelli che servono per arrivare in fondo, ma non più di quanti ne entrano al momento della sosta
+    let need = ((remain + margin) * per - t.fuel_l).max(0.0).ceil();
+    let at_stop = (t.fuel_l - n as f32 * per).max(0.0);
+    let room = t.tank_l.map(|tk| (tk - at_stop).max(0.0).floor());
+    let fuel = match room {
+        Some(r) if need > r => format!("metti il pieno, circa {} litri: servirà un'altra sosta", r as i32),
+        _ => format!("metti {} litri", need as i32),
+    };
+    // gomme: il calo del passo dello stint contro il tempo in più per cambiarle
+    let after = (remain - n as f32).max(0.0);
+    let fuel_s = need.min(room.unwrap_or(need)) / 2.5;
+    let extra = (TYRE_CHANGE_S - fuel_s).max(0.0);
+    let tyres = match tyre {
+        _ if after <= 3.0 => "Gomme: tienile, mancano pochi giri".to_string(),
+        Some((d, _)) => {
+            let gain = d * 0.7 * after;
+            if gain > extra + 2.0 {
+                let cost = if extra < 1.0 { "il tempo lo copre la benzina".to_string() } else { format!("ci metti circa {} secondi in più", extra.round() as i32) };
+                format!("Gomme: cambiale, sei {} più lento e recuperi circa {} secondi; {cost}", say_gap(d.max(0.1)), gain.round() as i32)
+            } else {
+                format!("Gomme: tienile, il calo è piccolo ({})", say_gap(d.max(0.1)))
+            }
+        }
+        None => "Gomme: decidi tu, non ho ancora abbastanza giri per vedere il calo".to_string(),
+    };
+    Some(format!("{when}: {fuel}. {tyres}"))
+}
+
+#[cfg(test)]
+mod consiglio_sosta {
+    use super::*;
+    fn t(fuel: f32, remain: i32) -> Tele {
+        Tele { fuel_l: fuel, fuel_per_lap: Some(2.5), laps_remain: Some(remain), tank_l: Some(45.0), ..Default::default() }
+    }
+    #[test]
+    fn quando_e_quanto() {
+        // 14 litri = 5,6 giri → box tra 5 giri; servono (20 + 1) × 2,5 − 14 = 38,5 → 39 litri, entrano 45 − 1,5 = 43
+        let a = pit_advice(&t(14.0, 20), Some((0.8, 12)), 1.0).unwrap();
+        assert!(a.starts_with("Box tra 5 giri: metti 39 litri. Gomme: cambiale"), "{a}");
+        assert!(pit_advice(&t(60.0, 20), None, 1.0).is_none(), "la benzina basta");
+        let b = pit_advice(&t(14.0, 20), Some((0.1, 12)), 1.0).unwrap();
+        assert!(b.contains("Gomme: tienile, il calo è piccolo"), "{b}");
+        let c = pit_advice(&t(2.0, 6), None, 1.0).unwrap();
+        assert!(c.starts_with("Box questo giro: metti 16 litri. Gomme: decidi tu"), "{c}");
+    }
+    #[test]
+    fn serbatoio_piccolo() {
+        let a = pit_advice(&t(14.0, 40), None, 1.0).unwrap();
+        assert!(a.contains("metti il pieno, circa 43 litri: servirà un'altra sosta"), "{a}");
+    }
 }
 
 // ——— F32 · box automatico ———

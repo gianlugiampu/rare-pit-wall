@@ -39,6 +39,7 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("box_annulla", "Annulla il box: resto fuori"),
     ("piano_risparmio", "Piano risparmio (piano B): consumo e obiettivo a ogni giro"),
     ("piano_attacco", "Piano attacco (piano A): torna a spingere"),
+    ("consiglio_box", "Chiedi: quando mi fermo, quanti litri e gomme sì o no"),
     ("davanti", "Chiedi: chi ho davanti"),
     ("dietro", "Chiedi: chi ho dietro"),
 ];

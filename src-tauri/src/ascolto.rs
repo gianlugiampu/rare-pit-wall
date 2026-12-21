@@ -27,7 +27,7 @@ pub const FRASI: &[(&str, &str)] = &[
     ("quanta benzina ho", "benzina"),
     ("carburante", "benzina"),
     ("quanti giri di benzina", "benzina"),
-    ("quando mi fermo", "benzina"),
+    ("quando mi fermo", "consiglio_box"),
     ("distacchi", "distacchi"),
     ("distacco", "distacchi"),
     ("chi ho davanti", "davanti"),
@@ -214,6 +214,14 @@ pub const FRASI: &[(&str, &str)] = &[
     ("piano attacco", "piano_attacco"),
     ("modalità attacco", "piano_attacco"),
     ("torna a spingere", "piano_attacco"),
+    // I5 (21/12/2026): consiglio per la sosta
+    ("consiglio box", "consiglio_box"),
+    ("cosa faccio al box", "consiglio_box"),
+    ("quanti litri metto", "consiglio_box"),
+    ("quanta benzina metto", "consiglio_box"),
+    ("cambio le gomme", "consiglio_box"),
+    ("devo cambiare le gomme", "consiglio_box"),
+    ("piano sosta", "consiglio_box"),
 ];
 
 /// Stato mostrato nella scheda Voce
