@@ -212,7 +212,15 @@ fn worker(mut child: Child, mut stdin: ChildStdin, stdout: ChildStdout, rx: Rece
             if let (Ok(file), Ok(sink)) = (std::fs::File::open(&p), rodio::Sink::try_new(handle)) {
                 if let Ok(src) = rodio::Decoder::new_wav(std::io::BufReader::new(file)) {
                     sink.set_volume(volume);
-                    sink.append(src);
+                    if crate::radio::on() {
+                        // I1 · effetto radio leggero (voce mono di Piper)
+                        use rodio::Source;
+                        let (ch, rate) = (src.channels(), src.sample_rate());
+                        let mono: Vec<f32> = src.convert_samples::<f32>().step_by(ch.max(1) as usize).collect();
+                        sink.append(rodio::buffer::SamplesBuffer::new(1, rate, crate::radio::apply(&mono, rate)));
+                    } else {
+                        sink.append(src);
+                    }
                     // come sleep_until_end, ma si ferma se arriva una frase da dire subito
                     while !sink.empty() {
                         if generation.load(Ordering::SeqCst) > g {

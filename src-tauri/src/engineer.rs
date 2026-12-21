@@ -65,11 +65,17 @@ pub struct Settings {
     pub info: u8,
     /// C1 (12/12/2026): manda Coach, distacchi, benzina, box e frasi di Serena a SimHub
     pub simhub: bool,
+    /// I1 (21/12/2026): carattere dell'ingegnere, «calmo» (professionale) o «secco» (tipo F1)
+    pub style: String,
+    /// I1: effetto radio sulla voce di Serena, «leggera» o «nessuna»
+    pub radio: String,
+    /// I1: i messaggi normali aspettano un rettilineo (gas pieno, volante dritto); spotter e urgenze subito
+    pub straights: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { enabled: true, voice: None, volume: 80, fuel: true, laptime: true, gaps: true, flags: true, race: true, strategy: true, coach: true, coach_ref: "mio".into(), beep: true, beep_practice: true, beep_quali: true, beep_race: false, auto_pit: false, auto_pit_tyres: "iracing".into(), auto_pit_margin: 1.0, discover: false, rally: false, chain: true, pit_analysis: true, handling: true, handling_rep: true, focus: String::new(), out_device: String::new(), spotter: false, speed: 100, short: false, info: 2, simhub: false }
+        Settings { enabled: true, voice: None, volume: 80, fuel: true, laptime: true, gaps: true, flags: true, race: true, strategy: true, coach: true, coach_ref: "mio".into(), beep: true, beep_practice: true, beep_quali: true, beep_race: false, auto_pit: false, auto_pit_tyres: "iracing".into(), auto_pit_margin: 1.0, discover: false, rally: false, chain: true, pit_analysis: true, handling: true, handling_rep: true, focus: String::new(), out_device: String::new(), spotter: false, speed: 100, short: false, info: 2, simhub: false, style: "calmo".into(), radio: "leggera".into(), straights: true }
     }
 }
 
@@ -205,15 +211,17 @@ impl Output {
             self.tts.as_ref().and_then(|t| t.is_speaking().ok()).unwrap_or(false)
         }
     }
-    fn speak(&mut self, text: &str, interrupt: bool) -> bool {
+    /// `loud`: I1, avvisi urgenti un po' più forti
+    fn speak(&mut self, text: &str, interrupt: bool, loud: bool) -> bool {
         self.last = text.to_string();
         crate::simhub::said(text);
+        let volume = if loud { (self.volume * 1.3).max(0.5) } else { self.volume };
         if self.serena {
             if let Some(p) = self.piper.as_ref() {
                 if interrupt {
-                    p.speak_now(text, self.volume);
+                    p.speak_now(text, volume);
                 } else {
-                    p.speak(text, self.volume);
+                    p.speak(text, volume);
                 }
                 return true;
             }
@@ -264,6 +272,10 @@ pub struct Engineer {
     start_said: u8,
     /// frasi corte accese; sosta fatta (fermo ai box) per «gomme fredde»; ultimo avviso sul compagno vicino
     short: bool,
+    /// I1: carattere secco, attesa del rettilineo e da quando si è in rettilineo
+    secco: bool,
+    straights: bool,
+    calm_since: Option<Instant>,
     pit_stopped: bool,
     mate_near_said: Option<Instant>,
     /// settore debole (2/12/2026): settore in corso, suo inizio, giro in corso e giri completi
@@ -380,6 +392,8 @@ impl Engineer {
         }
         self.out.serena = wants && self.out.piper.is_some();
         self.out.volume = s.volume.min(100) as f32 / 100.0;
+        crate::radio::set(&s.radio);
+        self.secco = s.style == "secco";
         if self.applied.as_ref() == Some(s) {
             return;
         }
@@ -407,13 +421,14 @@ impl Engineer {
 
     /// Dice subito una frase (prova della voce dalla finestrella)
     pub fn say_now(&mut self, text: &str) {
-        if self.out.speak(text, true) {
+        if self.out.speak(text, true, false) {
             self.speaking_since = Some(Instant::now());
         }
     }
 
     fn push(&mut self, text: String, important: bool) {
-        let text = if self.short { short_text(&text) } else { text };
+        let text = crate::frasi::veste(&text, self.secco, &crate::DRIVER_FIRST.lock().unwrap().clone(), important);
+        let text = if self.short || self.secco { short_text(&text) } else { text };
         if important {
             self.queue.push_front(Msg { text, important, urgent: false, at: Instant::now() });
         } else {
@@ -423,6 +438,7 @@ impl Engineer {
 
     /// Pericolo: davanti a tutto, si dice appena possibile anche fuori dal rettilineo
     fn push_urgent(&mut self, text: String) {
+        let text = crate::frasi::veste(&text, self.secco, "", false);
         self.queue.retain(|m| !m.urgent);
         self.queue.push_front(Msg { text, important: true, urgent: true, at: Instant::now() });
     }
@@ -649,6 +665,9 @@ impl Engineer {
             spot_prev: 1,
             start_said: 0,
             short: false,
+            secco: false,
+            straights: true,
+            calm_since: None,
             pit_stopped: false,
             mate_near_said: None,
             sec_idx: -1,
@@ -722,22 +741,29 @@ impl Engineer {
         let race = t.session == "Race";
         let quali = t.session.contains("Qualify");
         self.short = s.short;
+        self.secco = s.style == "secco";
+        self.straights = s.straights;
+        crate::radio::set(&s.radio);
         // ——— Spotter Rare: auto affiancate, subito e interrompendo le altre frasi ———
         if s.spotter && t.on_track && !t.on_pit_road {
             let lr = t.car_lr;
             if lr != self.spot_prev {
-                let text = match lr {
-                    2 => "Macchina a sinistra",
-                    3 => "Macchina a destra",
-                    4 => "Sei in mezzo",
-                    5 => "Due a sinistra",
-                    6 => "Due a destra",
-                    1 if self.spot_prev >= 2 => "Libero",
+                // I1: col carattere secco solo la parola che serve
+                let text = match (lr, self.secco) {
+                    (2, false) => "Macchina a sinistra",
+                    (2, true) => "Sinistra",
+                    (3, false) => "Macchina a destra",
+                    (3, true) => "Destra",
+                    (4, false) => "Sei in mezzo",
+                    (4, true) => "In mezzo",
+                    (5, _) => "Due a sinistra",
+                    (6, _) => "Due a destra",
+                    (1, _) if self.spot_prev >= 2 => "Libero",
                     _ => "",
                 };
                 self.spot_prev = lr;
                 if !text.is_empty() {
-                    self.out.speak(text, true);
+                    self.out.speak(text, true, false);
                     self.speaking_since = Some(Instant::now());
                     self.last_end = Instant::now();
                 }
@@ -1401,10 +1427,24 @@ impl Engineer {
         if battle && !urgent && self.out.radio.is_empty() && !self.queue.front().is_some_and(|m| m.important) {
             return;
         }
-        // Parla subito (richiesta di Gianluca del 2/12/2026: la voce di iRacing si spegne, quindi niente attesa del
-        // rettilineo né delle auto affiancate); solo una breve pausa tra una frase e l'altra
+        // Breve pausa tra una frase e l'altra
         if self.last_end.elapsed() < Duration::from_millis(if urgent { 200 } else { 500 }) {
             return;
+        }
+        // I1 (21/12/2026, scelta di Gianluca): i messaggi normali aspettano un tratto tranquillo (gas quasi pieno e
+        // volante dritto da almeno 3 decimi), mai più di 7 secondi. Spotter e urgenze restano immediati.
+        let calm_now = !t.on_track || t.on_pit_road || t.speed_kmh < 40.0 || (t.throttle > 0.85 && t.steer.abs() < 0.12);
+        if calm_now {
+            self.calm_since.get_or_insert_with(Instant::now);
+        } else {
+            self.calm_since = None;
+        }
+        if self.straights && !urgent {
+            let waited = self.queue.front().map(|m| m.at.elapsed()).max(self.out.radio.front().map(|(_, at)| at.elapsed())).unwrap_or_default();
+            let calm = self.calm_since.is_some_and(|c| c.elapsed() >= Duration::from_millis(300)) || !t.on_track || t.on_pit_road || t.speed_kmh < 40.0;
+            if !calm && waited < Duration::from_secs(7) {
+                return;
+            }
         }
         let next = if urgent {
             self.queue.pop_front().map(|m| m.text)
@@ -1415,7 +1455,7 @@ impl Engineer {
             }
         };
         if let Some(text) = next {
-            self.out.speak(&text, false);
+            self.out.speak(&text, false, urgent);
             self.speaking_since = Some(Instant::now());
             self.last_end = Instant::now();
         }
@@ -1661,6 +1701,9 @@ fn say_gap(g: f32) -> String {
     let tenths = (g.abs() * 10.0).round() as i32;
     if tenths < 10 {
         format!("{} decim{}", tenths.max(1), if tenths <= 1 { "o" } else { "i" })
+    } else if tenths >= 100 {
+        // I1: oltre i 10 secondi i decimi non servono («12 secondi», non «12 e 3»)
+        format!("{} secondi", (tenths as f32 / 10.0).round() as i32)
     } else if tenths % 10 == 0 {
         format!("{} second{}", tenths / 10, if tenths == 10 { "o" } else { "i" })
     } else {

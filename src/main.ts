@@ -94,10 +94,10 @@ async function loadMoments() {
   }
 }
 
-type EngSettings = { enabled: boolean; voice: string | null; volume: number; fuel: boolean; laptime: boolean; gaps: boolean; flags: boolean; race: boolean; strategy: boolean; coach: boolean; coachRef: string; beep: boolean; beepPractice: boolean; beepQuali: boolean; beepRace: boolean; autoPit: boolean; autoPitTyres: string; autoPitMargin: number; discover: boolean; rally: boolean; chain: boolean; pitAnalysis: boolean; handling: boolean; handlingRep: boolean; focus: string; outDevice: string; spotter: boolean; speed: number; short: boolean; info: number; simhub: boolean };
+type EngSettings = { enabled: boolean; voice: string | null; volume: number; fuel: boolean; laptime: boolean; gaps: boolean; flags: boolean; race: boolean; strategy: boolean; coach: boolean; coachRef: string; beep: boolean; beepPractice: boolean; beepQuali: boolean; beepRace: boolean; autoPit: boolean; autoPitTyres: string; autoPitMargin: number; discover: boolean; rally: boolean; chain: boolean; pitAnalysis: boolean; handling: boolean; handlingRep: boolean; focus: string; outDevice: string; spotter: boolean; speed: number; short: boolean; info: number; simhub: boolean; style: string; radio: string; straights: boolean };
 type VoiceStatus = { state: string; percent: number; message: string };
 type EngState = { settings: EngSettings; voices: { id: string; name: string }[]; voiceStatus: VoiceStatus };
-const FLAGS = ["enabled", "laptime", "fuel", "gaps", "flags", "race", "strategy", "coach", "beep", "discover", "rally", "chain", "pitAnalysis", "handling", "handlingRep", "spotter", "short", "simhub"] as const;
+const FLAGS = ["enabled", "laptime", "fuel", "gaps", "flags", "race", "strategy", "coach", "beep", "discover", "rally", "chain", "pitAnalysis", "handling", "handlingRep", "spotter", "short", "simhub", "straights"] as const;
 const BEEPS = [["beepPractice", "e-beep-practice"], ["beepQuali", "e-beep-quali"], ["beepRace", "e-beep-race"]] as const;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -105,6 +105,11 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.75.0": [
+    "Ingegnere di pista più realistico (scheda Voce): effetto radio leggero con il click del tasto, carattere a scelta (Calmo e professionale o Secco tipo F1), frasi sempre diverse e ogni tanto il tuo nome.",
+    "Serena aspetta i rettilinei per i messaggi normali (al massimo 7 secondi): niente chiacchiere in frenata. Spotter e pericoli restano immediati e gli avvisi urgenti sono un po' più forti.",
+    "Distacchi oltre i 10 secondi detti in secondi interi («12 secondi»).",
+  ],
   "0.74.0": [
     "Gara riconosciuta di nuovo: dall'aggiornamento di iRacing dell'8 dicembre il programma scambiava la gara per una prova, quindi la Classifica ordinava per giro migliore invece che per posizione. Corretto; torna a funzionare anche il registro della gara.",
   ],
@@ -466,6 +471,8 @@ window.addEventListener("DOMContentLoaded", async () => {
     $<HTMLInputElement>("e-file").value = "";
   });
   $<HTMLSelectElement>("e-info").value = String(eng.settings.info || 2);
+  $<HTMLSelectElement>("e-style").value = eng.settings.style || "calmo";
+  $<HTMLSelectElement>("e-radio").value = eng.settings.radio || "leggera";
   for (const [k, idEl] of BEEPS) $<HTMLInputElement>(idEl).checked = eng.settings[k];
   const saveEng = () => {
     const settings: EngSettings = {
@@ -476,6 +483,8 @@ window.addEventListener("DOMContentLoaded", async () => {
       coachRef: $<HTMLSelectElement>("e-coach-ref").value,
       focus: $<HTMLSelectElement>("e-focus").value,
       info: Number($<HTMLSelectElement>("e-info").value),
+      style: $<HTMLSelectElement>("e-style").value,
+      radio: $<HTMLSelectElement>("e-radio").value,
       outDevice: $<HTMLSelectElement>("e-out").value,
       autoPit: $<HTMLInputElement>("ap-on").checked,
       autoPitTyres: $<HTMLSelectElement>("ap-tyres").value,

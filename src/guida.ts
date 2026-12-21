@@ -222,13 +222,16 @@ const PAGES: Page[] = [
     .sort((a, b) => DEFS[a].name.localeCompare(DEFS[b].name, "it"))
     .map((id): Page => ({ id: `ov-${id}`, group: "Overlay", title: DEFS[id].name, words: `${DEFS[id].desc} ${DEFS[id].fields.map((f) => f.label).join(" ")}`, body: () => overlayPage(id) })),
   {
-    id: "tab-voce", group: "Schede", title: "Voce (Serena)", words: "serena voce volume velocità uscita audio cuffie profilo gara allenamento frasi corte",
+    id: "tab-voce", group: "Schede", title: "Voce (Serena)", words: "serena voce volume velocità uscita audio cuffie profilo gara allenamento frasi corte carattere calmo secco radio rettilinei",
     body: () =>
       head("Schede", "Voce (Serena)", "Serena è l'ingegnere in cuffia: dice da sola tempi, benzina, distacchi e bandiere, e risponde quando le chiedi qualcosa.") +
       shot("tab-voce", "La scheda Voce") +
       kv("Cosa trovi", [
         ["Voce, volume, velocità", "Scarica la voce Serena la prima volta, poi regola volume e velocità. «Prova la voce» per sentirla."],
         ["Uscita audio", "Cuffie o casse, per la voce e i bip."],
+        ["Carattere", "<b>Calmo e professionale</b>: frasi complete, sempre in modi diversi, ogni tanto il tuo nome. <b>Secco tipo F1</b>: poche parole («Box box», «P6», «Gialla»)."],
+        ["Effetto radio", "<b>Radio leggera</b>: voce filtrata come la radio del box, con il click del tasto. <b>Nessuno</b>: voce pulita. Gli avvisi di pericolo sono un po' più forti."],
+        ["Parla sui rettilinei", "I messaggi normali aspettano gas pieno e volante dritto (al massimo 7 secondi), così non ti distrae in frenata. Spotter e pericoli arrivano subito."],
         ["Profili veloci", "<b>Gara</b>: solo le cose importanti. <b>Allenamento</b>: tutto."],
         ["Cosa dire", "Tempo di ogni giro, benzina, distacchi, bandiere, info gara, Stratega, Coach, bip di frenata, modalità Scoperta."],
         ["Spotter Rare", "«Macchina a sinistra», «libero»… (spegni quello di iRacing)."],

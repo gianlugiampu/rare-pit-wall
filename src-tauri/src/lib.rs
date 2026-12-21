@@ -18,6 +18,8 @@ mod strategia;
 mod timing;
 mod moments;
 mod overlay;
+mod radio;
+mod frasi;
 mod pitlane;
 mod simhub;
 mod trackmap;
@@ -1984,7 +1986,10 @@ fn say_phrase(shared: tauri::State<Arc<Shared>>, text: String) {
 
 #[tauri::command]
 fn test_voice(shared: tauri::State<Arc<Shared>>) {
-    *shared.say.lock().unwrap() = Some("Ciao, sono il tuo ingegnere. 3 giri di benzina. Davanti a 1 e 2, recuperi 3 decimi.".into());
+    // I1: la prova fa sentire il carattere scelto (calmo o secco)
+    let secco = shared.engineer.lock().unwrap().style == "secco";
+    let text = if secco { "P5. Davanti 1 e 2, recuperi 3 decimi. Box box." } else { "Ciao, sono il tuo ingegnere. Sei P5, davanti a 1 e 2: recuperi 3 decimi a giro. Box questo giro per la benzina." };
+    *shared.say.lock().unwrap() = Some(text.into());
 }
 
 /// Abbina il PC all'account con il codice di 6 caratteri del Profilo
