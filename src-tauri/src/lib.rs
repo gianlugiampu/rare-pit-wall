@@ -545,6 +545,15 @@ fn guide_voice() -> Vec<serde_json::Value> {
         ("margine", "Chiedi: quanto posso rallentare"),
         ("sosta", "Chiedi: quanto dura la sosta"),
         ("seguito", "Chiedi: e poi? (continua dall'ultima domanda)"),
+        ("set_no_tempi", "Serena: non dirmi i tempi"),
+        ("set_si_tempi", "Serena: dimmi i tempi"),
+        ("set_no_distacchi", "Serena: non dirmi i distacchi"),
+        ("set_si_distacchi", "Serena: dimmi i distacchi"),
+        ("set_normali", "Serena: parla normale"),
+        ("set_secco", "Serena: parla corto (secco)"),
+        ("set_calmo", "Serena: parla con calma"),
+        ("set_sempre", "Serena: parlami anche in curva"),
+        ("set_rettilinei", "Serena: parlami sui rettilinei"),
     ];
     let mut order: Vec<&str> = controls::ACTIONS.iter().map(|(k, _)| *k).collect();
     for (k, _) in ascolto::FRASI {
@@ -758,6 +767,8 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
         *DRIVER_FIRST.lock().unwrap() = load_config(&app).driver.unwrap_or_default().split_whitespace().next().unwrap_or("").to_string();
         *shared.voices.lock().unwrap() = eng.voices();
         let mut inc_limit: Option<i32> = None;
+        // I9: riparazioni veloci concesse (None = senza limite)
+        let mut fast_limit: Option<i32> = None;
         // P5: pit wall dal vivo
         let mut tracker = live::Tracker::default();
         let mut live_key = String::new();
@@ -805,6 +816,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         official = race.map(|r| r.1).unwrap_or(false);
                         cars = (yaml.matches("CarIsPaceCar: 0").count() as i32 - yaml.matches("IsSpectator: 1").count() as i32).max(0);
                         inc_limit = irsdk::yaml_value(&yaml, "IncidentLimit", None).and_then(|v| v.parse().ok());
+                        fast_limit = irsdk::yaml_value(&yaml, "FastRepairsLimit", None).and_then(|v| v.parse().ok());
                         tracker.on_session_info(&yaml);
                         let team_ids = shared.team_ids.lock().unwrap().clone();
                         detector.on_session_info(&yaml, &team_ids, tracker.car_idx.max(0) as usize);
@@ -1213,6 +1225,10 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         my_secs: rival_sec.avg(me),
                         ahead_secs: rival_sec.avg(ahead_idx),
                         behind_secs: rival_sec.avg(behind_idx),
+                        repair_left: f(s, "PitRepairLeft").max(0.0),
+                        opt_repair_left: f(s, "PitOptRepairLeft").max(0.0),
+                        fast_repairs_left: fast_limit.map(|l| (l - s.get("PlayerCarFastRepairsUsed").map(|v| v.as_i32()).unwrap_or(0)).max(0)),
+                        my_tyre_dry: (me >= 0).then(|| s.get_at("CarIdxTireCompound", me as usize).map(|v| v.as_i32())).flatten().filter(|c| *c >= 0).map(|c| c == 0),
                         field_best: (0..64).filter_map(|i| s.get_at("CarIdxBestLapTime", i).map(|v| v.as_f64() as f32)).filter(|x| *x > 0.0).reduce(f32::min),
                         mate_gap,
                         mate_pos,
@@ -2152,6 +2168,93 @@ fn planned_due(lap_completed: i32) -> Vec<(String, String)> {
         }
     }
     out
+}
+
+/// I9 (21/12/2026) · impostazioni di Serena cambiate a voce: si salvano come dalla scheda Voce.
+/// Restituisce la conferma da dire, None se l'azione non è un'impostazione.
+pub fn voice_setting(app: &AppHandle, action: &str) -> Option<String> {
+    let mut e = load_config(app).engineer;
+    let text = setting_change(&mut e, action)?;
+    let shared = app.state::<Arc<Shared>>().inner().clone();
+    apply_engineer(app, &shared, e);
+    push_settings(app);
+    let _ = app.emit("engineer-changed", ());
+    Some(text)
+}
+
+/// Il cambio vero e proprio (senza il programma intorno, per i test)
+fn setting_change(e: &mut engineer::Settings, action: &str) -> Option<String> {
+    Some(match action {
+        "set_no_tempi" => {
+            e.laptime = false;
+            "Non ti dico più i tempi sul giro".into()
+        }
+        "set_si_tempi" => {
+            e.laptime = true;
+            "Ti dico di nuovo i tempi sul giro".into()
+        }
+        "set_no_distacchi" => {
+            e.gaps = false;
+            "Non ti dico più i distacchi".into()
+        }
+        "set_si_distacchi" => {
+            e.gaps = true;
+            "Ti dico di nuovo i distacchi".into()
+        }
+        "set_poche" => {
+            e.info = 1;
+            "Ti dico solo le cose importanti".into()
+        }
+        "set_normali" => {
+            e.info = 2;
+            "Torno a parlare come prima".into()
+        }
+        "set_tante" => {
+            e.info = 3;
+            "Ti do più informazioni".into()
+        }
+        "set_volume_su" => {
+            e.volume = (e.volume + 15).min(100);
+            format!("Volume al {}", e.volume)
+        }
+        "set_volume_giu" => {
+            e.volume = e.volume.saturating_sub(15).max(20);
+            format!("Volume al {}", e.volume)
+        }
+        "set_secco" => {
+            e.style = "secco".into();
+            "Parlo corto, come in F1".into()
+        }
+        "set_calmo" => {
+            e.style = "calmo".into();
+            "Torno a parlare con calma".into()
+        }
+        "set_sempre" => {
+            e.straights = false;
+            "Ti parlo subito, anche in curva".into()
+        }
+        "set_rettilinei" => {
+            e.straights = true;
+            "Ti parlo sui rettilinei".into()
+        }
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod impostazioni_a_voce {
+    use super::*;
+    #[test]
+    fn cambia() {
+        let mut e = engineer::Settings::default();
+        assert_eq!(setting_change(&mut e, "set_no_tempi").unwrap(), "Non ti dico più i tempi sul giro");
+        assert!(!e.laptime);
+        e.volume = 95;
+        assert_eq!(setting_change(&mut e, "set_volume_su").unwrap(), "Volume al 100");
+        setting_change(&mut e, "set_poche");
+        assert_eq!(e.info, 1);
+        assert!(setting_change(&mut e, "benzina").is_none());
+    }
 }
 
 /// I4 · ultimo argomento chiesto a Serena (per «e poi?»)

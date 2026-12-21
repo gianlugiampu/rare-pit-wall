@@ -177,6 +177,13 @@ pub struct Tele {
     pub behind_secs: Option<Vec<f32>>,
     /// I8: giro più veloce della sessione tra tutte le auto (per la qualifica)
     pub field_best: Option<f32>,
+    /// I9 (21/12/2026): secondi di riparazione obbligatoria e facoltativa (PitRepairLeft, PitOptRepairLeft),
+    /// riparazioni veloci che restano (None = senza limite o non si sa)
+    pub repair_left: f32,
+    pub opt_repair_left: f32,
+    pub fast_repairs_left: Option<i32>,
+    /// I9: le tue gomme sono da asciutto (None = non si sa)
+    pub my_tyre_dry: Option<bool>,
 }
 
 /// I7 · cronometro dei settori di tutte le auto, dalla posizione in pista (CarIdxLapDistPct) e dal SessionTime
@@ -530,6 +537,9 @@ pub struct Engineer {
     /// I8: in corsia box al controllo precedente (giro di lancio in qualifica), confronto con le gare passate già detto
     pit_prev: bool,
     memory_said: bool,
+    /// I9: riparazione al controllo precedente; passo prima del danno e giro del danno (per dire quanto perdi)
+    repair_prev: f32,
+    damage_pace: Option<(f32, i32)>,
     prev_flags: u32,
     flag_said: Vec<(u32, Instant)>,
     // P13 · stratega: distacchi a fine giro (stesse posizioni), ultimo avviso e auto ferma
@@ -791,16 +801,19 @@ impl Engineer {
         if let Some((gap, on_dry)) = t.tyre_gap {
             if gap >= 1.5 && self.laps_done - self.wet_tip_lap >= 3 {
                 self.wet_tip_lap = self.laps_done;
+                // I9: anche quando entrare e quanti litri
+                let litres = pit_fuel(t, 1.0).filter(|l| *l >= 1.0).map(|l| format!(", metti {} litri", l as i32)).unwrap_or_default();
                 let text = if on_dry {
-                    format!("Chi ha le gomme da pioggia gira {} più forte: conviene fermarsi", say_gap(gap))
+                    format!("Chi ha le gomme da pioggia gira {} più forte: box al prossimo giro per le gomme da bagnato{litres}", say_gap(gap))
                 } else {
-                    format!("La pista si asciuga: chi ha le slick gira {} più forte, conviene cambiare", say_gap(gap))
+                    format!("La pista si asciuga: chi ha le slick gira {} più forte, box al prossimo giro per le slick{litres}", say_gap(gap))
                 };
                 self.push(text, true);
             }
-        } else if t.declared_wet && t.wetness >= 5 && self.laps_done - self.wet_tip_lap >= 5 {
+        } else if let Some(text) = rain_text(t.wetness, t.declared_wet, t.my_tyre_dry).filter(|_| self.laps_done - self.wet_tip_lap >= 5) {
+            // I9: prima che lo facciano gli altri, dalla pista che si bagna o si asciuga
             self.wet_tip_lap = self.laps_done;
-            self.push("Pista molto bagnata: valuta le gomme da pioggia".into(), true);
+            self.push(text, true);
         }
         // F29 · ritmo da gestione: buon vantaggio su chi segue e nessuno da prendere davanti (al massimo ogni 5 giri)
         if self.laps_done - self.manage_lap >= 5 {
@@ -933,6 +946,8 @@ impl Engineer {
             inc_prev: 0,
             pit_prev: false,
             memory_said: false,
+            repair_prev: 0.0,
+            damage_pace: None,
             prev_flags: 0,
             flag_said: Vec::new(),
             hist_ahead: Vec::new(),
@@ -1164,6 +1179,17 @@ impl Engineer {
                     }
                 }
                 self.inc_prev = t.incidents;
+                // I9 · danni: la riparazione obbligatoria cresce
+                if t.repair_left + t.opt_repair_left >= self.repair_prev + 3.0 && t.on_track && !t.on_pit_road {
+                    let stop_needed = pit_advice(t, None, s.auto_pit_margin).is_some();
+                    self.push(damage_text(t.repair_left, t.opt_repair_left, t.fast_repairs_left, stop_needed), true);
+                    let pace = (self.lap_times.len() >= 3).then(|| self.lap_times[self.lap_times.len() - 3..].iter().sum::<f32>() / 3.0);
+                    self.damage_pace = pace.map(|p| (p, t.lap_completed));
+                }
+                if t.on_pit_road {
+                    self.damage_pace = None;
+                }
+                self.repair_prev = t.repair_left + t.opt_repair_left;
             }
             // P13: auto ferma o lentissima davanti (non lo dice lo spotter); al massimo ogni 20 secondi
             if s.strategy && t.on_track && !t.on_pit_road && t.speed_kmh > 60.0 && t.flags & CAUTION == 0 {
@@ -1698,6 +1724,28 @@ impl Engineer {
             }
         }
         self.lap_fuel_start = t.fuel_l;
+        // I9 · primo giro intero dopo il danno: quanto perdi a giro e se conviene la riparazione
+        if let Some((before, lap)) = self.damage_pace {
+            if t.lap_completed >= lap + 2 && t.last_lap > 0.0 {
+                self.damage_pace = None;
+                let loss = t.last_lap - before;
+                if loss >= 0.3 {
+                    let rem = t.laps_remain.unwrap_or(0).max(0) as f32;
+                    let total = loss * rem;
+                    let fix = t.repair_left + t.opt_repair_left;
+                    let tail = if rem > 0.0 && total > fix + 20.0 {
+                        format!(": in {} giri sono {} secondi, più della riparazione. Box per ripararla", rem as i32, total.round() as i32)
+                    } else if rem > 0.0 {
+                        ": la riparazione costa di più, resta fuori".to_string()
+                    } else {
+                        String::new()
+                    };
+                    self.push(format!("Con i danni perdi {} a giro{tail}", say_gap(loss)), true);
+                } else {
+                    self.push("I danni non ti rallentano: resta fuori".into(), false);
+                }
+            }
+        }
         // I8 · primo giro: posizioni rispetto al via e chi hai intorno
         let mut first = false;
         if t.lap_completed == 1 && self.start_pos > 0 && t.position > 0 {
@@ -1957,6 +2005,56 @@ impl Engineer {
             s += &format!(", {n} sost{}", if n == 1 { "a" } else { "e" });
         }
         s
+    }
+}
+
+/// I9 · «Danni: 45 secondi di riparazione obbligatoria, più 20 facoltativi. …»
+fn damage_text(must: f32, opt: f32, fast_left: Option<i32>, stop_needed: bool) -> String {
+    let mut s = if must >= 1.0 {
+        format!("Danni: {} secondi di riparazione obbligatoria", must.round() as i32)
+    } else {
+        "Danni leggeri".to_string()
+    };
+    if opt >= 1.0 {
+        s += &format!(", {}{} facoltativi", if must >= 1.0 { "più " } else { "" }, opt.round() as i32);
+    }
+    if stop_needed {
+        s += ". Ripari alla sosta per la benzina";
+    } else {
+        s += ". Se la macchina va, resta fuori: vediamo quanto perdi";
+    }
+    match fast_left {
+        Some(0) => s += ". Riparazioni veloci finite",
+        Some(1) => s += ". Ti resta una riparazione veloce",
+        Some(n) if n > 1 => s += &format!(". Ti restano {n} riparazioni veloci"),
+        _ => {}
+    }
+    s
+}
+
+/// I9 · pioggia: la pista si bagna (o si asciuga) e sei con le gomme sbagliate
+fn rain_text(wetness: i32, declared_wet: bool, on_dry: Option<bool>) -> Option<String> {
+    match on_dry? {
+        true if declared_wet && wetness >= 4 => Some(format!("Pista {}: con le slick perdi molto, conviene il box per le gomme da bagnato", if wetness >= 5 { "molto bagnata" } else { "bagnata" })),
+        false if wetness > 0 && wetness <= 2 => Some("La pista è quasi asciutta: le gomme da bagnato si consumano, valuta il box per le slick".to_string()),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod i9 {
+    use super::*;
+    #[test]
+    fn danni() {
+        assert_eq!(damage_text(45.2, 20.0, Some(1), false), "Danni: 45 secondi di riparazione obbligatoria, più 20 facoltativi. Se la macchina va, resta fuori: vediamo quanto perdi. Ti resta una riparazione veloce");
+        assert_eq!(damage_text(0.0, 12.0, None, true), "Danni leggeri, 12 facoltativi. Ripari alla sosta per la benzina");
+    }
+    #[test]
+    fn pioggia() {
+        assert!(rain_text(5, true, Some(true)).unwrap().starts_with("Pista molto bagnata"));
+        assert!(rain_text(2, false, Some(false)).unwrap().starts_with("La pista è quasi asciutta"));
+        assert!(rain_text(5, true, Some(false)).is_none());
+        assert!(rain_text(5, true, None).is_none());
     }
 }
 
@@ -2271,6 +2369,15 @@ pub fn answer(t: &Tele, what: &str) -> String {
             (Some(m), None, Some(b)) => sectors_text(m, b, &t.behind_num, false).unwrap_or_default(),
             _ => "Non ho ancora i settori degli altri".into(),
         },
+        // I9
+        "danni" => {
+            let fix = t.repair_left + t.opt_repair_left;
+            if fix < 1.0 {
+                "Nessun danno da riparare".into()
+            } else {
+                damage_text(t.repair_left, t.opt_repair_left, t.fast_repairs_left, false)
+            }
+        }
         // I6
         "incidenti" => match t.inc_limit.filter(|l| *l > 0) {
             Some(l) => format!("Sei a {} incidenti su {l}, ne mancano {}", t.incidents, l - t.incidents),

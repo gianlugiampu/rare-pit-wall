@@ -43,6 +43,11 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("incidenti", "Chiedi: quanti incidenti ho"),
     ("prendere", "Chiedi: ce la faccio a prendere chi è davanti?"),
     ("settori", "Chiedi: dove è più veloce chi lotta con me"),
+    ("danni", "Chiedi: quanti danni ho"),
+    ("set_poche", "Serena: solo le cose importanti"),
+    ("set_tante", "Serena: più informazioni"),
+    ("set_volume_su", "Serena: volume più alto"),
+    ("set_volume_giu", "Serena: volume più basso"),
     ("davanti", "Chiedi: chi ho davanti"),
     ("dietro", "Chiedi: chi ho dietro"),
 ];
@@ -169,6 +174,12 @@ pub fn run(app: &AppHandle, action: &str) {
         "voce" => {
             *crate::engineer::QUIET.lock().unwrap() = None;
             crate::say_text(&crate::frasi::ricevuto("Torno a parlare"));
+        }
+        // I9: impostazioni a voce
+        a if a.starts_with("set_") => {
+            if let Some(t) = crate::voice_setting(app, a) {
+                crate::say_text(&crate::frasi::ricevuto(&t));
+            }
         }
         other => *crate::ASK.lock().unwrap() = Some(other.to_string()),
     }
