@@ -186,6 +186,10 @@ pub struct Rejoin {
 
 /// V3 · «silenzio»: fino a quando Serena dice solo le cose importanti
 pub static QUIET: std::sync::Mutex<Option<Instant>> = std::sync::Mutex::new(None);
+/// I4 (21/12/2026): «box questo giro» (1) o «resto fuori» (-1), preso dal prossimo aggiornamento
+pub static BOX_REQ: std::sync::atomic::AtomicI8 = std::sync::atomic::AtomicI8::new(0);
+/// I4: piano risparmio (piano B) acceso: a ogni giro consumo e obiettivo
+pub static PLAN_SAVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 // Bandiere di iRacing (SessionFlags)
 const YELLOW: u32 = 0x8;
@@ -296,6 +300,10 @@ pub struct Engineer {
     ov_said_lap: bool,
     /// I3: rivali ai box (giro prima), per undercut e overcut
     rival_pit_prev: (bool, bool),
+    /// I4: giro in cui fermarsi (chiesto a voce) e promemoria già detto; carburante a inizio giro (piano risparmio)
+    box_lap: Option<i32>,
+    box_reminded: bool,
+    lap_fuel_start: f32,
     pit_stopped: bool,
     mate_near_said: Option<Instant>,
     /// settore debole (2/12/2026): settore in corso, suo inizio, giro in corso e giri completi
@@ -414,6 +422,7 @@ impl Engineer {
         self.out.volume = s.volume.min(100) as f32 / 100.0;
         crate::radio::set(&s.radio);
         self.secco = s.style == "secco";
+        crate::frasi::SECCO.store(self.secco, std::sync::atomic::Ordering::SeqCst);
         if self.applied.as_ref() == Some(s) {
             return;
         }
@@ -696,6 +705,9 @@ impl Engineer {
             ov_change: None,
             ov_said_lap: false,
             rival_pit_prev: (false, false),
+            box_lap: None,
+            box_reminded: false,
+            lap_fuel_start: 0.0,
             pit_stopped: false,
             mate_near_said: None,
             sec_idx: -1,
@@ -823,6 +835,26 @@ impl Engineer {
             return;
         }
 
+        // I4 · «box questo giro»: promemoria nell'ultimo quarto del giro; si cancella entrando ai box o a giro finito
+        match BOX_REQ.swap(0, std::sync::atomic::Ordering::SeqCst) {
+            1 => {
+                self.box_lap = Some(t.lap_completed);
+                self.box_reminded = false;
+            }
+            -1 => self.box_lap = None,
+            _ => {}
+        }
+        if let Some(l) = self.box_lap {
+            if t.on_pit_road || t.lap_completed > l + 1 {
+                self.box_lap = None;
+            } else if t.lap_completed == l && t.lap_pct > 0.75 && !self.box_reminded && t.on_track {
+                self.box_reminded = true;
+                self.push_urgent("Box box, entra ai box".into());
+            } else if t.lap_completed == l + 1 && !self.box_reminded {
+                // chiesto a fine giro: il promemoria vale per il giro dopo
+                self.box_lap = Some(l + 1);
+            }
+        }
         // I3 · entrata ai box: riassunto dello stint appena finito
         if !self.was_pit && t.on_pit_road && t.on_track && s.coach {
             if let Some(text) = stint_text(&self.stint) {
@@ -1402,6 +1434,14 @@ impl Engineer {
         if !race {
             return;
         }
+        // I4 · piano risparmio (piano B): consumo dell'ultimo giro e obiettivo per arrivare in fondo
+        if PLAN_SAVE.load(std::sync::atomic::Ordering::SeqCst) {
+            let used = self.lap_fuel_start - t.fuel_l;
+            if let Some(text) = plan_save_text(used, t.fuel_l, t.laps_remain) {
+                self.push(text, true);
+            }
+        }
+        self.lap_fuel_start = t.fuel_l;
         // Posizioni guadagnate o perse nel giro
         let named = std::mem::take(&mut self.ov_said_lap) && (self.prev_pos - t.position).abs() == 1;
         if s.race && s.info >= 2 && !named && self.prev_pos > 0 && t.position > 0 && t.position != self.prev_pos {
@@ -1591,6 +1631,48 @@ impl Engineer {
     }
 }
 
+/// I4 · piano risparmio: «Consumo 2 e 4, obiettivo 2 e 2: alza prima» (litri con un decimale)
+fn plan_save_text(used: f32, fuel: f32, laps_remain: Option<i32>) -> Option<String> {
+    let rem = laps_remain.filter(|r| *r > 0)?;
+    if !(0.05..20.0).contains(&used) {
+        return None; // primo giro del piano o rifornimento nel giro
+    }
+    let target = fuel / rem as f32;
+    let l = |x: f32| format!("{x:.1}").replace('.', " e ");
+    Some(if used > target + 0.05 {
+        format!("Piano B: consumo {}, obiettivo {}: alza prima delle frenate", l(used), l(target))
+    } else {
+        format!("Piano B: consumo {}, obiettivo {}, ci sei", l(used), l(target))
+    })
+}
+
+impl Engineer {
+    /// I4 · «e quello davanti / dietro?»: numero, distacco, chi recupera, passo e soste
+    pub fn rival_text(&self, t: &Tele, ahead: bool) -> String {
+        let (num, gap, hist, pace, stops) = if ahead { (&t.ahead_num, t.gap_ahead, &self.hist_ahead, t.ahead_pace, t.ahead_stops) } else { (&t.behind_num, t.gap_behind, &self.hist_behind, t.behind_pace, t.behind_stops) };
+        let Some(g) = gap else {
+            return if ahead { "Davanti non c'è nessuno".into() } else { "Dietro non c'è nessuno".into() };
+        };
+        let who = if num.is_empty() { (if ahead { "Davanti" } else { "Dietro" }).to_string() } else { format!("{} il {num}", if ahead { "Davanti" } else { "Dietro" }) };
+        let mut s = format!("{who} a {}", say_gap(g));
+        if let Some(r) = closing(hist).filter(|r| r.abs() >= 0.05) {
+            s += &match (ahead, r > 0.0) {
+                (true, true) => format!(", recuperi {} a giro", say_gap(r)),
+                (true, false) => format!(", perdi {} a giro", say_gap(r)),
+                (false, true) => format!(", ti recupera {} a giro", say_gap(r)),
+                (false, false) => format!(", perde {} a giro", say_gap(r)),
+            };
+        }
+        if let Some((p, _)) = pace.filter(|p| p.0 > 0.0) {
+            s += &format!(", gira in {}", say_time(p));
+        }
+        if let Some(n) = stops {
+            s += &format!(", {n} sost{}", if n == 1 { "a" } else { "e" });
+        }
+        s
+    }
+}
+
 /// I3 · briefing prima del via: posizione di partenza, giri, benzina e limite degli incidenti
 fn briefing_text(t: &Tele) -> Option<String> {
     let mut parts: Vec<String> = Vec::new();
@@ -1641,6 +1723,19 @@ fn stint_text(stint: &[f32]) -> Option<String> {
 #[cfg(test)]
 mod muretto {
     use super::*;
+    #[test]
+    fn piano_b() {
+        assert_eq!(plan_save_text(2.4, 22.0, Some(10)).unwrap(), "Piano B: consumo 2 e 4, obiettivo 2 e 2: alza prima delle frenate");
+        assert!(plan_save_text(2.1, 22.0, Some(10)).unwrap().ends_with("ci sei"));
+        assert!(plan_save_text(-30.0, 50.0, Some(10)).is_none());
+    }
+    #[test]
+    fn chi_e_davanti() {
+        let e = Engineer::new_with(Output { tts: None, piper: None, dir: PathBuf::new(), serena: false, volume: 0.8, radio: VecDeque::new(), last: String::new() }, None);
+        let t = Tele { ahead_num: "7".into(), gap_ahead: Some(1.24), ahead_pace: Some((105.6, None)), ahead_stops: Some(1), ..Default::default() };
+        assert_eq!(e.rival_text(&t, true), "Davanti il 7 a 1 e 2, gira in 1 minuto 45 e 6, 1 sosta");
+        assert_eq!(e.rival_text(&t, false), "Dietro non c'è nessuno");
+    }
     #[test]
     fn briefing() {
         let t = Tele { position: 8, laps_remain: Some(24), fuel_per_lap: Some(2.5), fuel_l: 40.0, tank_l: Some(45.0), inc_limit: Some(17), ..Default::default() };

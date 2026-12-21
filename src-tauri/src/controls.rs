@@ -34,6 +34,13 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("parla", "Tieni premuto e parla (comandi a voce)"),
     // B2 (8/12/2026): come il tastierino 8 di RaceLab
     ("gpeak", "Azzera il picco della Forza G"),
+    // I4 (21/12/2026): comandi che cambiano il piano
+    ("box_giro", "Box questo giro (Serena te lo ricorda prima dell'entrata)"),
+    ("box_annulla", "Annulla il box: resto fuori"),
+    ("piano_risparmio", "Piano risparmio (piano B): consumo e obiettivo a ogni giro"),
+    ("piano_attacco", "Piano attacco (piano A): torna a spingere"),
+    ("davanti", "Chiedi: chi ho davanti"),
+    ("dietro", "Chiedi: chi ho dietro"),
 ];
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -128,7 +135,24 @@ pub fn run(app: &AppHandle, action: &str) {
         "segna" => crate::MARK.store(true, std::sync::atomic::Ordering::Relaxed),
         "chiama" => {
             crate::live::call_box();
-            crate::say_text("Box avvisato");
+            crate::say_text(&crate::frasi::ricevuto("Box avvisato"));
+        }
+        // I4: comandi che cambiano il piano, con conferma
+        "box_giro" => {
+            crate::engineer::BOX_REQ.store(1, std::sync::atomic::Ordering::SeqCst);
+            crate::say_text(&crate::frasi::ricevuto("Box questo giro, te lo ricordo prima dell'entrata"));
+        }
+        "box_annulla" => {
+            crate::engineer::BOX_REQ.store(-1, std::sync::atomic::Ordering::SeqCst);
+            crate::say_text(&crate::frasi::ricevuto("Restiamo fuori"));
+        }
+        "piano_risparmio" => {
+            crate::engineer::PLAN_SAVE.store(true, std::sync::atomic::Ordering::SeqCst);
+            crate::say_text(&crate::frasi::ricevuto("Piano B, risparmio: a ogni giro ti dico consumo e obiettivo"));
+        }
+        "piano_attacco" => {
+            crate::engineer::PLAN_SAVE.store(false, std::sync::atomic::Ordering::SeqCst);
+            crate::say_text(&crate::frasi::ricevuto("Piano A, si torna a spingere"));
         }
         "profilo" => crate::toggle_profile(app),
         "gpeak" => {
@@ -136,11 +160,11 @@ pub fn run(app: &AppHandle, action: &str) {
         }
         "silenzio" => {
             *crate::engineer::QUIET.lock().unwrap() = Some(Instant::now() + Duration::from_secs(300));
-            crate::say_text("Va bene, per 5 minuti ti dico solo le cose importanti");
+            crate::say_text(&crate::frasi::ricevuto("Per 5 minuti ti dico solo le cose importanti"));
         }
         "voce" => {
             *crate::engineer::QUIET.lock().unwrap() = None;
-            crate::say_text("Torno a parlare");
+            crate::say_text(&crate::frasi::ricevuto("Torno a parlare"));
         }
         other => *crate::ASK.lock().unwrap() = Some(other.to_string()),
     }

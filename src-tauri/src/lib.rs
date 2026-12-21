@@ -520,6 +520,7 @@ fn guide_voice() -> Vec<serde_json::Value> {
         ("risparmio", "Chiedi: quanta benzina risparmiare"),
         ("margine", "Chiedi: quanto posso rallentare"),
         ("sosta", "Chiedi: quanto dura la sosta"),
+        ("seguito", "Chiedi: e poi? (continua dall'ultima domanda)"),
     ];
     let mut order: Vec<&str> = controls::ACTIONS.iter().map(|(k, _)| *k).collect();
     for (k, _) in ascolto::FRASI {
@@ -1263,8 +1264,15 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     }
                     // comando rapido: risposta subito, anche con l'ingegnere spento
                     let ask = ASK.lock().unwrap().take();
+                    // I4 · «e poi?»: si continua dall'ultimo argomento chiesto
+                    let ask = ask.map(|w| if w == "seguito" { follow_up(&LAST_TOPIC.lock().unwrap()) } else { w });
+                    if let Some(w) = ask.as_ref().filter(|w| w.as_str() != "ripeti") {
+                        *LAST_TOPIC.lock().unwrap() = w.clone();
+                    }
                     if let Some(what) = ask {
                         let text = match what.as_str() {
+                            "davanti" => eng.rival_text(&tele, true),
+                            "dietro" => eng.rival_text(&tele, false),
                             "ripeti" => eng.last_text(),
                             // F29 · margine su chi segue; F31 · sosta prevista
                             "margine" => engineer::manage_text(&tele, None).unwrap_or_else(|| "Non hai margine per rallentare".into()),
@@ -2077,6 +2085,27 @@ async fn check_pairing(app: AppHandle) -> bool {
         }
         _ => true, // senza internet si resta abbinati
     }
+}
+
+/// I4 · ultimo argomento chiesto a Serena (per «e poi?»)
+static LAST_TOPIC: Mutex<String> = Mutex::new(String::new());
+
+/// I4 · «e poi?»: l'argomento che viene naturale dopo quello appena chiesto
+fn follow_up(last: &str) -> String {
+    match last {
+        "benzina" => "risparmio",
+        "risparmio" => "sosta",
+        "distacchi" | "davanti" => "dietro",
+        "dietro" => "passo",
+        "posizione" => "previsione",
+        "previsione" => "margine",
+        "tempi" => "coach",
+        "gomme" => "sosta",
+        "sosta" => "box",
+        "passo" => "soste",
+        _ => "riassunto",
+    }
+    .to_string()
 }
 
 /// Ultimo controllo degli aggiornamenti (per non ripeterlo a ogni apertura della finestra)

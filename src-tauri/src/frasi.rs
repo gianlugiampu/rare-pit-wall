@@ -56,6 +56,25 @@ struct Stato {
 
 static STATO: Mutex<Option<Stato>> = Mutex::new(None);
 
+/// I4: carattere scelto (per le conferme dei comandi, che non passano dalla coda dell'ingegnere)
+pub static SECCO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// I4 · conferma di un comando, come alla radio: «Ricevuto, box questo giro»
+pub fn ricevuto(testo: &str) -> String {
+    let secco = SECCO.load(std::sync::atomic::Ordering::SeqCst);
+    let mut g = STATO.lock().unwrap();
+    let seme = g.as_mut().map(|st| caso(&mut st.seme)).unwrap_or_else(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.subsec_nanos()).unwrap_or(0));
+    let mut c = testo.chars();
+    let primo = c.next().map(|f| f.to_lowercase().collect::<String>()).unwrap_or_default();
+    let minuscolo = format!("{primo}{}", c.as_str());
+    if secco {
+        format!("Ricevuto. {testo}")
+    } else {
+        let testa = ["Ricevuto", "Ok", "Va bene"][(seme % 3) as usize];
+        format!("{testa}, {minuscolo}")
+    }
+}
+
 fn caso(seme: &mut u32) -> u32 {
     *seme ^= *seme << 13;
     *seme ^= *seme >> 17;
@@ -129,6 +148,12 @@ mod prove {
     fn secco_e_frasi_sconosciute() {
         assert!(["Box box", "Box box, benzina"].contains(&veste("Box questo giro per la benzina", true, "", false).as_str()));
         assert_eq!(veste("Settore 2 è il tuo punto debole", true, "", false), "Settore 2 è il tuo punto debole");
+    }
+
+    #[test]
+    fn conferma() {
+        let r = ricevuto("Box questo giro");
+        assert!(r.ends_with(", box questo giro"), "{r}");
     }
 
     #[test]

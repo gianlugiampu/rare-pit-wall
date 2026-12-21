@@ -1172,7 +1172,7 @@ pub fn set_delta(app: &AppHandle, which: &str) {
     crate::push_settings(app);
     // lo dice anche la voce, così si sa cosa si sta guardando senza staccare gli occhi dalla pista
     *crate::ASK.lock().unwrap() = None;
-    crate::say_text(delta_name(which));
+    crate::say_text(&crate::frasi::ricevuto(delta_name(which)));
 }
 
 /// Comando rapido: riferimento del delta a giro (tuo migliore → sessione → ultimo giro → compagno → migliore di sempre)

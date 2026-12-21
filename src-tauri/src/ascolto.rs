@@ -30,8 +30,8 @@ pub const FRASI: &[(&str, &str)] = &[
     ("quando mi fermo", "benzina"),
     ("distacchi", "distacchi"),
     ("distacco", "distacchi"),
-    ("chi ho davanti", "distacchi"),
-    ("chi ho dietro", "distacchi"),
+    ("chi ho davanti", "davanti"),
+    ("chi ho dietro", "dietro"),
     ("quanto distacco", "distacchi"),
     ("posizione", "posizione"),
     ("che posizione", "posizione"),
@@ -112,12 +112,12 @@ pub const FRASI: &[(&str, &str)] = &[
     ("mi basta la benzina", "benzina"),
     ("arrivo in fondo con la benzina", "benzina"),
     ("quanta benzina devo mettere", "benzina"),
-    ("distacco davanti", "distacchi"),
-    ("distacco dietro", "distacchi"),
-    ("quanto ho davanti", "distacchi"),
-    ("quanto ho dietro", "distacchi"),
-    ("chi è davanti", "distacchi"),
-    ("chi è dietro", "distacchi"),
+    ("distacco davanti", "davanti"),
+    ("distacco dietro", "dietro"),
+    ("quanto ho davanti", "davanti"),
+    ("quanto ho dietro", "dietro"),
+    ("chi è davanti", "davanti"),
+    ("chi è dietro", "dietro"),
     ("quanto sono lontano", "distacchi"),
     ("dove sono", "posizione"),
     ("classifica", "posizione"),
@@ -188,6 +188,32 @@ pub const FRASI: &[(&str, &str)] = &[
     ("quanto tempo perdo al box", "sosta"),
     ("durata sosta", "sosta"),
     ("quanto dura il box", "sosta"),
+    // I4 (21/12/2026): dialogo. Chi è davanti e dietro, domande di seguito, comandi che cambiano il piano
+    ("quello davanti", "davanti"),
+    ("e quello davanti", "davanti"),
+    ("e davanti", "davanti"),
+    ("pilota davanti", "davanti"),
+    ("quello dietro", "dietro"),
+    ("e quello dietro", "dietro"),
+    ("e dietro", "dietro"),
+    ("pilota dietro", "dietro"),
+    ("e poi", "seguito"),
+    ("dimmi di più", "seguito"),
+    ("e quindi", "seguito"),
+    ("cos'altro", "seguito"),
+    ("box questo giro", "box_giro"),
+    ("mi fermo questo giro", "box_giro"),
+    ("rientro questo giro", "box_giro"),
+    ("entro ai box", "box_giro"),
+    ("resto fuori", "box_annulla"),
+    ("annulla box", "box_annulla"),
+    ("non mi fermo", "box_annulla"),
+    ("piano risparmio", "piano_risparmio"),
+    ("modalità risparmio", "piano_risparmio"),
+    ("passa al risparmio", "piano_risparmio"),
+    ("piano attacco", "piano_attacco"),
+    ("modalità attacco", "piano_attacco"),
+    ("torna a spingere", "piano_attacco"),
 ];
 
 /// Stato mostrato nella scheda Voce
@@ -612,7 +638,9 @@ mod tests {
     #[test]
     fn frasi() {
         assert_eq!(action_of("quanta benzina ho").as_deref(), Some("benzina"));
-        assert_eq!(action_of("chi ho dietro").as_deref(), Some("distacchi"));
+        assert_eq!(action_of("chi ho dietro").as_deref(), Some("dietro"));
+        assert_eq!(action_of("e quello davanti").as_deref(), Some("davanti"));
+        assert_eq!(action_of("box questo giro").as_deref(), Some("box_giro"));
         assert_eq!(action_of("cambia delta").as_deref(), Some("delta"));
         assert_eq!(action_of("delta compagno").as_deref(), Some("delta_mate"));
         assert_eq!(action_of("delta di sempre").as_deref(), Some("delta_alltime"));
