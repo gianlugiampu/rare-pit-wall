@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Rare · Registra la voce dell'ingegnere</title>
+<style>
+  :root { --bg:#0C0015; --main:#9600FF; --light:#fff; --ink:#b9a8c9; --ok:#2ecc71; --warn:#f1c40f; --bad:#e74c3c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--light); font-family:Montserrat, "Segoe UI", sans-serif; }
+  header { padding:16px 28px; background:linear-gradient(90deg,#0C0015,#4b0080); display:flex; align-items:center; gap:18px; }
+  header h1 { font-size:18px; margin:0; letter-spacing:.08em; text-transform:uppercase; }
+  main { max-width:980px; margin:0 auto; padding:24px 28px; }
+  button { background:var(--main); color:#fff; border:0; border-radius:8px; padding:10px 16px; font-size:15px; cursor:pointer; }
+  button.sec { background:#2a1540; }
+  button:disabled { opacity:.4; cursor:default; }
+  #frase { font-size:34px; line-height:1.35; min-height:150px; padding:28px; border-radius:14px; background:#1a0a2b; margin:18px 0; }
+  #frase.rec { outline:3px solid var(--bad); }
+  .riga { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  #meter { flex:1; min-width:240px; height:18px; background:#1a0a2b; border-radius:9px; overflow:hidden; position:relative; }
+  #bar { height:100%; width:0; background:var(--ok); transition:width .05s; }
+  #stato { font-size:16px; min-height:24px; margin-top:12px; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  #prog { height:8px; background:#1a0a2b; border-radius:4px; overflow:hidden; margin-top:8px; }
+  #progbar { height:100%; width:0; background:var(--main); }
+  .tasti { color:var(--ink); font-size:14px; margin-top:18px; line-height:1.8; }
+  kbd { background:#2a1540; border-radius:4px; padding:2px 7px; font-family:inherit; }
+  #setup { background:#1a0a2b; padding:20px; border-radius:14px; line-height:1.7; }
+  select { font-size:15px; padding:8px; border-radius:8px; background:#2a1540; color:#fff; border:0; max-width:420px; }
+</style>
+</head>
+<body>
+<header><h1>Rare · Voce dell'ingegnere</h1><span id="conta" style="margin-left:auto;color:var(--ink)"></span></header>
+<main>
+  <div id="setup">
+    <b>1.</b> Scegli il microfono: <select id="mic"></select><br>
+    <b>2.</b> <button id="cartella">Scegli la cartella dove salvare</button>
+    <span style="color:var(--ink)">(per esempio Documenti\Voce Gianluca: sempre la stessa, così riprendi da dove eri rimasto)</span>
+    <div id="nocartella" class="bad" style="margin-top:8px"></div>
+  </div>
+
+  <div id="lavoro" style="display:none">
+    <div class="riga" style="margin-top:18px">
+      <span id="num" style="color:var(--ink)"></span>
+      <div id="meter"><div id="bar"></div></div>
+      <span id="db" style="color:var(--ink);min-width:90px;text-align:right"></span>
+    </div>
+    <div id="prog"><div id="progbar"></div></div>
+    <div id="frase"></div>
+    <div class="riga">
+      <button id="rec">● Registra (Spazio)</button>
+      <button id="play" class="sec">▶ Riascolta (P)</button>
+      <button id="prev" class="sec">← Indietro</button>
+      <button id="next" class="sec">Avanti →</button>
+      <button id="primo" class="sec">Prima frase non registrata</button>
+    </div>
+    <div id="stato"></div>
+    <div class="tasti">
+      <kbd>Spazio</kbd> inizia a registrare · leggi la frase · <kbd>Spazio</kbd> ferma e salva, poi passa alla frase dopo<br>
+      <kbd>R</kbd> rifai la frase appena salvata · <kbd>P</kbd> riascolta · <kbd>←</kbd> <kbd>→</kbd> cambia frase · <kbd>Esc</kbd> annulla la registrazione in corso<br>
+      Aspetta mezzo secondo dopo aver premuto Spazio prima di parlare, e mezzo secondo alla fine prima di fermare.
+    </div>
+  </div>
+</main>
+<script src="frasi.js"></script>
+<script>
+const RATE = 22050;                 // frequenza dei file per l'allenamento di Piper
+const $ = id => document.getElementById(id);
+let dir = null, wavDir = null, fatti = new Set(), idx = 0;
+let ctx = null, stream = null, src = null, proc = null, rec = false, buf = [], ultimo = null;
+
+function stato(t, cls = '') { $('stato').className = cls; $('stato').textContent = t; }
+
+async function elencoMic() {
+  try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop()); } catch (e) {}
+  const dev = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+  $('mic').innerHTML = dev.map(d => `<option value="${d.deviceId}">${d.label || 'Microfono'}</option>`).join('');
+  const salvato = localStorage.getItem('rare-voce-mic');
+  if (salvato && dev.some(d => d.deviceId === salvato)) $('mic').value = salvato;
+}
+
+async function apriMic() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  localStorage.setItem('rare-voce-mic', $('mic').value);
+  // niente filtri del browser: la voce deve restare naturale
+  stream = await navigator.mediaDevices.getUserMedia({ audio: {
+    deviceId: { exact: $('mic').value }, channelCount: 1,
+    echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  if (!ctx) ctx = new AudioContext();
+  if (src) src.disconnect();
+  src = ctx.createMediaStreamSource(stream);
+  if (!proc) {
+    proc = ctx.createScriptProcessor(4096, 1, 1);
+    proc.onaudioprocess = e => {
+      const d = e.inputBuffer.getChannelData(0);
+      let p = 0; for (let i = 0; i < d.length; i++) p = Math.max(p, Math.abs(d[i]));
+      const db = 20 * Math.log10(p + 1e-9);
+      $('bar').style.width = Math.max(0, Math.min(100, (db + 60) / 60 * 100)) + '%';
+      $('bar').style.background = p > 0.95 ? 'var(--bad)' : p > 0.05 ? 'var(--ok)' : '#555';
+      $('db').textContent = db.toFixed(0) + ' dB';
+      if (rec) buf.push(new Float32Array(d));
+    };
+    const muto = ctx.createGain(); muto.gain.value = 0;
+    proc.connect(muto); muto.connect(ctx.destination);
+  }
+  src.connect(proc);
+}
+
+async function scegliCartella() {
+  if (!window.showDirectoryPicker) { $('nocartella').textContent = 'Apri questa pagina con Chrome o Edge.'; return; }
+  dir = await window.showDirectoryPicker({ mode: 'readwrite', id: 'rare-voce' });
+  wavDir = await dir.getDirectoryHandle('wavs', { create: true });
+  fatti = new Set();
+  for await (const [nome] of wavDir.entries()) if (nome.endsWith('.wav')) fatti.add(nome.slice(0, -4));
+  await apriMic();
+  $('setup').style.display = 'none'; $('lavoro').style.display = 'block';
+  vaiPrimo();
+}
+
+function vaiPrimo() { const i = FRASI.findIndex(f => !fatti.has(f.id)); mostra(i < 0 ? FRASI.length - 1 : i); }
+
+function mostra(i) {
+  idx = Math.max(0, Math.min(FRASI.length - 1, i));
+  const f = FRASI[idx];
+  $('frase').textContent = f.testo;
+  $('num').textContent = `Frase ${f.id} di ${FRASI.length}` + (fatti.has(f.id) ? ' · già registrata' : '');
+  $('conta').textContent = `${fatti.size} registrate su ${FRASI.length} · circa ${Math.round((FRASI.length - fatti.size) * 6 / 60)} minuti alla fine`;
+  $('progbar').style.width = (fatti.size / FRASI.length * 100) + '%';
+  $('play').disabled = !fatti.has(f.id);
+}
+
+function inizia() {
+  if (ctx.state === 'suspended') ctx.resume();
+  buf = []; rec = true; $('frase').classList.add('rec');
+  $('rec').textContent = '■ Ferma e salva (Spazio)';
+  stato('Sto registrando… leggi la frase con calma.', 'bad');
+}
+
+function annulla() { rec = false; buf = []; $('frase').classList.remove('rec'); $('rec').textContent = '● Registra (Spazio)'; stato('Registrazione annullata.', 'warn'); }
+
+async function ferma() {
+  rec = false; $('frase').classList.remove('rec'); $('rec').textContent = '● Registra (Spazio)';
+  const n = buf.reduce((a, b) => a + b.length, 0);
+  let x = new Float32Array(n), o = 0; for (const b of buf) { x.set(b, o); o += b.length; }
+  // taglia il silenzio all'inizio e alla fine (lascia 0,25 s)
+  let picco = 0; for (let i = 0; i < x.length; i++) picco = Math.max(picco, Math.abs(x[i]));
+  const soglia = Math.max(0.02, picco * 0.06), pad = Math.round(ctx.sampleRate * 0.25);
+  let a = 0, b = x.length - 1;
+  while (a < x.length && Math.abs(x[a]) < soglia) a++;
+  while (b > a && Math.abs(x[b]) < soglia) b--;
+  if (b - a < ctx.sampleRate * 0.4) { stato('Non ho sentito la voce: riprova (controlla il microfono).', 'bad'); return; }
+  x = x.slice(Math.max(0, a - pad), Math.min(x.length, b + pad));
+  // a 22050 Hz, una sola traccia
+  const off = new OfflineAudioContext(1, Math.ceil(x.length * RATE / ctx.sampleRate), RATE);
+  const ab = off.createBuffer(1, x.length, ctx.sampleRate); ab.copyToChannel(x, 0);
+  const s = off.createBufferSource(); s.buffer = ab; s.connect(off.destination); s.start();
+  const y = (await off.startRendering()).getChannelData(0);
+  const f = FRASI[idx];
+  const h = await wavDir.getFileHandle(f.id + '.wav', { create: true });
+  const w = await h.createWritable(); await w.write(wav(y)); await w.close();
+  fatti.add(f.id); ultimo = idx;
+  await scriviElenco();
+  const sec = (y.length / RATE).toFixed(1);
+  if (picco > 0.97) stato(`Salvata (${sec} s) ma la voce è troppo forte (distorce): abbassa il volume del microfono e premi R per rifarla.`, 'warn');
+  else if (picco < 0.12) stato(`Salvata (${sec} s) ma la voce è bassa: avvicinati o alza il microfono, poi premi R.`, 'warn');
+  else stato(`Salvata ${f.id} (${sec} s). Prossima frase.`, 'ok');
+  mostra(idx + 1);
+}
+
+function wav(y) {
+  const v = new DataView(new ArrayBuffer(44 + y.length * 2));
+  const t = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  t(0, 'RIFF'); v.setUint32(4, 36 + y.length * 2, true); t(8, 'WAVE'); t(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  t(36, 'data'); v.setUint32(40, y.length * 2, true);
+  for (let i = 0; i < y.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, y[i])) * 32767, true);
+  return new Blob([v], { type: 'audio/wav' });
+}
+
+// metadata.csv nel formato che usa l'allenamento di Piper: «0001|testo»
+async function scriviElenco() {
+  const righe = FRASI.filter(f => fatti.has(f.id)).map(f => `${f.id}|${f.testo}`).join('\n') + '\n';
+  const h = await dir.getFileHandle('metadata.csv', { create: true });
+  const w = await h.createWritable(); await w.write(righe); await w.close();
+}
+
+async function ascolta(i) {
+  const f = FRASI[i]; if (!fatti.has(f.id)) return;
+  const file = await (await wavDir.getFileHandle(f.id + '.wav')).getFile();
+  new Audio(URL.createObjectURL(file)).play();
+}
+
+$('cartella').onclick = () => scegliCartella().catch(e => $('nocartella').textContent = 'Errore: ' + e.message);
+$('mic').onchange = () => { if (dir) apriMic(); };
+$('rec').onclick = () => rec ? ferma() : inizia();
+$('play').onclick = () => ascolta(idx);
+$('prev').onclick = () => mostra(idx - 1);
+$('next').onclick = () => mostra(idx + 1);
+$('primo').onclick = vaiPrimo;
+document.addEventListener('keydown', e => {
+  if (!dir || e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) (rec ? ferma() : inizia()); }
+  else if (rec && e.code === 'Escape') annulla();
+  else if (rec) return;
+  else if (e.code === 'KeyR' && ultimo !== null) { mostra(ultimo); inizia(); }
+  else if (e.code === 'KeyP') ascolta(ultimo !== null && !fatti.has(FRASI[idx].id) ? ultimo : idx);
+  else if (e.code === 'ArrowLeft') mostra(idx - 1);
+  else if (e.code === 'ArrowRight') mostra(idx + 1);
+});
+elencoMic();
+</script>
+</body>
+</html>

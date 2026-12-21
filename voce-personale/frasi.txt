@@ -1,0 +1,838 @@
+0001  Danni: sessantuno secondi di riparazione obbligatoria.
+0002  Hai voglia di andare al cinema stasera?
+0003  Tranquillo, il distacco è stabile.
+0004  Curva quattordici: freni quarantotto metri prima.
+0005  Giro in due minuti quindici e cinque. Sei pi tredici.
+0006  Il professore di storia è severo ma giusto.
+0007  Qui è tutto sotto controllo.
+0008  Hai benzina per dieci giri, ne mancano undici.
+0009  La partenza è il momento più delicato della gara.
+0010  Giro di formazione: gomme fredde, attenzione alla prima curva.
+0011  Box tra quindici giri: metti trentadue litri. Gomme: cambiale.
+0012  Danni: devi fermarti ai box per riparare.
+0013  Hai benzina per ventiquattro giri, ne mancano quattro.
+0014  Ultimo giro un minuto quarantacinque e otto, il tuo migliore è un minuto trenta e sei.
+0015  Il ghiaccio sul lago è troppo sottile, non salirci sopra.
+0016  Mancano cinquantadue minuti alla fine.
+0017  Domenica andiamo tutti a pranzo dalla zia.
+0018  Giro in due minuti quindici e zero. Sei pi ventisette.
+0019  Ci vediamo davanti alla stazione tra mezz'ora.
+0020  Stint di quaranta giri, media un minuto trentatré e cinque.
+0021  Risparmia due decimi di litro a giro e arrivi in fondo.
+0022  La maestra ha portato i bambini al museo.
+0023  Il pit stop è stato perfetto, bravi ragazzi!
+0024  Mancano trentotto minuti alla fine.
+0025  Ultimo giro un minuto diciannove e zero, il tuo migliore è un minuto cinquanta e cinque.
+0026  Bella gara, Marco! Arrivo pi cinque, giro migliore un minuto quarantacinque e quattro.
+0027  Inizia a bagnarsi, occhio all'aderenza.
+0028  Difendi all'uscita del settore due.
+0029  Dietro non c'è nessuno.
+0030  Safety car: box adesso, metti cinque litri.
+0031  Curva diciassette: freni cinquantaquattro metri prima.
+0032  Box tra tre giri: metti quindici litri. Gomme: lasciale, reggono.
+0033  Bandiera blu: arriva il diciassette.
+0034  Settore tre più lento di cinque decimi rispetto al tuo migliore.
+0035  Settore uno più lento di tre decimi rispetto al tuo migliore.
+0036  Negativo, non serve fermarsi.
+0037  Contatto: più tre. Ora sei a sette incidenti.
+0038  Sei pi cinque, davanti a te il cinquantasette a ventiquattro secondi.
+0039  Sosta prevista circa quarantaquattro secondi.
+0040  Dietro hai il settanta a otto e nove, recupera nove decimi a giro.
+0041  Box tra quindici giri: metti quaranta litri. Gomme: lasciale, reggono.
+0042  Curva sedici: velocità minima centoquarantasei all'ora, porta più velocità.
+0043  Ultimi due giri, tieni il passo.
+0044  Qualifica: sei pi nove, il primo è a ventuno secondi. C'è tempo per un altro giro.
+0045  Il ottantuno è ai box: spingi adesso.
+0046  Il cielo diventa arancione al tramonto.
+0047  Gomme a novantanove gradi, la pista è a quarantasette.
+0048  Giovanni e Chiara si sposano a settembre.
+0049  Ricevuto, nessun problema.
+0050  Hai benzina per cinque giri, ne mancano tre.
+0051  Abbiamo prenotato un tavolo per quattro persone alle nove.
+0052  Ho trovato una conchiglia bellissima sulla spiaggia.
+0053  Dal muretto, Andrea: spingi, il settantanove è in difficoltà.
+0054  Che tempo farà questo fine settimana?
+0055  Mancano diciotto giri. Gap dal primo diciassette secondi.
+0056  Primo giro fatto: hai guadagnato cinque posizioni.
+0057  Gomme a ottantadue gradi, la pista è a quarantasette.
+0058  Qualifica: sei pi quattordici, il primo è a nove e sette. C'è tempo per un altro giro.
+0059  Sei pi ventiquattro, davanti a te il ottanta a ventuno secondi.
+0060  Il pilota ha fatto un testacoda all'ultima curva.
+0061  Benvenuto a Okayama. Ultima volta qui eri pi quindici, migliore un minuto cinquantaquattro e cinque.
+0062  Difendi all'uscita del settore uno.
+0063  Mancano dodici giri. Gap dal primo sedici secondi.
+0064  La torta è nel forno, mancano venti minuti.
+0065  Blu, fai passare.
+0066  Danni leggeri, dodici facoltativi. Ripari alla sosta per la benzina.
+0067  Ultimo giro un minuto cinquanta e zero, il tuo migliore è due minuti nove e zero.
+0068  Si riparte, bandiera verde.
+0069  Una gara si vince anche con la testa.
+0070  Ho studiato tutta la sera per l'esame di domani.
+0071  Settore due più lento di cinque decimi rispetto al tuo migliore.
+0072  Gli spettatori hanno riempito le tribune già dalla mattina.
+0073  Benvenuto a Hockenheim. Ultima volta qui eri pi quattordici, migliore due minuti dieci e uno.
+0074  Hai benzina per quattro giri, ne mancano sei.
+0075  Giro in un minuto trentadue e sette. Sei pi due.
+0076  Qualifica: sei pi quattro, il primo è a diciotto secondi. C'è tempo per un altro giro.
+0077  Ti ha passato il quarantuno. Sei pi diciotto.
+0078  Safety car: box adesso, metti venticinque litri.
+0079  Hai quattro decimi a giro di margine su chi ti segue.
+0080  Ultimo giro utile per il box.
+0081  Media degli ultimi cinque giri: due minuti dieci e cinque.
+0082  Ok, lo teniamo d'occhio.
+0083  Penalità fatta.
+0084  Curva tredici: freni cinquantasei metri prima.
+0085  Mancano ventisette minuti alla fine.
+0086  Questo formaggio stagionato ha un sapore molto deciso.
+0087  Bandiera blu: arriva il ventuno.
+0088  Hai benzina per cinque giri, ne mancano ventitré.
+0089  Danni: ottantanove secondi di riparazione obbligatoria.
+0090  Bella gara, Matteo! Arrivo pi ventisei, giro migliore un minuto cinquantasei e sei.
+0091  Il ventotto è più veloce nel settore uno, tu nel settore tre.
+0092  Pressione della benzina bassa.
+0093  Il cielo stellato d'agosto è uno spettacolo unico.
+0094  Mancano cinque giri. Gap dal primo dieci secondi.
+0095  Qui a Nürburgring esci più spesso alla curva quattro.
+0096  Fuori dai box, via il limitatore.
+0097  Silenzio, per favore: sta per iniziare la riunione.
+0098  Curva due: freni trenta metri prima.
+0099  La gara di ciclismo passa proprio sotto casa nostra.
+0100  La nebbia in pianura padana è fittissima stamattina.
+0101  Auto ferma in pista alla curva uno, occhio.
+0102  Il motore gira bene, la macchina è pronta.
+0103  Benvenuto a Monza. Ultima volta qui eri pi dieci, migliore un minuto cinquantanove e sette.
+0104  Curva due: velocità minima centotrentaquattro all'ora, porta più velocità.
+0105  Settore uno più lento di due decimi rispetto al tuo migliore.
+0106  La squadra ha vinto il campionato all'ultima giornata.
+0107  Il cane abbaia ogni volta che passa il postino.
+0108  Box questo giro per la benzina: metti quarantaquattro litri.
+0109  Il calciatore si è infortunato al ginocchio.
+0110  Il sole è sorto dietro le colline coperte di nebbia.
+0111  Benvenuto a Sebring. Ultima volta qui eri pi diciotto, migliore un minuto trentasette e nove.
+0112  Gomme: la più consumata ha perso il cinquantasette per cento.
+0113  Bella gara, Matteo! Arrivo pi ventisette, giro migliore un minuto quarantanove e otto.
+0114  Auto ferma in pista alla curva quindici, occhio.
+0115  Contatto: più quattro. Ora sei a dodici incidenti.
+0116  Gomme: la più consumata ha perso il otto per cento.
+0117  Questo è il mio sogno fin da quando ero piccolo.
+0118  I danni non ti rallentano: resta fuori.
+0119  Il sindaco ha inaugurato la nuova piazza.
+0120  L'auto dietro recupera cinque decimi a giro: ti prende in quattro giri.
+0121  Delta sul tuo ultimo giro.
+0122  Danni: sessantaquattro secondi di riparazione obbligatoria.
+0123  Qui a Brands Hatch esci più spesso alla curva quattro.
+0124  Il novantuno è più veloce nel settore due, tu nel settore tre.
+0125  Ricevuto, Andrea. Box questo giro.
+0126  Gomme: la più consumata ha perso il ventinove per cento.
+0127  Qualifica: sei pi ventisei, il primo è a tredici secondi. C'è tempo per un altro giro.
+0128  Gli zaini sono pronti, possiamo partire.
+0129  Per prenderlo in sei giri devi recuperare sei decimi a giro.
+0130  Il computer si è bloccato di nuovo, che disastro.
+0131  Ricevuto, Lupini. Box questo giro.
+0132  La strada è ghiacciata, guida piano.
+0133  Bella gara, Nader! Arrivo pi ventiquattro, giro migliore un minuto quarantanove e zero.
+0134  Bella gara, Matteo! Arrivo pi tredici, giro migliore due minuti undici e tre.
+0135  Media degli ultimi cinque giri: un minuto ventinove e uno.
+0136  Va bene, aspettiamo il prossimo giro.
+0137  Passato il due, ora sei pi ventotto.
+0138  Parti pi venti. Giro di formazione, scalda le gomme.
+0139  Parti pi cinque. Giro di formazione, scalda le gomme.
+0140  Curva diciassette: freni ventidue metri prima.
+0141  Giro in due minuti otto e cinque. Sei pi tre.
+0142  Danni: settantuno secondi di riparazione obbligatoria.
+0143  Bandiera bianca, ultimo giro.
+0144  Giro in due minuti sei e nove. Sei pi ventidue.
+0145  Safety car: box adesso, metti trentaquattro litri.
+0146  Il ottantaquattro è ai box: spingi adesso.
+0147  Sei stato bravissimo a tenere la posizione.
+0148  Il bosco è pieno di funghi dopo la pioggia.
+0149  Bella gara, Lupini! Arrivo pi ventitré, giro migliore un minuto trentuno e cinque.
+0150  Box tra tredici giri: metti cinquantuno litri. Gomme: lasciale, reggono.
+0151  Qui a Bathurst esci più spesso alla curva dieci.
+0152  Incidenti: undici su ventiquattro. Pulito da qui alla fine.
+0153  Ti ha passato il cinquantacinque. Sei pi ventisette.
+0154  Sei pi venti, davanti a te il tre a ventidue secondi.
+0155  La fabbrica produce pezzi di ricambio per le automobili.
+0156  Dal muretto, Andrea: spingi, il sessantasei è in difficoltà.
+0157  Curva tredici: freni cinquantacinque metri prima.
+0158  Mancano trentasette giri. Gap dal primo ventidue secondi.
+0159  Gestisci le gomme, il finale è lungo.
+0160  In inverno qui la neve arriva fino alle ginocchia.
+0161  Per prenderlo in cinque giri devi recuperare sei decimi a giro.
+0162  Mancano venti giri. Gap dal primo ventuno secondi.
+0163  Curva diciotto: velocità minima sessantacinque all'ora, porta più velocità.
+0164  Ho comprato un chilo di pane, due etti di prosciutto e una bottiglia d'acqua.
+0165  Lo scoiattolo ha nascosto le ghiande sotto le radici della quercia.
+0166  Contatto: più tre. Ora sei a tredici incidenti.
+0167  Primo giro fatto: hai guadagnato sei posizioni.
+0168  Bandiera blu: arriva il ottantatré.
+0169  Sei pi trenta, davanti a te il venticinque a sedici secondi.
+0170  Aspettami, arrivo subito!
+0171  Recuperi uno decimi a giro su chi ti precede: ce l'hai, attacca.
+0172  Guadagnata una posizione.
+0173  Sei pi sette, davanti a te il novantuno a ventuno secondi.
+0174  Ricevuto, Nader. Box questo giro.
+0175  Il due è più veloce nel settore due, tu nel settore uno.
+0176  Safety car: box adesso, metti trentotto litri.
+0177  Sosta prevista circa quarantatré secondi.
+0178  Ho perso il portafoglio, l'hai visto per caso?
+0179  Gomme: decidi tu, non ho ancora abbastanza giri per vedere il calo.
+0180  Lo sciatore è sceso velocissimo lungo la pista nera.
+0181  Se ti fermi ora rientri pi trenta nel traffico, meglio aspettare.
+0182  Parti pi ventidue. Giro di formazione, scalda le gomme.
+0183  Benzina: ventidue litri, otto e sei giri. Al box servono cinque litri.
+0184  Il ponte sul fiume è stato chiuso per lavori.
+0185  Hai visto dove ho messo gli occhiali?
+0186  Stint di ventotto giri, media due minuti uno e sette.
+0187  Hai benzina per sette giri, ne mancano ventuno.
+0188  Curva otto: freni sessanta metri prima.
+0189  Abbiamo cambiato strategia all'ultimo momento.
+0190  Questo inverno è stato più freddo del solito.
+0191  Danni: sessantasette secondi di riparazione obbligatoria.
+0192  Sosta prevista circa sessantasei secondi.
+0193  La pista si asciuga: chi ha le slick gira ventidue secondi più forte.
+0194  Mancano venticinque giri. Gap dal primo nove decimi.
+0195  Arrivo previsto pi cinque; con tre decimi a giro in meno arrivi pi quattro.
+0196  Scusa il ritardo, c'era una coda lunghissima.
+0197  Bella gara, Nader! Arrivo pi uno, giro migliore un minuto trentanove e uno.
+0198  Giro in un minuto trentacinque e due. Sei pi venticinque.
+0199  Delta sul tuo migliore della sessione.
+0200  Il sessantotto è ai box: spingi adesso.
+0201  Curva sette: freni quarantatré metri prima.
+0202  Togli il limitatore.
+0203  Auto ferma in pista alla curva due, occhio.
+0204  Il vento soffia forte e sbatte le persiane.
+0205  Bene, bene, hai trovato il ritmo.
+0206  È entrata la safety car.
+0207  Parti pi otto. Giro di formazione, scalda le gomme.
+0208  Come sono i freni? Tutto a posto?
+0209  Dietro hai il cinquantatré a quattro e sei, recupera due decimi a giro.
+0210  Giro in un minuto cinquantaquattro e otto. Sei pi dieci.
+0211  Persa una posizione.
+0212  Il cinquantaquattro è più veloce nel settore due, tu nel settore tre.
+0213  Auto ferma in pista alla curva cinque, occhio.
+0214  Buongiorno a tutti, oggi il cielo è sereno e la pista è perfetta.
+0215  Gomme: la più consumata ha perso il cinque per cento.
+0216  Prendi l'ombrello, sta per piovere.
+0217  Sosta prevista circa ventotto secondi: venti di corsia e otto per diciannove litri.
+0218  Il muretto controlla i dati in tempo reale.
+0219  Gomme a novantaquattro gradi, la pista è a trentaquattro.
+0220  Per prenderlo in sette giri devi recuperare otto decimi a giro.
+0221  Passato il settantotto, ora sei pi tredici.
+0222  Curva dodici: velocità minima centoventiquattro all'ora, porta più velocità.
+0223  Il paese è famoso per il suo vino rosso.
+0224  Il cantiere fa rumore dalle otto del mattino.
+0225  Ultimi otto giri, tieni il passo.
+0226  Per prenderlo in tre giri devi recuperare sette decimi a giro.
+0227  Benvenuto a Watkins Glen. Ultima volta qui eri pi undici, migliore due minuti otto e uno.
+0228  Giro di lancio: scalda gomme e freni, spingi dall'ultima curva.
+0229  Contatto: più quattro. Ora sei a quattordici incidenti.
+0230  Safety car: box adesso, metti quattordici litri.
+0231  Ti ha passato il quarantacinque. Sei pi sei.
+0232  Bandiera blu: arriva il settantotto.
+0233  Non vedo l'ora che arrivi il fine settimana.
+0234  Il quarantatré è ai box: spingi adesso.
+0235  Le foglie gialle cadono dagli alberi del viale.
+0236  Box tra quattro giri: metti cinquantaquattro litri. Gomme: lasciale, reggono.
+0237  Ieri sera ho cucinato una pizza margherita con la mozzarella fresca.
+0238  Hai sette decimi a giro di margine su chi ti segue.
+0239  Contatto: più quattro. Ora sei a undici incidenti.
+0240  Box questo giro per la benzina: metti nove litri.
+0241  Ultimi quattro giri, tieni il passo.
+0242  Gomme: la più consumata ha perso il trentuno per cento.
+0243  Temperatura dell'olio alta.
+0244  Curva tredici: freni nove metri prima.
+0245  Arrivo previsto pi tre.
+0246  Incidenti: quattro su ventuno. Pulito da qui alla fine.
+0247  Parti pi diciotto. Giro di formazione, scalda le gomme.
+0248  Qui a Red Bull Ring esci più spesso alla curva quattro.
+0249  Mancano quaranta giri. Gap dal primo quindici secondi.
+0250  Ultimo giro un minuto ventiquattro e quattro, il tuo migliore è un minuto trenta e nove.
+0251  Passo in calo: ultimi tre giri sei decimi più lenti dei tuoi migliori.
+0252  Gomme a ottantasette gradi, la pista è a quarantasei.
+0253  Il cavallo galoppa libero nel prato.
+0254  Safety car: la benzina basta, resta fuori.
+0255  Curva tre: velocità minima centoventotto all'ora, porta più velocità.
+0256  Mancano trentanove minuti alla fine.
+0257  Sosta prevista circa trentatré secondi.
+0258  Passato il trentotto, ora sei pi dieci.
+0259  Ottimo lavoro, continua così.
+0260  Curva dieci: freni trentuno metri prima.
+0261  Giro in un minuto quarantasei e sei. Sei pi quindici.
+0262  Stint di ventisei giri, media due minuti zero e otto.
+0263  Il cinquantacinque è più veloce nel settore tre, tu nel settore uno.
+0264  Recuperi due decimi a giro su chi ti precede: ce l'hai, attacca.
+0265  Sosta prevista circa trentasette secondi.
+0266  Passato il quarantasei, ora sei pi diciotto.
+0267  Gomme: la più consumata ha perso il ventisette per cento.
+0268  Il circo arriva in città la settimana prossima.
+0269  Qualifica: sei pi ventitré, il primo è a dieci secondi. C'è tempo per un altro giro.
+0270  Il cinquantasei è ai box: spingi adesso.
+0271  Curva undici: velocità minima centoquarantasette all'ora, porta più velocità.
+0272  Dal muretto, Gigi: spingi, il quattro è in difficoltà.
+0273  Abbiamo visto un'aquila volare sopra la valle.
+0274  Ultimi dieci giri, tieni il passo.
+0275  Il trentadue è più veloce nel settore due, tu nel settore tre.
+0276  Hai capito? Rispondi quando puoi.
+0277  Bandiera blu: arriva il cinquantatré.
+0278  Auto ferma in pista alla curva otto, occhio.
+0279  Incidenti: otto su venticinque. Pulito da qui alla fine.
+0280  Media degli ultimi cinque giri: due minuti dieci e due.
+0281  Bella gara, Gigi! Arrivo pi otto, giro migliore un minuto trentasette e nove.
+0282  Qualifica: sei pi ventisei, il primo è a sette decimi. C'è tempo per un altro giro.
+0283  Curva sei: velocità minima duecentoquindici all'ora, porta più velocità.
+0284  Se ti fermi ora rientri pi quattordici nel traffico, meglio aspettare.
+0285  Per prenderlo in dieci giri devi recuperare tre decimi a giro.
+0286  Bandiera blu, lascia strada.
+0287  Qualifica: sei pi ventinove, il primo è a diciassette secondi. C'è tempo per un altro giro.
+0288  Stint di ventisei giri, media un minuto diciannove e nove.
+0289  Se ti fermi ora rientri pi ventuno nel traffico, meglio aspettare.
+0290  Ultimo giro un minuto trentotto e sette, il tuo migliore è due minuti due e nove.
+0291  Dietro hai il novantotto a nove secondi, recupera tre decimi a giro.
+0292  Risparmia uno decimi di litro a giro e arrivi in fondo.
+0293  Il ventuno è più veloce nel settore uno, tu nel settore due.
+0294  Ricevuto, Marco. Box questo giro.
+0295  Box tra due giri: metti trenta litri. Gomme: cambiale.
+0296  Stint di diciotto giri, media un minuto cinquanta e otto.
+0297  Box tra nove giri: metti ventotto litri. Gomme: cambiale.
+0298  Incidenti: dieci su diciannove. Pulito da qui alla fine.
+0299  Sei all'ultimo giro di benzina.
+0300  Non ho ancora detto niente.
+0301  La pista si sta bagnando.
+0302  Non ho ancora i settori degli altri.
+0303  Il fornaio apre la bottega alle cinque del mattino.
+0304  Un minuto alla partenza.
+0305  Non ho capito bene, puoi ripetere più lentamente?
+0306  Il settantotto è più veloce nel settore uno, tu nel settore due.
+0307  Stint di ventotto giri, media un minuto ventotto e zero.
+0308  Ti ha passato il ottantanove. Sei pi due.
+0309  Gomme: la più consumata ha perso il cinquanta per cento.
+0310  Il treno delle otto e un quarto è in ritardo di dieci minuti.
+0311  Lo zio Franco aggiusta qualsiasi cosa con il nastro adesivo.
+0312  Gli ingegneri hanno lavorato tutta la notte sulla macchina.
+0313  Spingi, spingi, spingi!
+0314  Per prenderlo in cinque giri devi recuperare uno decimi a giro.
+0315  Se ti fermi ora rientri pi sedici nel traffico, meglio aspettare.
+0316  Hai benzina per sette giri, ne mancano otto.
+0317  La pista va asciugandosi.
+0318  Danni: trentuno secondi di riparazione obbligatoria.
+0319  Bella gara, Giorgio! Arrivo pi ventiquattro, giro migliore un minuto cinquanta e tre.
+0320  Nuovo record personale!
+0321  Mancano quindici minuti alla fine.
+0322  Benvenuto a Imola. Ultima volta qui eri pi tredici, migliore due minuti undici e cinque.
+0323  Dal muretto, Giorgio: spingi, il trentaquattro è in difficoltà.
+0324  La pista è quasi asciutta.
+0325  Passato il diciotto, ora sei pi ventisei.
+0326  Auto ferma in pista alla curva diciotto, occhio.
+0327  Ho letto un libro bellissimo durante le vacanze.
+0328  Settore tre più lento di sette decimi rispetto al tuo migliore.
+0329  Bandiera blu: arriva il settantadue.
+0330  Pista dichiarata bagnata: si possono montare le gomme da pioggia.
+0331  Quanto costa il biglietto del treno per Bologna?
+0332  Bandiera blu: arriva il uno.
+0333  Safety car, safety car.
+0334  Penalità fatta, ora spingi.
+0335  Safety car: box adesso, metti dieci litri.
+0336  Il pane appena sfornato ha un profumo irresistibile.
+0337  Danni: trentasette secondi di riparazione obbligatoria.
+0338  Gomme a novantaquattro gradi, la pista è a ventitré.
+0339  Dietro hai il dieci a cinque e otto, recupera uno decimi a giro.
+0340  Parti pi quindici. Giro di formazione, scalda le gomme.
+0341  Gomme: la più consumata ha perso il trentaquattro per cento.
+0342  Ultimo giro di safety car, ripartenza al prossimo giro.
+0343  Se ti fermi ora rientri pi nove nel traffico, meglio aspettare.
+0344  Box questo giro per la benzina: metti trentatré litri.
+0345  Box tra quattordici giri: metti quarantasei litri. Gomme: cambiale.
+0346  Il fotografo ha scattato centinaia di foto alla cerimonia.
+0347  Il otto è più veloce nel settore due, tu nel settore tre.
+0348  Ricevuto, Luca. Box questo giro.
+0349  Qui a Bathurst esci più spesso alla curva cinque.
+0350  Sei pi diciassette, davanti a te il sessanta a venti secondi.
+0351  Qui a Hockenheim esci più spesso alla curva due.
+0352  Stint di undici giri, media due minuti tredici e sei.
+0353  La pista si asciuga: chi ha le slick gira sedici secondi più forte.
+0354  Bandiera blu: arriva il novantasei.
+0355  Ultimo giro un minuto cinquantanove e uno, il tuo migliore è un minuto quarantatré e quattro.
+0356  Ti ha passato il cinquanta. Sei pi nove.
+0357  Ti ha passato il settantuno. Sei pi ventiquattro.
+0358  Box tra otto giri: metti cinquanta litri. Gomme: lasciale, reggono.
+0359  Domanda: senti vibrazioni dall'anteriore?
+0360  Smettila di ridere, sono serio!
+0361  Un minuto al via.
+0362  Passato il cinquantasei, ora sei pi diciassette.
+0363  Profilo gara: solo le cose importanti.
+0364  Le gomme fredde non hanno aderenza nei primi giri.
+0365  Hai benzina per sedici giri, ne mancano ventuno.
+0366  Il sessantanove è più veloce nel settore uno, tu nel settore due.
+0367  Danni: venticinque secondi di riparazione obbligatoria.
+0368  Difendi dal dodici: è più forte in curva due, copri l'interno lì.
+0369  Il violinista ha suonato un pezzo difficilissimo.
+0370  Media degli ultimi cinque giri: un minuto quarantasei e otto.
+0371  Gli amici ci aspettano al bar della piazza.
+0372  Il ghiacciaio si ritira ogni anno di più.
+0373  Sbrigati, il pullman sta partendo!
+0374  Recuperi otto decimi a giro su chi ti precede: ce l'hai, attacca.
+0375  Sosta prevista circa trenta secondi.
+0376  Danni: quarantacinque secondi di riparazione obbligatoria, più venti facoltativi. Se la macchina va, resta fuori: vediamo quanto perdi. Ti resta una riparazione veloce.
+0377  Hai benzina per ventisette giri, ne mancano cinque.
+0378  Media degli ultimi cinque giri: due minuti dieci e sei.
+0379  Qualifica: sei pi ventinove, il primo è a sedici secondi. C'è tempo per un altro giro.
+0380  Ho sentito un rumore strano provenire dal garage.
+0381  Box box, entra ai box.
+0382  Giro in un minuto quaranta e zero. Sei pi ventidue.
+0383  Parti pi ventisei. Giro di formazione, scalda le gomme.
+0384  Sosta prevista circa sessantatré secondi.
+0385  Per prenderlo in quattro giri devi recuperare otto decimi a giro.
+0386  Incidenti: cinque su diciotto. Pulito da qui alla fine.
+0387  Motore spento! Riaccendi.
+0388  Ultimo giro utile.
+0389  Con i danni perdi tre decimi a giro.
+0390  Temperatura dell'acqua alta: cerca aria pulita.
+0391  Box questo giro per la benzina: metti diciassette litri.
+0392  Media degli ultimi cinque giri: un minuto cinquantasei e nove.
+0393  La macchina nuova consuma pochissimo.
+0394  Stint di ventisette giri, media un minuto cinquantadue e quattro.
+0395  Auto ferma in pista alla curva quattro, occhio.
+0396  Gomme a centouno gradi, la pista è a quarantatré.
+0397  Peccato, ci rifaremo la prossima volta.
+0398  Il sessantasei è ai box: spingi adesso.
+0399  Ultimo giro benzina.
+0400  Motore spento, riaccendi.
+0401  Bandiera blu: arriva il trentacinque.
+0402  Bandiera nera: passa ai box.
+0403  Ho dimenticato le chiavi della macchina sul tavolo della cucina.
+0404  Incidenti: nove su venticinque. Pulito da qui alla fine.
+0405  Delta sul migliore della sessione.
+0406  La pista si asciuga: chi ha le slick gira venticinque secondi più forte.
+0407  Vuoi che ti accompagni a casa?
+0408  Stint di trentanove giri, media un minuto cinquantacinque e otto.
+0409  Sei pi cinque, il primo è a quattro decimi. C'è tempo per un altro giro.
+0410  Box questo giro per la benzina: metti diciannove litri.
+0411  Safety car: box adesso, metti venti litri.
+0412  La benzina basta fino alla fine.
+0413  Stint di quaranta giri, media un minuto trentacinque e uno.
+0414  Parti pi ventisette. Giro di formazione, scalda le gomme.
+0415  Hai benzina per sei giri, ne mancano due.
+0416  Il sottosterzo ti porta largo, aspetta a dare gas.
+0417  Hai nove decimi a giro di margine su chi ti segue: puoi gestire gomme e benzina.
+0418  Stint di diciassette giri, media un minuto cinquantanove e due.
+0419  Ricevuto, Gianluca. Box questo giro.
+0420  Hai nove decimi a giro di margine su chi ti segue.
+0421  Mio fratello fa il pompiere da più di dieci anni.
+0422  Danni: sette secondi di riparazione obbligatoria.
+0423  Ti ha passato il sessantasei. Sei pi dieci.
+0424  Il campanile suona mezzogiorno.
+0425  La zia Giulia ci ha regalato un vaso di ceramica azzurra.
+0426  Passato il sessantanove, ora sei pi ventotto.
+0427  Incidenti: dodici su ventitré. Pulito da qui alla fine.
+0428  Recuperi sette decimi a giro su chi ti precede: ce l'hai, attacca.
+0429  Danni: quaranta secondi di riparazione obbligatoria.
+0430  Se ti fermi ora rientri pi undici nel traffico, meglio aspettare.
+0431  Settore due è il tuo punto debole.
+0432  Curva sette: freni ventotto metri prima.
+0433  Mancano sedici minuti alla fine.
+0434  Con i danni perdi sette decimi a giro.
+0435  Incidenti: undici su diciannove. Pulito da qui alla fine.
+0436  Contatto: più due. Ora sei a tredici incidenti.
+0437  Ultimi sei giri, tieni il passo.
+0438  Il vento di scirocco porta caldo e umidità.
+0439  Box tra undici giri: metti cinquantotto litri. Gomme: lasciale, reggono.
+0440  Penalità ancora da scontare: passa dai box.
+0441  La pista si asciuga: chi ha le slick gira sette e sei più forte.
+0442  Ti ha passato il novantotto. Sei pi nove.
+0443  Hai benzina per dodici giri, ne mancano diciotto.
+0444  Primo giro fatto: hai guadagnato due posizioni.
+0445  Le chiavi erano nella tasca della giacca.
+0446  Mancano ventinove giri. Gap dal primo nove decimi.
+0447  Davanti il sette gira in un minuto quarantasei e due, dietro il dodici in un minuto quarantacinque e otto.
+0448  Attenzione, il pavimento è bagnato!
+0449  Box questo giro per la benzina: metti quarantotto litri.
+0450  Media degli ultimi cinque giri: due minuti cinque e cinque.
+0451  Qualifica: sei pi trenta, il primo è a dodici secondi. C'è tempo per un altro giro.
+0452  Concentrati sul prossimo giro, il passato non conta.
+0453  Ultimi nove giri, tieni il passo.
+0454  Con i danni perdi otto decimi a giro.
+0455  Non preoccuparti, andrà tutto bene.
+0456  Ho dimenticato di spegnere la luce in cantina.
+0457  Ultimo giro un minuto cinquantuno e zero, il tuo migliore è un minuto trentasette e otto.
+0458  Sosta prevista circa quarantasei secondi.
+0459  Gomme: la più consumata ha perso il cinquantatré per cento.
+0460  Ti ha passato il settantuno. Sei pi due.
+0461  Manca un minuto, concentrati.
+0462  Ti ha passato il ventisei. Sei pi ventisei.
+0463  Stint di ventitré giri, media un minuto quarantadue e zero.
+0464  Dimmi come va la macchina.
+0465  Ultimo giro un minuto diciannove e cinque, il tuo migliore è un minuto quarantasei e sei.
+0466  Con la benzina ci siamo fino alla fine.
+0467  Primo giro fatto: hai guadagnato quattro posizioni.
+0468  Box tra dieci giri: metti cinquantadue litri. Gomme: lasciale, reggono.
+0469  La traiettoria giusta è larga in entrata e stretta all'apice.
+0470  Bella gara, Gigi! Arrivo pi dodici, giro migliore un minuto ventisei e zero.
+0471  Benvenuto a Laguna Seca. Ultima volta qui eri pi ventisette, migliore due minuti otto e cinque.
+0472  Stint di ventiquattro giri, media un minuto venticinque e otto.
+0473  La pioggia rende la pista viscida come il sapone.
+0474  Bella gara, Gianluca! Arrivo pi dieci, giro migliore un minuto trentuno e tre.
+0475  Curva quattordici: freni undici metri prima.
+0476  Hai sei decimi a giro di margine su chi ti segue.
+0477  Box questo giro per la benzina: metti trentasette litri.
+0478  Ultimo giro! Concentrato, portala a casa.
+0479  Settore uno più lento di quattro decimi rispetto al tuo migliore.
+0480  Il sessantotto è più veloce nel settore uno, tu nel settore due.
+0481  Respira, rilassa le mani e guarda lontano.
+0482  Hai benzina per quattro giri, ne mancano tredici.
+0483  Sosta prevista circa sessantanove secondi.
+0484  Mancano quattordici giri. Gap dal primo diciannove secondi.
+0485  Il traffico in tangenziale oggi è davvero insopportabile.
+0486  Recuperi tre decimi a giro su chi ti precede: ce l'hai, attacca.
+0487  Recuperi sei decimi a giro su chi ti precede: ce l'hai, attacca.
+0488  Box questo giro per la benzina: metti tredici litri.
+0489  Giro in un minuto venti e zero. Sei pi ventuno.
+0490  Parti pi ventinove. Giro di formazione, scalda le gomme.
+0491  Box questo giro per la benzina: metti quattordici litri.
+0492  Il cuoco taglia le zucchine a fette sottili.
+0493  Qualifica: sei pi diciannove, il primo è a quattordici secondi. C'è tempo per un altro giro.
+0494  Auto alla tua destra, tieni la linea.
+0495  Benvenuto a Bathurst. Ultima volta qui eri pi diciannove, migliore un minuto diciannove e sei.
+0496  Se ti fermi ora rientri pi dieci nel traffico, meglio aspettare.
+0497  Il traghetto per la Sardegna parte stasera alle dieci.
+0498  Il pasticcere ha preparato una torta al cioccolato enorme.
+0499  Safety car in pista.
+0500  Curva uno: velocità minima settantaquattro all'ora, porta più velocità.
+0501  Il novantanove è ai box: spingi adesso.
+0502  Il cordolo alto può rompere la sospensione.
+0503  Il caffè è pronto, chi ne vuole una tazza?
+0504  Battaglia con il sette.
+0505  Ho prenotato le vacanze in Sicilia per luglio.
+0506  Questo è l'ultimo giro buono, dacci dentro.
+0507  Curva tre: velocità minima centoquattordici all'ora, porta più velocità.
+0508  Gomme: la più consumata ha perso il quarantatré per cento.
+0509  Per tenere la posizione basta girare in un minuto quarantasei e due.
+0510  Il meccanico ha cambiato l'olio e controllato i freni.
+0511  Con i danni perdi nove decimi a giro.
+0512  Il ragazzo ha segnato un gol bellissimo di testa.
+0513  Mancano nove minuti alla fine.
+0514  Abbiamo fatto una gita in bicicletta lungo il fiume.
+0515  Media degli ultimi cinque giri: due minuti sedici e otto.
+0516  Benvenuto a Hockenheim. Ultima volta qui eri pi ventidue, migliore due minuti dodici e quattro.
+0517  Box tra sei giri: metti diciotto litri. Gomme: lasciale, reggono.
+0518  Safety car: box adesso, metti quaranta litri.
+0519  Che sorpasso, complimenti!
+0520  Qualifica: sei pi sei, il primo è a tredici secondi. C'è tempo per un altro giro.
+0521  Il pubblico applaude e i piloti salgono sul podio.
+0522  L'ingegnere parla poco ma dice sempre la cosa giusta.
+0523  Bandiera blu: arriva il settantasei.
+0524  Box tra quattro giri: metti quarantanove litri. Gomme: lasciale, reggono.
+0525  Le montagne sono ancora coperte di neve a maggio.
+0526  Bandiera blu: arriva il sessantadue.
+0527  Ricevuto, Edoardo. Box questo giro.
+0528  Hai già fatto colazione o vuoi qualcosa?
+0529  La pista si asciuga: chi ha le slick gira sette e sette più forte.
+0530  Bandiera blu: arriva il ventisette.
+0531  Danni: trentanove secondi di riparazione obbligatoria.
+0532  Il ventidue è più veloce nel settore uno, tu nel settore due.
+0533  Danni: ventitré secondi di riparazione obbligatoria.
+0534  Incidenti: due su diciotto. Pulito da qui alla fine.
+0535  La pista si sta asciugando.
+0536  Box tra sei giri: metti quarantatré litri. Gomme: lasciale, reggono.
+0537  Contatto: più due. Ora sei a dieci incidenti.
+0538  Mi passi il cacciavite che sta nella cassetta degli attrezzi?
+0539  Difendi all'uscita del settore tre.
+0540  Se ti fermi ora rientri pi quindici nel traffico, meglio aspettare.
+0541  Esci dalla curva con il gas pieno e la macchina dritta.
+0542  Curva uno a destra, seconda, frena forte.
+0543  Perfetto, siamo dentro la finestra della sosta.
+0544  Passato il sessantasei, ora sei pi quattro.
+0545  Troppa benzina da risparmiare: meglio fermarsi.
+0546  Gomme a ottantatré gradi, la pista è a quarantasette.
+0547  Il medico mi ha detto di bere più acqua e dormire di più.
+0548  Il gelataio ha aperto anche quest'anno a marzo.
+0549  Incidenti: quattro su ventiquattro. Pulito da qui alla fine.
+0550  Ultimi tre giri, tieni il passo.
+0551  Bella gara, Luca! Arrivo pi sette, giro migliore un minuto cinquantacinque e zero.
+0552  Squalificato dalla direzione gara.
+0553  Settore uno più lento di sei decimi rispetto al tuo migliore.
+0554  Mi piace ascoltare la musica mentre lavoro.
+0555  Mancano cinque giri, tieni duro.
+0556  Giro in due minuti sedici e tre. Sei pi undici.
+0557  Lo spettacolo inizia tra cinque minuti, prendete posto.
+0558  Il quarantasei è ai box: spingi adesso.
+0559  Non ti dico più i tempi sul giro.
+0560  Se ti fermi ora rientri pi otto nel traffico, meglio aspettare.
+0561  Curva uno: velocità minima novantatré all'ora, porta più velocità.
+0562  Qui a Monza esci più spesso alla curva tre.
+0563  Sei pi venticinque, davanti a te il settanta a ventiquattro secondi.
+0564  Confermo, la strategia non cambia.
+0565  Dietro hai il cinquantadue a diciotto secondi, recupera uno decimi a giro.
+0566  Briefing: parti pi otto, ventiquattro giri, servirà una sosta, mancano circa venti litri, limite incidenti diciassette. Pulito alla prima curva, la gara è lunga.
+0567  Box tra nove giri: metti cinquantuno litri. Gomme: lasciale, reggono.
+0568  Dal muretto, Marco: spingi, il ventotto è in difficoltà.
+0569  Bella gara, Gigi! Arrivo pi diciotto, giro migliore un minuto quarantadue e uno.
+0570  Il pescatore è uscito con la barca prima dell'alba.
+0571  La pista si asciuga: chi ha le slick gira quattordici secondi più forte.
+0572  Abbiamo guardato la partita insieme fino a tarda notte.
+0573  Safety car: box adesso, metti sette litri.
+0574  La segretaria ha spedito le lettere questa mattina.
+0575  Hai benzina per quindici giri, ne mancano diciotto.
+0576  Pressione dell'olio bassa.
+0577  Gomme: tienile, mancano pochi giri.
+0578  Danni: ottantadue secondi di riparazione obbligatoria.
+0579  Parti pi ventitré. Giro di formazione, scalda le gomme.
+0580  La sirena dell'ambulanza ha svegliato tutto il quartiere.
+0581  Parti pi trenta. Giro di formazione, scalda le gomme.
+0582  Settore due è il tuo punto debole: cinque decimi dal tuo migliore.
+0583  Hai sentito l'ultima notizia?
+0584  Vorrei un gelato al pistacchio e alla nocciola.
+0585  Recuperi quattro decimi a giro su chi ti precede: lo prendi in tre giri.
+0586  Mancano nove giri. Gap dal primo quindici secondi.
+0587  Qualifica: sei pi sette, il primo è a undici secondi. C'è tempo per un altro giro.
+0588  Ti ha passato il ottantotto. Sei pi cinque.
+0589  Parti pi dodici. Giro di formazione, scalda le gomme.
+0590  Abbiamo dipinto le pareti della camera di verde chiaro.
+0591  Domani mattina partiamo presto, la sveglia suona alle sei.
+0592  Attenzione: avvertimento della direzione gara.
+0593  Qualifica: sei pi ventinove, il primo è a ventiquattro secondi. C'è tempo per un altro giro.
+0594  Incidenti: quattordici su ventidue. Pulito da qui alla fine.
+0595  Ottimo, ottimo, ottimo.
+0596  Il consumo lo so dopo un paio di giri.
+0597  Gomme a novanta gradi, la pista è a ventidue.
+0598  Dietro hai il tredici a sei secondi, recupera cinque decimi a giro.
+0599  Attento alla macchina alla tua sinistra.
+0600  Mancano quaranta minuti alla fine.
+0601  Debrief: due incidenti, una sosta, consumo medio due e quattro litri a giro, passo medio un minuto quaranta.
+0602  Sosta prevista circa trentaquattro secondi.
+0603  Bandiera bianca, ultimo giro: portala a casa.
+0604  Il freno anteriore si blocca troppo presto.
+0605  Profilo allenamento: ti dico tutto.
+0606  La pasta va scolata al dente, mi raccomando.
+0607  Abbiamo piantato i pomodori e il basilico nell'orto.
+0608  Mancano venticinque minuti alla fine.
+0609  Ultimo giro due minuti undici e due, il tuo migliore è un minuto quarantotto e nove.
+0610  Traffico davanti.
+0611  Piano B: consumo due e quattro, obiettivo due e due: alza prima delle frenate.
+0612  Recuperi quattro decimi a giro su chi ti precede: ce l'hai, attacca.
+0613  Curva quindici: freni ventisette metri prima.
+0614  Serie interrotta a cinque giri puliti.
+0615  Gomme: la più consumata ha perso il sessanta per cento.
+0616  Passato il sessantotto, ora sei pi quattro.
+0617  Passato il sessanta, ora sei pi tre.
+0618  Il sessantuno è più veloce nel settore due, tu nel settore tre.
+0619  La giornata è stata lunga, adesso mi riposo.
+0620  Sosta prevista circa quarantuno secondi.
+0621  Formazione, gomme fredde.
+0622  Box tra dieci giri: metti trentatré litri. Gomme: cambiale.
+0623  Delta sul tuo migliore di sempre.
+0624  Safety car: box adesso, metti trenta litri.
+0625  Ti ha passato il dieci. Sei pi diciotto.
+0626  Il fiume è uscito dagli argini dopo il temporale.
+0627  Ancora uno, è ancora affiancato.
+0628  Il rumore del motore si sente da lontano.
+0629  Sì, adesso, box!
+0630  Media degli ultimi cinque giri: due minuti quindici e sei.
+0631  Curva quindici: velocità minima novantasette all'ora, porta più velocità.
+0632  Non so se riesco a venire, ti faccio sapere.
+0633  Il negozio sotto casa vende frutta e verdura fresca.
+0634  Ultimo giro un minuto quarantasette e nove, il tuo migliore è un minuto trentuno e uno.
+0635  Ultimo giro di benzina.
+0636  Dietro hai il nove a undici secondi, recupera sette decimi a giro.
+0637  Box questo giro per la benzina.
+0638  L'acqua scalda, togliti dalla scia.
+0639  Il nonno racconta sempre le stesse storie della guerra.
+0640  L'aereo atterra a Fiumicino alle quattro e mezza.
+0641  Box questo giro.
+0642  Ricevuto, Matteo. Box questo giro.
+0643  Il fuoco nel camino scalda tutta la stanza.
+0644  Occhio ai doppiati nell'ultimo settore.
+0645  Il vigile ha fermato la macchina all'incrocio.
+0646  Box al prossimo giro.
+0647  Questa canzone mi ricorda l'estate di tanti anni fa.
+0648  Occhio, traffico davanti.
+0649  Acqua alta, aria pulita.
+0650  Le gomme nuove fanno tutta la differenza sul bagnato.
+0651  Bandiera blu: lascia passare.
+0652  Danni: cinquantanove secondi di riparazione obbligatoria.
+0653  Sono rimasto senza batteria nel telefono.
+0654  Qualifica: sei pi venti, il primo è a otto e due. C'è tempo per un altro giro.
+0655  Box questo giro per la benzina: metti diciotto litri.
+0656  Sei in pole provvisoria.
+0657  Safety car: box adesso, metti trentasei litri.
+0658  La gru solleva i container nel porto.
+0659  Bandiera gialla, rallenta.
+0660  Il ventuno è più veloce nel settore due, tu nel settore uno.
+0661  Il bambino ha costruito un castello di sabbia gigante.
+0662  Bella gara, Gianluca! Arrivo pi ventidue, giro migliore due minuti uno e zero.
+0663  Sosta prevista circa cinquantasette secondi.
+0664  Box tra nove giri: metti trentanove litri. Gomme: cambiale.
+0665  Penalità scontata.
+0666  Qui a Zandvoort esci più spesso alla curva sedici.
+0667  Gomme: la più consumata ha perso il quarantanove per cento.
+0668  Gomme a centodieci gradi, la pista è a trentadue.
+0669  Danni: ventisette secondi di riparazione obbligatoria.
+0670  Ricordati di comprare il latte quando torni.
+0671  Qualifica: sei pi dieci, il primo è a ventiquattro secondi. C'è tempo per un altro giro.
+0672  Giro in un minuto quarantacinque e uno. Sei pi diciotto.
+0673  Bandiera blu: arriva il sessantatré.
+0674  Benzina a posto fino alla bandiera.
+0675  Danni: ventidue secondi di riparazione obbligatoria.
+0676  Bella gara, Gianluca! Arrivo pi diciotto, giro migliore un minuto trentotto e sette.
+0677  Risparmia tre decimi di litro a giro e arrivi in fondo.
+0678  Ricevuto, Giorgio. Box questo giro.
+0679  Box tra quattordici giri: metti trentanove litri. Gomme: lasciale, reggono.
+0680  Il quarantasette è più veloce nel settore due, tu nel settore uno.
+0681  Stint di trenta giri, media due minuti tre e cinque.
+0682  Hai benzina per ventitré giri, ne mancano tredici.
+0683  Auto ferma in pista alla curva tre, occhio.
+0684  Safety car: box adesso, metti diciannove litri.
+0685  La benzina basta: non serve risparmiare.
+0686  Sul tetto della chiesa c'è un nido di cicogne.
+0687  Ricevuto, Gigi. Box questo giro.
+0688  Parti pi venticinque. Giro di formazione, scalda le gomme.
+0689  Che fatica salire tutte queste scale!
+0690  Stint di ventotto giri, media due minuti tre e tre.
+0691  Hai benzina per tredici giri, ne mancano diciassette.
+0692  Il ladro è scappato dalla finestra del bagno.
+0693  Media degli ultimi cinque giri: un minuto trentotto e uno.
+0694  In scia guadagni velocità, poi esci al momento giusto.
+0695  Ti ha passato il diciotto. Sei pi nove.
+0696  Non serve fermarsi: la benzina basta fino alla fine.
+0697  Safety car: box adesso, metti ventisei litri.
+0698  Box tra sei giri: metti ventuno litri. Gomme: cambiale.
+0699  Curva due: velocità minima centosedici all'ora, porta più velocità.
+0700  Hai margine su chi ti segue: porta a casa la posizione.
+0701  Che bella sorpresa vederti qui stamattina!
+0702  Se ti fermi ora rientri pi nove, dietro al trentatré di due secondi, davanti al quattro di uno e cinque. Stima con venticinque secondi di sosta.
+0703  Se ti fermi ora rientri pi tredici nel traffico, meglio aspettare.
+0704  Hai due decimi a giro di margine su chi ti segue.
+0705  Libero, libero.
+0706  Il quarantotto è più veloce nel settore uno, tu nel settore due.
+0707  Sei pi sedici, davanti a te il trentaquattro a uno e nove.
+0708  Mancano nove giri. Gap dal primo diciannove secondi.
+0709  Incidenti: quattordici su diciotto. Pulito da qui alla fine.
+0710  Bella gara, Nader! Arrivo pi venti, giro migliore un minuto cinquantaquattro e sei.
+0711  Il temporale ha fatto saltare la corrente in tutto il paese.
+0712  Curva undici: freni trentuno metri prima.
+0713  Danni: novanta secondi di riparazione obbligatoria.
+0714  La scuola riapre a metà settembre.
+0715  Pista molto bagnata.
+0716  Qualifica: sei pi ventisei, il primo è a cinque secondi. C'è tempo per un altro giro.
+0717  Bandiera blu: arriva il trenta.
+0718  Dal muretto, Giorgio: spingi, il ventidue è in difficoltà.
+0719  Calma, ci sono ancora tanti giri.
+0720  Dietro hai il cinquantotto a dodici secondi, recupera due decimi a giro.
+0721  Qui a Watkins Glen esci più spesso alla curva cinque.
+0722  Safety car: box adesso, metti ventuno litri.
+0723  Settore due più lento di due decimi rispetto al tuo migliore.
+0724  Sosta prevista circa quarantanove secondi.
+0725  Dal muretto, Giorgio: spingi, il ventitré è in difficoltà.
+0726  Il ristorante in fondo alla via fa una carbonara strepitosa.
+0727  Settore due più lento di sei decimi rispetto al tuo migliore.
+0728  Benvenuto a Laguna Seca. Ultima volta qui eri pi nove, migliore due minuti quindici e otto.
+0729  Il quattordici è ai box: spingi adesso.
+0730  Bandiera blu: arriva il venticinque.
+0731  Curva quindici: velocità minima novanta all'ora, porta più velocità.
+0732  Dietro hai il cinquantatré a ventidue secondi, recupera nove decimi a giro.
+0733  Qualifica: sei pi diciassette, il primo è a ventidue secondi. C'è tempo per un altro giro.
+0734  Box questo giro per la benzina: metti ventisette litri.
+0735  Safety car: box adesso, metti diciotto litri, cambia le gomme e arrivi in fondo. La sosta costa molto meno.
+0736  Sei pi sette, davanti a te il ottantatré a ventitré secondi.
+0737  Box tra quattro giri: metti quarantadue litri. Gomme: lasciale, reggono.
+0738  Per prenderlo in otto giri devi recuperare due decimi a giro.
+0739  Con i danni perdi quattro decimi a giro.
+0740  Le rondini tornano ogni primavera sotto il tetto.
+0741  Sei pi ventuno, davanti a te il ventitré a due e due.
+0742  Box questo giro per la benzina: metti trenta litri.
+0743  Gomme a settantanove gradi, la pista è a trentuno.
+0744  Risparmia nove decimi di litro a giro e arrivi in fondo.
+0745  Benvenuto a Barcellona. Ultima volta qui eri pi ventisei, migliore due minuti quattro e tre.
+0746  Gomme a ottantacinque gradi, la pista è a ventidue.
+0747  La nave è partita dal porto di Genova all'alba.
+0748  Media degli ultimi cinque giri: un minuto trentadue e zero.
+0749  Incidenti: dieci su ventiquattro. Pulito da qui alla fine.
+0750  Gira il volante con dolcezza e accompagna la macchina.
+0751  Curva quattordici: freni quattordici metri prima.
+0752  Mancano diciassette giri. Gap dal primo tre e uno.
+0753  Mancano trentasei giri. Gap dal primo diciannove secondi.
+0754  La pista si asciuga: chi ha le slick gira quattro e cinque più forte.
+0755  Gomme a settantacinque gradi, la pista è a quarantadue.
+0756  Gianluca, box questo giro.
+0757  Mio cugino lavora in un'officina vicino a Modena.
+0758  Bandiera nera, devi rientrare ai box.
+0759  No, no, resta fuori!
+0760  Curva diciassette: freni quarantacinque metri prima.
+0761  Incidenti: quindici su diciannove. Pulito da qui alla fine.
+0762  Se ti fermi ora rientri pi ventitré nel traffico, meglio aspettare.
+0763  Passato il ottantacinque, ora sei pi ventotto.
+0764  Il bambino ha paura del buio e dorme con la luce accesa.
+0765  La pista si asciuga: chi ha le slick gira diciotto secondi più forte.
+0766  Box questo giro per la benzina: metti ventidue litri.
+0767  Gomme: la più consumata ha perso il venticinque per cento.
+0768  Per prenderlo in dodici giri devi recuperare nove decimi a giro.
+0769  Hai cinque decimi a giro di margine su chi ti segue.
+0770  La pista si asciuga: chi ha le slick gira due e uno più forte.
+0771  Ultimo giro un minuto trentaquattro e tre, il tuo migliore è un minuto quarantatré e due.
+0772  Guarda che tramonto meraviglioso sopra il mare!
+0773  Le lezioni di chitarra sono il martedì e il giovedì.
+0774  Settore due più lento di tre decimi rispetto al tuo migliore.
+0775  Gomme a centocinque gradi, la pista è a trentuno.
+0776  Giro in un minuto quarantadue e otto. Sei pi diciotto.
+0777  La giraffa allunga il collo per mangiare le foglie più alte.
+0778  La pista si asciuga: chi ha le slick gira undici secondi più forte.
+0779  Box tra cinque giri: metti dieci litri. Gomme: lasciale, reggono.
+0780  Giro di formazione. Scalda le gomme, prima curva con calma.
+0781  Curva diciassette: freni quarantaquattro metri prima.
+0782  La biblioteca chiude alle sette, sbrighiamoci.
+0783  L'auto dietro recupera cinque decimi a giro, ma non ti prende prima della fine.
+0784  La luna piena illumina la campagna silenziosa.
+0785  Giro in un minuto trentacinque e due. Sei pi ventuno.
+0786  Il novantasei è più veloce nel settore uno, tu nel settore tre.
+0787  Ciao, sono il tuo ingegnere. Sei pi cinque, davanti a uno e due: recuperi tre decimi a giro. Box questo giro per la benzina.
+0788  Ogni estate il paese organizza la festa del patrono.
+0789  Sei sicuro di aver chiuso bene la porta di casa?
+0790  Questa strada di montagna è piena di curve strette.
+0791  Più due, perdita di controllo.
+0792  Il cielo è grigio, ma non dovrebbe piovere.
+0793  Gomme: la più consumata ha perso il quarantacinque per cento.
+0794  Benvenuto a Bathurst. Ultima volta qui eri pi quattordici, migliore un minuto quarantacinque e sei.
+0795  Giro in un minuto venti e due. Sei pi otto.
+0796  Sosta prevista circa cinquantotto secondi.
+0797  Il gatto dorme tranquillo sul divano accanto alla finestra.
+0798  Il ottantanove è più veloce nel settore due, tu nel settore uno.
+0799  Con i danni perdi cinque decimi a giro.
+0800  Giro in un minuto ventitré e otto. Sei pi tre.
+0801  Ti aggiorno appena ho i dati.
+0802  Sei pi ventuno, davanti a te il sessantatré a tre e quattro.
+0803  Settore tre più lento di sei decimi rispetto al tuo migliore.
+0804  Ogni mattina faccio una passeggiata nel parco vicino a casa.
+0805  Gli gnocchi della nonna erano i migliori di tutto il paese.
+0806  Momento segnato.
+0807  Bandiera blu: arriva il quarantuno.
+0808  Le api volano di fiore in fiore nel giardino.
+0809  Sosta prevista circa quaranta secondi.
+0810  Questa valigia pesa troppo, togliamo qualcosa.
+0811  Ti ha passato il novantadue. Sei pi quindici.
+0812  La farfalla si è posata su un fiore giallo.
+0813  Gomme: la più consumata ha perso il cinquantacinque per cento.
+0814  Il vecchio orologio della piazza segna sempre l'ora sbagliata.
+0815  Primo giro fatto: hai guadagnato tre posizioni.
+0816  Giro migliore!
+0817  Giro in due minuti quindici e due. Sei pi ventinove.
+0818  Contatto: più due. Ora sei a otto incidenti.
+0819  Queste scarpe sono comodissime, le porto sempre.
+0820  Grande, grandissimo! Che gara!
+0821  Dal muretto, Andrea: spingi, il ottantadue è in difficoltà.
+0822  Il giornale di oggi parla soltanto di politica.
+0823  Auto ferma in pista alla curva nove, occhio.
+0824  Sei pi ventisei, davanti a te il settantasette a tredici secondi.
+0825  Incidenti: cinque su ventitré. Pulito da qui alla fine.
+0826  Settore uno più lento di cinque decimi rispetto al tuo migliore.
+0827  Sei in pole provvisoria. Tempo finito.
+0828  Contatto: più tre. Ora sei a quattordici incidenti.
+0829  Il cielo si è coperto all'improvviso e sono cadute grosse gocce di pioggia.
+0830  Davanti non c'è nessuno.
+0831  Siamo sul podio, siamo sul podio!
+0832  Parti pi quattro. Giro di formazione, scalda le gomme.
+0833  Delta sul compagno più veloce.
+0834  Bandiera verde, si riparte.
+0835  Danni: quarantaquattro secondi di riparazione obbligatoria.
+0836  Dietro hai il cinquantotto a ventidue secondi, recupera quattro decimi a giro.
+0837  Il professore ha spiegato la lezione con molta pazienza.
+0838  Sei pi ventuno, davanti a te il settanta a ventitré secondi.
