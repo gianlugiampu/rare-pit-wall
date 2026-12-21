@@ -15,7 +15,8 @@ Con queste registrazioni si allena una voce nuova per Rare Pit Wall, gratis, sul
 
 ## 2. Apri la pagina
 
-1. Apri `registra.html` (questa cartella) con **Chrome** o **Edge**: tasto destro → Apri con → Chrome.
+1. In questa cartella fai **doppio clic su `APRI REGISTRAZIONE.bat`**: la pagina si apre in Edge.
+   (In alternativa: tasto destro su `registra.html` → Apri con → Chrome o Edge.)
 2. Consenti il microfono quando il browser lo chiede.
 3. Scegli il microfono dall'elenco.
 4. Premi «Scegli la cartella dove salvare», scegli `Documenti\Voce Gianluca` e consenti la modifica.
