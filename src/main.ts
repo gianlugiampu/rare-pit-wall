@@ -110,6 +110,7 @@ const NOVITA: Record<string, string[]> = {
     "Serena aspetta i rettilinei per i messaggi normali (al massimo 7 secondi): niente chiacchiere in frenata. Spotter e pericoli restano immediati e gli avvisi urgenti sono un po' più forti.",
     "Distacchi oltre i 10 secondi detti in secondi interi («12 secondi»).",
     "Serena conosce meglio macchina e gara: allarmi del motore (acqua, olio, motore spento), consumo delle gomme quando ti fermi ai box, bandiera blu con il numero di chi arriva, bandiera bianca, chi hai dietro alla ripartenza, sorpassi col numero («Passato il 7») e quanto ti è costato un errore.",
+    "Muretto box: briefing un minuto prima del via (partenza, giri, benzina, limite incidenti), avviso di undercut e overcut quando chi ti precede o ti segue si ferma, riassunto dello stint quando rientri ai box.",
     "Nuovo nella scheda Collegamento: «Ricevi le versioni beta» per provare le novità prima degli altri.",
   ],
   "0.74.0": [

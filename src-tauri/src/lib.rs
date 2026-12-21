@@ -1176,6 +1176,9 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                             .filter(|x| *x > 0.0)
                             .fold(None, |m: Option<f32>, x| Some(m.map_or(x, |m| m.min(x)))),
                         ahead_idx,
+                        // I3: chi è davanti o dietro in classifica è in corsia box (undercut e overcut)
+                        ahead_pit: ahead_idx >= 0 && s.get_at("CarIdxOnPitRoad", ahead_idx as usize).map(|v| v.as_bool()).unwrap_or(false),
+                        behind_pit: behind_idx >= 0 && s.get_at("CarIdxOnPitRoad", behind_idx as usize).map(|v| v.as_bool()).unwrap_or(false),
                         behind_idx,
                         mate_gap,
                         mate_pos,

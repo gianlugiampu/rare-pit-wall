@@ -168,6 +168,9 @@ pub struct Tele {
     pub blue_by: String,
     pub engine_warn: i32,
     pub tyre_wear: Option<f32>,
+    /// I3: chi ti precede o ti segue in classifica è in corsia box
+    pub ahead_pit: bool,
+    pub behind_pit: bool,
 }
 
 /// P13 · rientro dopo una sosta fatta adesso
@@ -291,6 +294,8 @@ pub struct Engineer {
     ov_behind: String,
     ov_change: Option<(i32, Instant)>,
     ov_said_lap: bool,
+    /// I3: rivali ai box (giro prima), per undercut e overcut
+    rival_pit_prev: (bool, bool),
     pit_stopped: bool,
     mate_near_said: Option<Instant>,
     /// settore debole (2/12/2026): settore in corso, suo inizio, giro in corso e giri completi
@@ -690,6 +695,7 @@ impl Engineer {
             ov_behind: String::new(),
             ov_change: None,
             ov_said_lap: false,
+            rival_pit_prev: (false, false),
             pit_stopped: false,
             mate_near_said: None,
             sec_idx: -1,
@@ -798,6 +804,10 @@ impl Engineer {
             if t.session_state <= 2 && self.start_said < 1 && t.time_remain.is_some_and(|r| r > 45.0 && r <= 60.0) {
                 self.start_said = 1;
                 self.push("Un minuto al via".into(), true);
+                // I3 (21/12/2026): briefing della gara, come il muretto prima del via
+                if let Some(b) = briefing_text(t) {
+                    self.push(b, true);
+                }
             }
             if t.session_state == 3 && self.start_said < 2 {
                 self.start_said = 2;
@@ -813,6 +823,31 @@ impl Engineer {
             return;
         }
 
+        // I3 · entrata ai box: riassunto dello stint appena finito
+        if !self.was_pit && t.on_pit_road && t.on_track && s.coach {
+            if let Some(text) = stint_text(&self.stint) {
+                self.push(text, false);
+            }
+        }
+        // I3 · undercut e overcut: chi ti precede o ti segue entra ai box
+        if race && s.strategy && t.session_state == 4 && !t.on_pit_road {
+            let need_stop = match (t.fuel_per_lap, t.laps_remain) {
+                (Some(per), Some(rem)) if per > 0.05 && rem > 0 => per * rem as f32 > t.fuel_l + 0.3,
+                _ => false,
+            };
+            if t.ahead_pit && !self.rival_pit_prev.0 && t.gap_ahead.is_some_and(|g| g < 20.0) && !t.ahead_num.is_empty() {
+                self.push(format!("Il {} davanti è ai box: spingi adesso, hai pista libera per passarlo con la sosta", t.ahead_num), true);
+            }
+            if t.behind_pit && !self.rival_pit_prev.1 && t.gap_behind.is_some_and(|g| g < 20.0) && !t.behind_num.is_empty() {
+                let text = if need_stop {
+                    format!("Il {} dietro si è fermato: rischio undercut, valuta di fermarti al prossimo giro", t.behind_num)
+                } else {
+                    format!("Il {} dietro si è fermato: tu arrivi in fondo senza soste, tieni il passo", t.behind_num)
+                };
+                self.push(text, true);
+            }
+        }
+        self.rival_pit_prev = (t.ahead_pit, t.behind_pit);
         // F17 · uscita dai box: nuovo stint (gomme nuove)
         if self.was_pit && !t.on_pit_road && t.on_track {
             self.stint.clear();
@@ -1553,6 +1588,71 @@ impl Engineer {
             self.speaking_since = Some(Instant::now());
             self.last_end = Instant::now();
         }
+    }
+}
+
+/// I3 · briefing prima del via: posizione di partenza, giri, benzina e limite degli incidenti
+fn briefing_text(t: &Tele) -> Option<String> {
+    let mut parts: Vec<String> = Vec::new();
+    if t.position > 0 {
+        parts.push(format!("parti P{}", t.position));
+    }
+    let laps = t.laps_remain.filter(|n| *n > 0 && *n < 1000);
+    if let Some(n) = laps {
+        parts.push(format!("{n} giri"));
+    }
+    match (t.fuel_per_lap.filter(|p| *p > 0.05), laps) {
+        (Some(per), Some(n)) => {
+            let need = per * n as f32 - t.fuel_l;
+            if need <= 0.0 {
+                parts.push("la benzina basta per tutta la gara".into());
+            } else {
+                let stops = t.tank_l.filter(|x| *x > 1.0).map(|tank| (need / tank).ceil().max(1.0) as i32).unwrap_or(1);
+                parts.push(if stops == 1 { format!("servirà una sosta, mancano circa {} litri", need.ceil() as i32) } else { format!("serviranno {stops} soste") });
+            }
+        }
+        _ => parts.push("il consumo lo calcolo nei primi giri".into()),
+    }
+    if let Some(l) = t.inc_limit.filter(|l| *l > 0) {
+        parts.push(format!("limite incidenti {l}"));
+    }
+    if parts.is_empty() {
+        return None;
+    }
+    let mut text = format!("Briefing: {}", parts.join(", "));
+    text.push_str(". Pulito alla prima curva, la gara è lunga");
+    Some(text)
+}
+
+/// I3 · riassunto dello stint quando rientri: giri, migliore, media e costanza (servono almeno 3 giri buoni)
+fn stint_text(stint: &[f32]) -> Option<String> {
+    let laps: Vec<f32> = stint.iter().copied().filter(|x| *x > 0.0).collect();
+    if laps.len() < 3 {
+        return None;
+    }
+    let best = laps.iter().copied().fold(f32::MAX, f32::min);
+    let mean = laps.iter().sum::<f32>() / laps.len() as f32;
+    let spread = (laps.iter().map(|x| (x - mean).powi(2)).sum::<f32>() / laps.len() as f32).sqrt();
+    let tenths = (spread * 10.0).round() as i32;
+    let cost = if tenths == 0 { "costanza sotto il decimo".to_string() } else { format!("costanza {tenths} decim{}", if tenths == 1 { "o" } else { "i" }) };
+    Some(format!("Stint di {} giri: migliore {}, media {}, {cost}", laps.len(), say_time(best), say_time(mean)))
+}
+
+#[cfg(test)]
+mod muretto {
+    use super::*;
+    #[test]
+    fn briefing() {
+        let t = Tele { position: 8, laps_remain: Some(24), fuel_per_lap: Some(2.5), fuel_l: 40.0, tank_l: Some(45.0), inc_limit: Some(17), ..Default::default() };
+        assert_eq!(briefing_text(&t).unwrap(), "Briefing: parti P8, 24 giri, servirà una sosta, mancano circa 20 litri, limite incidenti 17. Pulito alla prima curva, la gara è lunga");
+        let t = Tele { position: 3, laps_remain: Some(10), fuel_per_lap: Some(2.0), fuel_l: 30.0, ..Default::default() };
+        assert!(briefing_text(&t).unwrap().contains("la benzina basta per tutta la gara"));
+        assert!(briefing_text(&Tele::default()).unwrap().contains("consumo"));
+    }
+    #[test]
+    fn stint() {
+        assert!(stint_text(&[100.0, 101.0]).is_none());
+        assert_eq!(stint_text(&[105.3, 105.6, 105.9]).unwrap(), "Stint di 3 giri: migliore 1 minuto 45 e 3, media 1 minuto 45 e 6, costanza 2 decimi");
     }
 }
 

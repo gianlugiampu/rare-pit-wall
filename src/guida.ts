@@ -235,6 +235,7 @@ const PAGES: Page[] = [
         ["Profili veloci", "<b>Gara</b>: solo le cose importanti. <b>Allenamento</b>: tutto."],
         ["Cosa dire", "Tempo di ogni giro, benzina, distacchi, bandiere, info gara, Stratega, Coach, bip di frenata, modalità Scoperta."],
         ["Spotter Rare", "«Macchina a sinistra», «libero»… (spegni quello di iRacing)."],
+        ["Muretto box", "Briefing un minuto prima del via, undercut e overcut quando un rivale vicino si ferma, riassunto dello stint quando rientri ai box (con Stratega e Coach accesi)."],
         ["Macchina e gara", "Allarmi del motore, consumo delle gomme ai box, bandiera blu con chi arriva, bandiera bianca, sorpassi col numero («Passato il 7»), chi hai dietro alla ripartenza, quanto ti è costato un errore."],
         ["Comandi", "Tasti del volante e comandi a voce: hanno le loro pagine."],
       ]) +

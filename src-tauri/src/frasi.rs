@@ -19,6 +19,8 @@ const REGOLE: &[(&str, bool, &[&str], &[&str])] = &[
     ("Ultimo giro di safety car, ripartenza al prossimo giro", true, &["Ultimo giro di safety car, ripartenza al prossimo giro{}", "La safety car rientra, preparati a ripartire{}"], &["Safety in, si riparte{}"]),
     ("Bandiera blu: arriva il ", true, &["Bandiera blu: arriva il {}", "Blu, arriva il {}"], &["Blu, il {}"]),
     ("Bandiera bianca, ultimo giro: portala a casa", false, &["Bandiera bianca, ultimo giro: portala a casa", "Ultimo giro! Concentrato, portala a casa", "Bandiera bianca, ultimo giro"], &["Ultimo giro"]),
+    ("Briefing: ", true, &["Briefing: {}", "Ultime cose prima del via: {}"], &["Via: {}"]),
+    ("Stint di ", true, &["Stint di {}", "Fine stint: {}"], &["Stint {}"]),
     ("Passato il ", true, &["Passato il {}", "Fatto, passato il {}", "Bel sorpasso sul {}"], &["Passato il {}"]),
     ("Ti ha passato il ", true, &["Ti ha passato il {}", "Il {} è passato"], &["Passato dal {}"]),
     ("Motore spento, riaccendi", false, &["Motore spento, riaccendi", "Motore spento! Riaccendi"], &["Motore, riaccendi"]),
