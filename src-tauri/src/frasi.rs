@@ -49,8 +49,8 @@ const REGOLE: &[(&str, bool, &[&str], &[&str])] = &[
 
 struct Stato {
     seme: u32,
-    /// regola → ultima variante detta (per non ripeterla)
-    ultima: HashMap<usize, usize>,
+    /// (regola, carattere) → ultima variante detta (per non ripeterla)
+    ultima: HashMap<(usize, bool), usize>,
     nome_detto: Option<Instant>,
 }
 
@@ -96,10 +96,10 @@ pub fn veste(testo: &str, secco: bool, nome: &str, importante: bool) -> String {
         let Some(resto) = resto else { continue };
         let scelte = if secco { *sec } else { *calmo };
         let mut k = (caso(&mut st.seme) as usize) % scelte.len();
-        if scelte.len() > 1 && st.ultima.get(&i) == Some(&k) {
+        if scelte.len() > 1 && st.ultima.get(&(i, secco)) == Some(&k) {
             k = (k + 1) % scelte.len();
         }
-        st.ultima.insert(i, k);
+        st.ultima.insert((i, secco), k);
         out = scelte[k].replace("{}", resto);
         break;
     }
