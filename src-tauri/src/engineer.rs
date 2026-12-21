@@ -175,6 +175,8 @@ pub struct Tele {
     pub my_secs: Option<Vec<f32>>,
     pub ahead_secs: Option<Vec<f32>>,
     pub behind_secs: Option<Vec<f32>>,
+    /// I8: giro più veloce della sessione tra tutte le auto (per la qualifica)
+    pub field_best: Option<f32>,
 }
 
 /// I7 · cronometro dei settori di tutte le auto, dalla posizione in pista (CarIdxLapDistPct) e dal SessionTime
@@ -525,6 +527,9 @@ pub struct Engineer {
     inc_warned: i32,
     /// I6 (21/12/2026): incidenti al controllo precedente (per dire i salti di +2 e +4)
     inc_prev: i32,
+    /// I8: in corsia box al controllo precedente (giro di lancio in qualifica), confronto con le gare passate già detto
+    pit_prev: bool,
+    memory_said: bool,
     prev_flags: u32,
     flag_said: Vec<(u32, Instant)>,
     // P13 · stratega: distacchi a fine giro (stesse posizioni), ultimo avviso e auto ferma
@@ -926,6 +931,8 @@ impl Engineer {
             time_said: 0,
             inc_warned: 99,
             inc_prev: 0,
+            pit_prev: false,
+            memory_said: false,
             prev_flags: 0,
             flag_said: Vec::new(),
             hist_ahead: Vec::new(),
@@ -1008,10 +1015,16 @@ impl Engineer {
                 if let Some(b) = briefing_text(t) {
                     self.push(b, true);
                 }
+                // I8 · memoria della pista
+                if let Some(m) = memory_text(&crate::memoria::track_now()) {
+                    self.push(m, false);
+                }
             }
             if t.session_state == 3 && self.start_said < 2 {
                 self.start_said = 2;
-                self.push("Giro di formazione: gomme fredde, attenzione alla prima curva".into(), true);
+                // I8: con la posizione di partenza e il consiglio per il via
+                let from = if t.position > 0 { format!(", parti P{}", t.position) } else { String::new() };
+                self.push(format!("Giro di formazione{from}: gomme fredde. Al via tieni la tua linea, alla prima curva c'è traffico"), true);
             }
         }
         // In prova e test (richiesta di Gianluca): solo tempo del giro e delta, a ogni giro
@@ -1236,6 +1249,7 @@ impl Engineer {
                 // la curva in cui sei, oppure l'ultima che hai passato
                 let zone = plan.zones.iter().position(|z| pct >= z.s - 0.01 && pct <= z.e + 0.02).or_else(|| plan.zones.iter().rposition(|z| z.s <= pct));
                 if let Some(i) = zone {
+                    crate::memoria::add_off(&crate::memoria::track_now(), i + 1);
                     let c = self.off_counts.entry(i + 1).or_insert(0);
                     *c += 1;
                     if *c == 2 || *c == 4 {
@@ -1313,6 +1327,10 @@ impl Engineer {
             if let Some(rec) = crate::coach::alltime_time() {
                 text = format!("{}{}Il tuo record è {}", text, if text.is_empty() { "" } else { ". " }, say_time(rec));
             }
+            // I8 · memoria della pista
+            if let Some(m) = memory_text(&crate::memoria::track_now()) {
+                text = format!("{}{}{m}", text, if text.is_empty() { "" } else { ". " });
+            }
             if !text.is_empty() {
                 self.push(text, false);
             }
@@ -1327,6 +1345,11 @@ impl Engineer {
         if t.on_pit_road {
             self.lap_from_pit = true;
         }
+        // I8 · giro di lancio in qualifica
+        if quali && s.race && self.pit_prev && !t.on_pit_road && t.on_track {
+            self.push("Giro di lancio: scalda gomme e freni, spingi dall'ultima curva".into(), false);
+        }
+        self.pit_prev = t.on_pit_road;
         // ——— Ultimo giro di benzina (prova e qualifica; in gara c'è già «Box questo giro») ———
         if !race && t.on_track && !t.on_pit_road {
             if let Some(per) = t.fuel_per_lap.filter(|p| *p > 0.0) {
@@ -1658,6 +1681,12 @@ impl Engineer {
         if s.coach {
             self.pace_lap(t);
         }
+        // I8 · giro lanciato in qualifica: posizione, distacco dal primo, se c'è tempo per un altro giro
+        if !race && t.session.contains("Qualify") && !pit && t.last_lap > 0.0 && s.race {
+            if let Some(text) = quali_text(t) {
+                self.push(text, false);
+            }
+        }
         if !race {
             return;
         }
@@ -1669,8 +1698,21 @@ impl Engineer {
             }
         }
         self.lap_fuel_start = t.fuel_l;
+        // I8 · primo giro: posizioni rispetto al via e chi hai intorno
+        let mut first = false;
+        if t.lap_completed == 1 && self.start_pos > 0 && t.position > 0 {
+            first = true;
+            self.push(first_lap_text(self.start_pos, t), true);
+        }
+        // I8 · al giro 5 il passo di oggi contro il tuo migliore in gara su questa pista
+        if !self.memory_said && t.lap_completed >= 5 && self.best_clean > 0.0 {
+            self.memory_said = true;
+            if let Some(m) = crate::memoria::compare_text(&crate::memoria::past(&crate::memoria::track_now()), self.best_clean) {
+                self.push(m, false);
+            }
+        }
         // Posizioni guadagnate o perse nel giro
-        let named = std::mem::take(&mut self.ov_said_lap) && (self.prev_pos - t.position).abs() == 1;
+        let named = (std::mem::take(&mut self.ov_said_lap) && (self.prev_pos - t.position).abs() == 1) || first;
         if s.race && s.info >= 2 && !named && self.prev_pos > 0 && t.position > 0 && t.position != self.prev_pos {
             let diff = self.prev_pos - t.position;
             let k = diff.abs();
@@ -1918,6 +1960,92 @@ impl Engineer {
     }
 }
 
+/// I8 · memoria: ultima gara qui e curva dove esci più spesso
+fn memory_text(track: &str) -> Option<String> {
+    let mut parts = vec![];
+    if let Some(l) = crate::memoria::last_race_text(&crate::memoria::past(track)) {
+        parts.push(l);
+    }
+    if let Some((c, n)) = crate::memoria::top_off(track) {
+        parts.push(format!("qui esci più spesso alla curva {c}, {n} volte"));
+    }
+    if parts.is_empty() {
+        return None;
+    }
+    let mut text = parts.join("; ");
+    if let Some(f) = text.get(0..1) {
+        text = f.to_uppercase() + &text[1..];
+    }
+    Some(text)
+}
+
+/// I8 · «Primo giro: da P8 a P6, guadagnate 2 posizioni. Davanti il 7 a 8 decimi, dietro il 22 a 5 decimi»
+fn first_lap_text(start: i32, t: &Tele) -> String {
+    let d = start - t.position;
+    let moved = match d {
+        0 => "stessa posizione".to_string(),
+        1 => "guadagnata una posizione".to_string(),
+        -1 => "persa una posizione".to_string(),
+        x if x > 1 => format!("guadagnate {x} posizioni"),
+        x => format!("perse {} posizioni", -x),
+    };
+    let mut s = format!("Primo giro: da P{start} a P{}, {moved}", t.position);
+    let who = |n: &str| if n.is_empty() { String::new() } else { format!(" il {n}") };
+    let mut around = vec![];
+    if let Some(g) = t.gap_ahead {
+        around.push(format!("davanti{} a {}", who(&t.ahead_num), say_gap(g)));
+    }
+    if let Some(g) = t.gap_behind {
+        around.push(format!("dietro{} a {}", who(&t.behind_num), say_gap(g)));
+    }
+    if !around.is_empty() {
+        let a = around.join(", ");
+        s += &format!(". {}{}", a[..1].to_uppercase(), &a[1..]);
+    }
+    s
+}
+
+/// I8 · qualifica: «Sei P5, il primo è a 4 decimi. C'è tempo per un altro giro»
+fn quali_text(t: &Tele) -> Option<String> {
+    if t.position <= 0 {
+        return None;
+    }
+    let mine = if t.best_lap > 0.0 { t.best_lap } else { t.last_lap };
+    let mut s = match t.field_best.filter(|b| *b > 0.0) {
+        _ if t.position == 1 => "Sei in pole provvisoria".to_string(),
+        Some(b) if mine > b => format!("Sei P{}, il primo è a {}", t.position, say_gap(mine - b)),
+        _ => format!("Sei P{}", t.position),
+    };
+    if let Some(rem) = t.time_remain {
+        let fuel_ok = t.fuel_per_lap.map_or(true, |p| t.fuel_l >= p * 1.1);
+        s += if rem > 3.0 && fuel_ok {
+            ". C'è tempo per un altro giro"
+        } else if rem > 3.0 {
+            ". Benzina finita, rientra"
+        } else {
+            ". Tempo finito"
+        };
+    }
+    Some(s)
+}
+
+#[cfg(test)]
+mod i8 {
+    use super::*;
+    #[test]
+    fn primo_giro() {
+        let t = Tele { position: 6, gap_ahead: Some(0.8), ahead_num: "7".into(), gap_behind: Some(0.5), behind_num: "22".into(), ..Default::default() };
+        assert_eq!(first_lap_text(8, &t), "Primo giro: da P8 a P6, guadagnate 2 posizioni. Davanti il 7 a 8 decimi, dietro il 22 a 5 decimi");
+    }
+    #[test]
+    fn qualifica() {
+        let t = Tele { position: 5, best_lap: 100.4, field_best: Some(100.0), time_remain: Some(300.0), fuel_l: 10.0, fuel_per_lap: Some(2.5), ..Default::default() };
+        assert_eq!(quali_text(&t).unwrap(), "Sei P5, il primo è a 4 decimi. C'è tempo per un altro giro");
+        let t2 = Tele { position: 1, time_remain: Some(0.0), ..t.clone() };
+        assert_eq!(quali_text(&t2).unwrap(), "Sei in pole provvisoria. Tempo finito");
+    }
+}
+
 /// I3 · briefing prima del via: posizione di partenza, giri, benzina e limite degli incidenti
 fn briefing_text(t: &Tele) -> Option<String> {
     let mut parts: Vec<String> = Vec::new();
@@ -2028,6 +2156,14 @@ mod frasi_corte {
         assert_eq!(super::short_text("Un minuto al via"), "Un minuto al via");
         assert_eq!(super::short_text("Davanti a 1 e 2, dietro a 8 decimi"), "Davanti 1 e 2, dietro 8 decimi");
     }
+}
+
+/// per gli altri moduli (memoria della pista)
+pub fn say_time_pub(sec: f32) -> String {
+    say_time(sec)
+}
+pub fn say_gap_pub(g: f32) -> String {
+    say_gap(g)
 }
 
 fn say_time(sec: f32) -> String {

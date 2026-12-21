@@ -20,6 +20,7 @@ mod moments;
 mod overlay;
 mod radio;
 mod frasi;
+mod memoria;
 mod pitlane;
 mod simhub;
 mod trackmap;
@@ -412,6 +413,23 @@ fn fetch_reference(app: &AppHandle, key: String) {
                     say_text(&format!("Caricato il riferimento della settimana{s}: giro di {who}"));
                 }
             }
+        });
+    }
+    // I8 · memoria della pista: le tue gare passate qui, dal sito
+    if let Some(token) = load_config(app).token {
+        let t4 = track_b.clone();
+        tauri::async_runtime::spawn(async move {
+            let url = format!("{SITE}/api/pitwall/history?track={t4}");
+            let Ok(r) = http().get(url).bearer_auth(token).timeout(Duration::from_secs(30)).send().await else { return };
+            let Ok(v) = r.json::<serde_json::Value>().await else { return };
+            let list: Vec<memoria::Past> = v["races"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|x| Some(memoria::Past { date: x["date"].as_str()?.to_string(), pos: x["pos"].as_i64().map(|p| p as i32), best: x["bestMs"].as_f64()? as f32 / 1000.0 }))
+                .collect();
+            *memoria::PAST.lock().unwrap() = Some((t4, list));
         });
     }
     // Delta «migliore di sempre»: il tuo giro più veloce con questa pista e auto, dal sito
@@ -1195,6 +1213,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         my_secs: rival_sec.avg(me),
                         ahead_secs: rival_sec.avg(ahead_idx),
                         behind_secs: rival_sec.avg(behind_idx),
+                        field_best: (0..64).filter_map(|i| s.get_at("CarIdxBestLapTime", i).map(|v| v.as_f64() as f32)).filter(|x| *x > 0.0).reduce(f32::min),
                         mate_gap,
                         mate_pos,
                         mate_num,
@@ -2288,6 +2307,9 @@ pub fn run() {
             listen_state, listen_install, listen_set_mic, get_autostart, set_autostart, settings_backup, settings_restore, goal_state, goal_set, train_set, set_commentary, report_error, send_bug,
             controls::controls_state, controls::controls_assign_button, controls::controls_set_key, controls::controls_clear_button, controls::controls_test])
         .setup(move |app| {
+            if let Ok(d) = app.path().app_config_dir() {
+                memoria::init(d);
+            }
             // Parte con Windows (si può togliere da Impostazioni → App → Avvio)
             {
                 use tauri_plugin_autostart::ManagerExt;
