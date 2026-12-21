@@ -82,9 +82,21 @@ async function apriMic() {
   if (stream) stream.getTracks().forEach(t => t.stop());
   localStorage.setItem('rare-voce-mic', $('mic').value);
   // niente filtri del browser: la voce deve restare naturale
-  stream = await navigator.mediaDevices.getUserMedia({ audio: {
-    deviceId: { exact: $('mic').value }, channelCount: 1,
-    echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const scelto = $('mic').value;
+  const audio = { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+  if (scelto) audio.deviceId = { exact: scelto };
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio });
+  } catch (e) {
+    if (e.name === 'NotAllowedError') throw new Error('il browser non ha il permesso del microfono. Clicca il lucchetto/«i» a sinistra dell\'indirizzo → Microfono → Consenti, poi ricarica la pagina.');
+    delete audio.deviceId;            // microfono non trovato: uso quello predefinito
+    stream = await navigator.mediaDevices.getUserMedia({ audio });
+  }
+  if (!scelto) {                      // ora che c'è il permesso, mostro i nomi veri dei microfoni
+    const id = stream.getAudioTracks()[0].getSettings().deviceId;
+    await elencoMic();
+    if (id) $('mic').value = id;
+  }
   if (!ctx) ctx = new AudioContext();
   if (src) src.disconnect();
   src = ctx.createMediaStreamSource(stream);
@@ -190,7 +202,7 @@ async function ascolta(i) {
   new Audio(URL.createObjectURL(file)).play();
 }
 
-$('cartella').onclick = () => scegliCartella().catch(e => $('nocartella').textContent = 'Errore: ' + e.message);
+$('cartella').onclick = () => scegliCartella().catch(e => $('nocartella').textContent = 'Errore: ' + (e.message || e.name || e));
 $('mic').onchange = () => { if (dir) apriMic(); };
 $('rec').onclick = () => rec ? ferma() : inizia();
 $('play').onclick = () => ascolta(idx);
