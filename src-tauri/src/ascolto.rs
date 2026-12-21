@@ -230,6 +230,12 @@ pub const FRASI: &[(&str, &str)] = &[
     ("lo prendo", "prendere"),
     ("riesco a prenderlo", "prendere"),
     ("quanto devo girare", "prendere"),
+    // I7 (21/12/2026)
+    ("settori", "settori"),
+    ("dove è più veloce", "settori"),
+    ("dove posso attaccarlo", "settori"),
+    ("dove lo attacco", "settori"),
+    ("confronto settori", "settori"),
 ];
 
 /// Stato mostrato nella scheda Voce

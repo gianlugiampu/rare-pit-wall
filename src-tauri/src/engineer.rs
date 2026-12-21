@@ -171,6 +171,191 @@ pub struct Tele {
     /// I3: chi ti precede o ti segue in classifica è in corsia box
     pub ahead_pit: bool,
     pub behind_pit: bool,
+    /// I7 (21/12/2026): tempi medi dei settori (ultimi giri) tuoi, di chi è davanti e di chi è dietro
+    pub my_secs: Option<Vec<f32>>,
+    pub ahead_secs: Option<Vec<f32>>,
+    pub behind_secs: Option<Vec<f32>>,
+}
+
+/// I7 · cronometro dei settori di tutte le auto, dalla posizione in pista (CarIdxLapDistPct) e dal SessionTime
+#[derive(Default)]
+pub struct RivalSectors {
+    starts: Vec<f32>,
+    cars: Vec<CarSec>,
+    last_time: f64,
+}
+
+#[derive(Default, Clone)]
+struct CarSec {
+    k: i32,
+    t0: f64,
+    prev_pct: f32,
+    cur: Vec<Option<f32>>,
+    laps: std::collections::VecDeque<Vec<f32>>,
+}
+
+impl RivalSectors {
+    /// pcts: posizione nel giro di ogni auto (-1 = non in pista); pit: auto in corsia box
+    pub fn update(&mut self, starts: &[f32], pcts: &[f32], now: f64, pit: &[bool]) {
+        if starts.len() < 2 {
+            return;
+        }
+        if self.starts != starts || now < self.last_time || self.cars.len() != pcts.len() {
+            self.starts = starts.to_vec();
+            self.cars = vec![CarSec { k: -1, ..Default::default() }; pcts.len()];
+        }
+        self.last_time = now;
+        let n = starts.len() as i32;
+        for (i, c) in self.cars.iter_mut().enumerate() {
+            let pct = pcts[i];
+            if pct < 0.0 || pit.get(i).copied().unwrap_or(false) {
+                *c = CarSec { k: -1, laps: std::mem::take(&mut c.laps), ..Default::default() };
+                continue;
+            }
+            let k = starts.iter().rposition(|s| pct >= *s).unwrap_or(0) as i32;
+            if c.k < 0 {
+                c.k = k;
+                c.prev_pct = pct;
+                c.cur = vec![None; n as usize];
+                continue;
+            }
+            if k != c.k {
+                let next = (c.k + 1) % n;
+                let wrapped = pct < c.prev_pct - 0.5;
+                if k == next && (next != 0 || wrapped) {
+                    // settore finito: vale solo se si è partiti dal suo inizio (t0 > 0)
+                    if c.t0 > 0.0 {
+                        c.cur[c.k as usize] = Some((now - c.t0) as f32);
+                    }
+                    if next == 0 {
+                        if c.cur.iter().all(|x| x.is_some()) {
+                            c.laps.push_back(c.cur.iter().map(|x| x.unwrap_or(0.0)).collect());
+                            if c.laps.len() > 3 {
+                                c.laps.pop_front();
+                            }
+                        }
+                        c.cur = vec![None; n as usize];
+                    }
+                    c.t0 = now;
+                } else {
+                    // salto strano (box, teletrasporto): si ricomincia dal prossimo settore
+                    c.cur = vec![None; n as usize];
+                    c.t0 = 0.0;
+                }
+                c.k = k;
+            }
+            c.prev_pct = pct;
+        }
+    }
+
+    /// Media dei settori degli ultimi giri completi (almeno 2)
+    pub fn avg(&self, idx: i32) -> Option<Vec<f32>> {
+        let c = self.cars.get(usize::try_from(idx).ok()?)?;
+        if c.laps.len() < 2 {
+            return None;
+        }
+        let n = c.laps[0].len();
+        Some((0..n).map(|j| c.laps.iter().map(|l| l[j]).sum::<f32>() / c.laps.len() as f32).collect())
+    }
+}
+
+/// I7 · «Il 7 è più veloce di 3 decimi nel settore 2; tu guadagni 2 decimi nel settore 3: attaccalo lì»
+pub fn sectors_text(mine: &[f32], rival: &[f32], num: &str, ahead: bool) -> Option<String> {
+    if mine.len() != rival.len() || mine.len() < 2 {
+        return None;
+    }
+    let who = match (ahead, num.is_empty()) {
+        (true, true) => "Chi ti precede".to_string(),
+        (true, false) => format!("Il {num}"),
+        (false, true) => "Chi ti segue".to_string(),
+        (false, false) => format!("Il {num} dietro"),
+    };
+    // d > 0: lui è più veloce in quel settore
+    let d: Vec<f32> = mine.iter().zip(rival).map(|(m, r)| m - r).collect();
+    let (wi, wd) = d.iter().copied().enumerate().fold((0, f32::MIN), |a, (i, x)| if x > a.1 { (i, x) } else { a });
+    let (bi, bd) = d.iter().copied().enumerate().fold((0, f32::MAX), |a, (i, x)| if x < a.1 { (i, x) } else { a });
+    let faster = wd >= 0.15;
+    let slower = bd <= -0.15;
+    let mut parts = vec![];
+    if faster {
+        parts.push(format!("{who} è più veloce di {} nel settore {}", say_gap(wd), wi + 1));
+    }
+    if slower {
+        let tail = if ahead { ": attaccalo lì" } else { ": lì sei tranquillo" };
+        parts.push(format!("tu guadagni {} nel settore {}{tail}", say_gap(-bd), bi + 1));
+    } else if faster && !ahead {
+        parts.push(format!("difendi all'uscita del settore {}", wi + 1));
+    }
+    if parts.is_empty() {
+        return Some(format!("{who} ha il tuo stesso passo in tutti i settori"));
+    }
+    let mut text = parts.join("; ");
+    if !faster {
+        text = format!("{who}: {text}");
+    }
+    Some(text)
+}
+
+/// I7 · safety car: conviene fermarsi adesso? (la sosta costa meno con le auto lente)
+pub fn sc_box_text(t: &Tele, tyre: Option<(f32, usize)>, margin: f32) -> Option<String> {
+    let per = t.fuel_per_lap.filter(|p| *p > 0.05)?;
+    let remain = t.laps_remain.map(|r| r as f32).or_else(|| match (t.time_remain, t.best_lap > 0.0) {
+        (Some(sec), true) => Some((sec as f32 / t.best_lap).ceil() + 1.0),
+        _ => None,
+    })?;
+    if remain < 2.0 {
+        return None;
+    }
+    let need = ((remain + margin) * per - t.fuel_l).max(0.0).ceil();
+    let tyres = matches!(tyre, Some((d, _)) if d >= 0.5) && remain > 5.0;
+    let gomme = if tyres { ", cambia le gomme" } else { "" };
+    if need < 1.0 {
+        return Some(if tyres { "Safety car: la benzina basta, ma le gomme sono calate: box per le gomme se vuoi".to_string() } else { "Safety car: la benzina basta, resta fuori".to_string() });
+    }
+    let room = t.tank_l.map(|tk| (tk - t.fuel_l).max(0.0).floor()).unwrap_or(f32::MAX);
+    Some(if need <= room {
+        format!("Safety car: box adesso, metti {} litri{gomme} e arrivi in fondo. La sosta costa molto meno", need as i32)
+    } else if t.tank_l.is_some_and(|tk| t.fuel_l < tk * 0.5) {
+        format!("Safety car: box adesso, metti il pieno, {} litri{gomme}. Servirà un'altra sosta, ma questa costa poco", room as i32)
+    } else {
+        "Safety car: hai ancora tanta benzina, la sosta adesso non basta per arrivare in fondo. Resta fuori".to_string()
+    })
+}
+
+#[cfg(test)]
+mod i7 {
+    use super::*;
+    #[test]
+    fn settori() {
+        assert_eq!(sectors_text(&[30.0, 40.0, 35.0], &[30.0, 39.7, 35.2], "7", true).unwrap(), "Il 7 è più veloce di 3 decimi nel settore 2; tu guadagni 2 decimi nel settore 3: attaccalo lì");
+        assert_eq!(sectors_text(&[30.0, 40.0], &[30.05, 39.95], "7", true).unwrap(), "Il 7 ha il tuo stesso passo in tutti i settori");
+        assert_eq!(sectors_text(&[30.0, 40.0], &[29.7, 40.0], "22", false).unwrap(), "Il 22 dietro è più veloce di 3 decimi nel settore 1; difendi all'uscita del settore 1");
+    }
+    #[test]
+    fn cronometro() {
+        let mut r = RivalSectors::default();
+        let starts = [0.0, 0.5];
+        let mut tm = 100.0;
+        // 3 giri da 60 s (30 + 30) per l'auto 0, a passi di 0,1 s
+        let mut pct = 0.9f32;
+        while tm < 100.0 + 200.0 {
+            r.update(&starts, &[pct], tm, &[false]);
+            tm += 0.1;
+            pct += 0.1 / 60.0;
+            if pct >= 1.0 {
+                pct -= 1.0;
+            }
+        }
+        let a = r.avg(0).unwrap();
+        assert!((a[0] - 30.0).abs() < 0.2 && (a[1] - 30.0).abs() < 0.2, "{a:?}");
+    }
+    #[test]
+    fn safety_car() {
+        let t = Tele { fuel_l: 20.0, fuel_per_lap: Some(2.5), laps_remain: Some(14), tank_l: Some(60.0), ..Default::default() };
+        assert_eq!(sc_box_text(&t, Some((0.8, 10)), 1.0).unwrap(), "Safety car: box adesso, metti 18 litri, cambia le gomme e arrivi in fondo. La sosta costa molto meno");
+        let t2 = Tele { fuel_l: 50.0, ..t.clone() };
+        assert_eq!(sc_box_text(&t2, None, 1.0).unwrap(), "Safety car: la benzina basta, resta fuori");
+    }
 }
 
 /// P13 · rientro dopo una sosta fatta adesso
@@ -1021,7 +1206,14 @@ impl Engineer {
                     if at.elapsed() > Duration::from_secs(10 * 60) && d.abs() >= 3.0 && self.temp_said.map_or(true, |x| x.elapsed() > Duration::from_secs(15 * 60)) {
                         self.temp_said = Some(now);
                         let mins = (at.elapsed().as_secs() / 60) as i32;
-                        self.push(format!("Pista {} di {} gradi negli ultimi {mins} minuti", if d > 0.0 { "più calda" } else { "più fresca" }, d.abs().round() as i32), false);
+                        // I7: cosa vuol dire per l'aderenza
+                        let grip = match (d > 0.0, d.abs() >= 6.0) {
+                            (true, true) => ": molta meno aderenza, occhio al posteriore in uscita e alle gomme",
+                            (true, false) => ": un po' meno aderenza, frena un filo prima",
+                            (false, true) => ": più aderenza, ma le gomme ci mettono di più a scaldarsi",
+                            (false, false) => ": un po' più di aderenza",
+                        };
+                        self.push(format!("Pista {} di {} gradi negli ultimi {mins} minuti{grip}", if d > 0.0 { "più calda" } else { "più fresca" }, d.abs().round() as i32), d.abs() >= 6.0);
                     }
                 }
             }
@@ -1315,6 +1507,12 @@ impl Engineer {
             let new = t.flags & !self.prev_flags;
             if new & CAUTION != 0 && self.prev_flags & CAUTION == 0 {
                 self.push("Safety car in pista".into(), true);
+                // I7: conviene fermarsi adesso?
+                if s.fuel {
+                    if let Some(text) = sc_box_text(t, self.tyre_drop(), s.auto_pit_margin) {
+                        self.push(text, true);
+                    }
+                }
             }
             if new & ONE_LAP_TO_GREEN != 0 {
                 // I2: alla ripartenza anche chi hai dietro
@@ -1396,6 +1594,19 @@ impl Engineer {
                     _ => "Ultimi 3 giri".to_string(),
                 };
                 self.push(text, true);
+            }
+        }
+        // I7 · dove è più veloce chi lotta con te: ogni 4 giri, se è vicino (davanti entro 3 s, dietro entro 1,5 s)
+        if race && s.race && s.strategy && n > 0 && n % 4 == 2 {
+            if let Some(my) = &t.my_secs {
+                let text = match (&t.ahead_secs, t.gap_ahead, &t.behind_secs, t.gap_behind) {
+                    (Some(a), Some(g), _, _) if g < 3.0 => sectors_text(my, a, &t.ahead_num, true),
+                    (_, _, Some(b), Some(g)) if g < 1.5 => sectors_text(my, b, &t.behind_num, false),
+                    _ => None,
+                };
+                if let Some(text) = text.filter(|x| !x.contains("stesso passo")) {
+                    self.push(text, false);
+                }
             }
         }
         // settore debole (2/12/2026): in gara ogni 5 giri, il settore dove perdi di più dal tuo migliore
@@ -1911,6 +2122,19 @@ fn say_delta(d: f32) -> String {
 /// Risposta a una domanda fatta con un comando rapido: «benzina», «distacchi», «posizione», «tempi»
 pub fn answer(t: &Tele, what: &str) -> String {
     match what {
+        // I7
+        "settori" => match (&t.my_secs, &t.ahead_secs, &t.behind_secs) {
+            (None, _, _) => "I settori li so dopo un paio di giri".into(),
+            (Some(m), Some(a), b) => {
+                let mut x = sectors_text(m, a, &t.ahead_num, true).unwrap_or_default();
+                if let Some(y) = b.as_ref().filter(|_| t.gap_behind.is_some_and(|g| g < 2.0)).and_then(|b| sectors_text(m, b, &t.behind_num, false)) {
+                    x = format!("{x}. {y}");
+                }
+                x
+            }
+            (Some(m), None, Some(b)) => sectors_text(m, b, &t.behind_num, false).unwrap_or_default(),
+            _ => "Non ho ancora i settori degli altri".into(),
+        },
         // I6
         "incidenti" => match t.inc_limit.filter(|l| *l > 0) {
             Some(l) => format!("Sei a {} incidenti su {l}, ne mancano {}", t.incidents, l - t.incidents),

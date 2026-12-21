@@ -724,6 +724,8 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
         // F15: replay commentato (giro che si sta guardando, frasi, prossima frase, ultimo punto del giro)
         let mut comment: (i32, Vec<(f64, String)>, usize, f64) = (-1, vec![], 0, 0.0);
         let mut pct_hist: std::collections::VecDeque<Vec<f32>> = Default::default();
+        // I7: settori di tutte le auto
+        let mut rival_sec = engineer::RivalSectors::default();
         // momenti di chi ti precede e ti segue (4/12/2026): auto → (bandiere, superficie, ultima uscita detta)
         let mut rival_seen: std::collections::HashMap<usize, (u32, i32, Option<std::time::Instant>)> = Default::default();
         let (mut subsession, mut session_num, mut official) = (String::new(), 0, false);
@@ -1137,6 +1139,9 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                             }
                             blue_by = best.map(|b| b.1).unwrap_or_default();
                         }
+                        let starts = SECTORS.lock().unwrap().clone();
+                        let pit: Vec<bool> = (0..64).map(|i| s.get_at("CarIdxOnPitRoad", i).map(|v| v.as_bool()).unwrap_or(false)).collect();
+                        rival_sec.update(&starts, &pcts, s.get("SessionTime").map(|v| v.as_f64()).unwrap_or(0.0), &pit);
                         pct_hist.push_back(pcts);
                         if pct_hist.len() > 20 {
                             pct_hist.pop_front();
@@ -1187,6 +1192,9 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         ahead_pit: ahead_idx >= 0 && s.get_at("CarIdxOnPitRoad", ahead_idx as usize).map(|v| v.as_bool()).unwrap_or(false),
                         behind_pit: behind_idx >= 0 && s.get_at("CarIdxOnPitRoad", behind_idx as usize).map(|v| v.as_bool()).unwrap_or(false),
                         behind_idx,
+                        my_secs: rival_sec.avg(me),
+                        ahead_secs: rival_sec.avg(ahead_idx),
+                        behind_secs: rival_sec.avg(behind_idx),
                         mate_gap,
                         mate_pos,
                         mate_num,
@@ -2138,7 +2146,9 @@ fn follow_up(last: &str) -> String {
         "risparmio" => "sosta",
         "distacchi" => "dietro",
         "dietro" => "passo",
-        "davanti" | "prendere" => "dietro",
+        "davanti" => "dietro",
+        "prendere" => "settori",
+        "settori" => "dietro",
         "incidenti" => "posizione",
         "posizione" => "previsione",
         "previsione" => "margine",

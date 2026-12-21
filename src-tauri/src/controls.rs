@@ -42,6 +42,7 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("consiglio_box", "Chiedi: quando mi fermo, quanti litri e gomme sì o no"),
     ("incidenti", "Chiedi: quanti incidenti ho"),
     ("prendere", "Chiedi: ce la faccio a prendere chi è davanti?"),
+    ("settori", "Chiedi: dove è più veloce chi lotta con me"),
     ("davanti", "Chiedi: chi ho davanti"),
     ("dietro", "Chiedi: chi ho dietro"),
 ];
