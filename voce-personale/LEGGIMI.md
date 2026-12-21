@@ -5,6 +5,19 @@ Con queste registrazioni si allena una voce nuova per Rare Pit Wall, gratis, sul
 
 > Le registrazioni restano sul tuo PC: **non metterle mai in questa cartella** (il progetto su GitHub è pubblico).
 
+## Dall'iPhone (scelta del 21/12/2026, consigliata)
+
+1. Su Safari apri **rareprojectmotorsport.com/voce/registra.html** e premi **Inizia** (consenti il microfono).
+2. iPhone in **modalità aereo**, appoggiato fermo a **15–20 cm** dalla bocca, sempre nella stessa posizione.
+3. **● Registra** → aspetta mezzo secondo, leggi, mezzo secondo → **■ Ferma e salva**. **↺ Rifai** se sbagli, **▶ Ascolta** per riascoltare.
+4. Le registrazioni restano nel telefono. **Alla fine di ogni sessione**: **Esporta** → «Prepara il file con le nuove» →
+   «Salva o condividi» → **Salva in File → iCloud Drive**. (Safari può cancellare i dati dopo qualche giorno senza usarla.)
+5. Gli zip li unisce Claude sul PC. Il resto di questa guida (come leggere, quanto alla volta) vale uguale.
+
+La pagina in questa cartella (`registra.html`, per PC) resta come riserva: non mescolare registrazioni di microfoni diversi.
+
+## Dal PC (riserva)
+
 ## 1. Prepara
 
 - **Stanza silenziosa**: finestre chiuse, niente TV, ventilatori, condizionatore o lavatrice. Meglio una stanza con tende, divano o tappeti (meno eco). Telefono in silenzioso.
