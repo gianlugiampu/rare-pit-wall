@@ -257,6 +257,12 @@ fn live_send(app: &AppHandle, shared: Arc<Shared>, body: serde_json::Value) {
                 let v: serde_json::Value = r.json().await.unwrap_or_default();
                 let event = v["event"].as_str().unwrap_or("fuori calendario").to_string();
                 info.text = format!("In diretta · {event}");
+                if let Some(list) = v["planned"].as_array() {
+                    *PLANNED.lock().unwrap() = list
+                        .iter()
+                        .filter_map(|m| Some((m["id"].as_str()?.to_string(), m["lap"].as_i64()? as i32, m["author"].as_str().unwrap_or("Box").to_string(), m["text"].as_str()?.to_string())))
+                        .collect();
+                }
                 for m in v["messages"].as_array().cloned().unwrap_or_default() {
                     let (who, text) = (m["author"].as_str().unwrap_or("Box"), m["text"].as_str().unwrap_or(""));
                     if text.is_empty() {
@@ -1471,6 +1477,12 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         moments_sent_at = Some(std::time::Instant::now());
                         send_moments(&app, shared.clone(), detector.race.clone(), true);
                     }
+                    // I6 · messaggi preparati dal team sul sito: si dicono all'inizio del giro scelto, solo in gara
+                    if tele.session == "Race" && tele.session_state == 4 {
+                        for (who, text) in planned_due(tele.lap_completed) {
+                            shared.radio.lock().unwrap().push(format!("Dal muretto, {who}: {text}"));
+                        }
+                    }
                     let radio: Vec<String> = shared.radio.lock().unwrap().drain(..).collect();
                     for r in radio {
                         eng.radio(r);
@@ -2093,6 +2105,28 @@ async fn check_pairing(app: AppHandle) -> bool {
     }
 }
 
+/// I6 · messaggi preparati dal team (id, giro, autore, testo) e quelli già detti
+static PLANNED: Mutex<Vec<(String, i32, String, String)>> = Mutex::new(Vec::new());
+static PLANNED_SAID: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Messaggi preparati da dire adesso: il giro N comincia quando ne hai completati N-1.
+/// Quelli passati da più di 2 giri (programma aperto a gara iniziata) si saltano senza dirli.
+fn planned_due(lap_completed: i32) -> Vec<(String, String)> {
+    let list = PLANNED.lock().unwrap().clone();
+    let mut said = PLANNED_SAID.lock().unwrap();
+    let mut out = vec![];
+    for (id, lap, who, text) in list {
+        if said.contains(&id) || lap_completed < lap - 1 {
+            continue;
+        }
+        said.push(id);
+        if lap_completed <= lap + 1 {
+            out.push((who, text));
+        }
+    }
+    out
+}
+
 /// I4 · ultimo argomento chiesto a Serena (per «e poi?»)
 static LAST_TOPIC: Mutex<String> = Mutex::new(String::new());
 
@@ -2408,5 +2442,20 @@ mod canale_beta {
         ]);
         assert_eq!(super::beta_url(&list).unwrap().as_str(), "https://x/v0.75.0-beta.1/latest.json");
         assert!(super::beta_url(&serde_json::json!([])).is_none());
+    }
+}
+
+#[cfg(test)]
+mod messaggi_preparati {
+    use super::*;
+    #[test]
+    fn al_giro_giusto() {
+        *PLANNED.lock().unwrap() = vec![("a".into(), 5, "Gianluca".into(), "gestisci le gomme".into()), ("b".into(), 2, "Box".into(), "vecchio".into()), ("c".into(), 1, "Box".into(), "troppo vecchio".into())];
+        PLANNED_SAID.lock().unwrap().clear();
+        // giro 4 in corso (3 completati): «b» del giro 2 si dice ancora, «c» del giro 1 si salta
+        assert_eq!(planned_due(3), vec![("Box".to_string(), "vecchio".to_string())]);
+        assert!(planned_due(3).is_empty());
+        assert_eq!(planned_due(4), vec![("Gianluca".to_string(), "gestisci le gomme".to_string())]);
+        assert!(planned_due(5).is_empty(), "già detto");
     }
 }
