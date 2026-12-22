@@ -756,6 +756,8 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
         // P13: tempo perso con una sosta, imparato dalle soste delle altre auto
         let mut pit_learn = strategia::PitLearn::default();
         let mut mates_pit = compagni::Tracker::default();
+        // 12: errori di chi lotta con te, per auto e curva
+        let mut rival_errs: std::collections::HashMap<(usize, usize), u32> = Default::default();
         let mut mates_fetch = std::time::Instant::now();
         // F1: battaglia con la stessa auto
         let mut battle = strategia::Battle::default();
@@ -884,6 +886,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         let team_ids = shared.team_ids.lock().unwrap().clone();
                         pit_learn.reset();
                         mates_pit.reset();
+                        rival_errs.clear();
                         squadra::clear();
                         laprec = Some(laprec::LapRec::start(&cur_yaml, subsession.parse().unwrap_or(0), &session, &team_ids, tracker.car_idx.max(0) as usize));
                         fetch_team(&app, shared.clone());
@@ -1074,12 +1077,22 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                                     Some(c) => format!("{who} è andato fuori in curva {}", c + 1),
                                     None => format!("{who} è andato fuori pista"),
                                 };
-                                rival_news.push((text, false, true));
+                                // 12 · duello: chi è davanti sbaglia sempre nello stesso punto
+                                let n = corner.map_or(0, |c| {
+                                    let n = rival_errs.entry((i, c)).or_insert(0);
+                                    *n += 1;
+                                    *n
+                                });
+                                match corner {
+                                    Some(c) if n >= 2 && ahead => rival_news.push((format!("{who} ha sbagliato {n} volte in curva {}: lì puoi provarci", c + 1), true, true)),
+                                    _ => rival_news.push((text, false, true)),
+                                }
                             }
                             rival_seen.insert(i, (flags, surf, said));
                         }
                     } else {
                         rival_seen.clear();
+                        rival_errs.clear();
                     }
                     // P13: auto ferma o lentissima in pista davanti (entro 800 m), dalle posizioni di un secondo fa
                     let mut slow_ahead_m: Option<f32> = None;
@@ -1307,6 +1320,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         lap_cur: s.get("LapCurrentLapTime").map(|v| v.as_f64() as f32).unwrap_or(0.0),
                         session_state: s.get("SessionState").map(|v| v.as_i32()).unwrap_or(0),
                         throttle: f(s, "Throttle"),
+                        brake: f(s, "Brake"),
                         steer: f(s, "SteeringWheelAngle"),
                         gap_ahead,
                         gap_behind,
@@ -2140,6 +2154,7 @@ fn settings_backup(app: AppHandle) -> Result<String, String> {
         "microfono": c.mic,
         "frasi": ascolto::custom(),
         "pitwallAutomatico": !c.pitwall_auto_off,
+        "cruscotto": load_dash_config(&app),
     });
     if let Some(d) = p.parent() {
         std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
@@ -2149,10 +2164,22 @@ fn settings_backup(app: AppHandle) -> Result<String, String> {
 }
 
 #[tauri::command]
-fn settings_restore(app: AppHandle, shared: tauri::State<Arc<Shared>>) -> Result<String, String> {
-    let p = backup_path(&app).ok_or("cartella Documenti non trovata")?;
-    let text = std::fs::read_to_string(&p).map_err(|_| format!("Nessuna copia in {}", p.to_string_lossy()))?;
-    let v: serde_json::Value = serde_json::from_str(&text).map_err(|_| "copia non valida".to_string())?;
+fn settings_restore(app: AppHandle, shared: tauri::State<Arc<Shared>>, text: Option<String>) -> Result<String, String> {
+    // `text`: file scelto dal pilota (copia di un altro PC); senza, la copia in Documenti
+    let text = match text {
+        Some(t) => t,
+        None => {
+            let p = backup_path(&app).ok_or("cartella Documenti non trovata")?;
+            std::fs::read_to_string(&p).map_err(|_| format!("Nessuna copia in {}", p.to_string_lossy()))?
+        }
+    };
+    let v: serde_json::Value = serde_json::from_str(&text).map_err(|_| "Questo file non è una copia di Rare Pit Wall".to_string())?;
+    if v.get("versione").is_none() || v.get("overlay").is_none() {
+        return Err("Questo file non è una copia di Rare Pit Wall".into());
+    }
+    if let Some(d) = v.get("cruscotto").filter(|d| !d.is_null()) {
+        let _ = dash_config_set(app.clone(), d.clone());
+    }
     if let Some(o) = v.get("overlay") {
         overlay::import_settings(&app, o.clone());
     }

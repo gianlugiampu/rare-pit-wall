@@ -492,10 +492,12 @@
           </div>
           <div class="box">
             <p class="k">Copia di sicurezza delle impostazioni</p>
-            <p class="small">Overlay e posizioni, tasti, voce e microfono in un file in <b class="w">Documenti\Rare Pit Wall</b>. Utile se reinstalli o cambi PC (copia il file nella stessa cartella dell'altro PC). Il collegamento al sito non viene salvato.</p>
+            <p class="small">Overlay e posizioni, tasti, voce, microfono e cruscotto in un file in <b class="w">Documenti\Rare Pit Wall</b>. Su un altro PC porta il file (chiavetta o mail) e premi «Scegli un file». Il collegamento al sito non viene salvato.</p>
             <div class="btns">
               <button type="button" id="bk-save" class="ghost">Salva una copia</button>
               <button type="button" id="bk-load" class="ghost">Ripristina la copia</button>
+              <button type="button" id="bk-pick" class="ghost">Scegli un file</button>
+              <input type="file" id="bk-file" accept=".json,application/json" hidden />
             </div>
             <p id="bk-msg" class="small"></p>
           </div>

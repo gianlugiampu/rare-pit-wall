@@ -108,6 +108,7 @@ pub struct Tele {
     pub inc_limit: Option<i32>,
     pub car_alongside: bool,
     pub throttle: f32,
+    pub brake: f32,
     pub steer: f32,
     pub gap_ahead: Option<f32>,
     pub gap_behind: Option<f32>,
@@ -601,6 +602,13 @@ pub struct Engineer {
     /// I11: cambio pilota
     team_watch: crate::squadra::Watch,
     mates_watch: crate::compagni::Watch,
+    /// 13 (22/12/2026): giro dell'ultima frase sul gioco di squadra
+    play_lap: i32,
+    /// 19: dove hai iniziato l'ultima frenata (frazione di giro)
+    brake_on: bool,
+    brake_at: Option<f64>,
+    /// 6: ultima volta con un'auto entro un secondo
+    battle_at: Option<Instant>,
 }
 
 impl Engineer {
@@ -1002,6 +1010,10 @@ impl Engineer {
             lapping_said: -1,
             team_watch: Default::default(),
             mates_watch: Default::default(),
+            play_lap: -10,
+            brake_on: false,
+            brake_at: None,
+            battle_at: None,
         }
     }
 
@@ -1327,6 +1339,12 @@ impl Engineer {
         }
 
         // ——— Limiti della pista (2/12/2026): dopo 2 uscite nella stessa curva ———
+        // 19 · inizio dell'ultima frenata, per dire la causa quando l'errore si ripete
+        let brake_on = t.brake > 0.08;
+        if brake_on && !self.brake_on {
+            self.brake_at = Some(t.lap_pct as f64);
+        }
+        self.brake_on = brake_on;
         let off_now = t.off_track && t.on_track && !t.on_pit_road;
         if off_now && !self.off_prev && s.race {
             if let Some(plan) = crate::coach::current_plan() {
@@ -1337,9 +1355,11 @@ impl Engineer {
                     crate::memoria::add_off(&crate::memoria::track_now(), i + 1);
                     let c = self.off_counts.entry(i + 1).or_insert(0);
                     *c += 1;
-                    if *c == 2 || *c == 4 {
-                        let count = *c;
-                        self.push(format!("Attenzione ai limiti alla curva {}: {} uscite", i + 1, count), true);
+                    if (2..=5).contains(c) {
+                        let z = &plan.zones[i];
+                        let late = z.brake.zip(self.brake_at.filter(|b| *b <= pct && pct - *b < 0.1)).map(|(r, b)| ((b - r) * plan.len_m) as f32);
+                        let text = repeat_text(i + 1, *c as i32, late);
+                        self.push(text, true);
                     }
                 }
             }
@@ -1738,12 +1758,7 @@ impl Engineer {
             };
             let best = if self.best_clean > 0.0 { self.best_clean } else { t.best_lap };
             let best = if best > 0.0 { format!(", giro migliore {}", say_time(best)) } else { String::new() };
-            let name = crate::DRIVER_FIRST.lock().unwrap().clone();
-            let head = match (g >= 0, name.is_empty()) {
-                (true, false) => format!("Bella gara, {name}"),
-                (true, true) => "Bella gara".to_string(),
-                (false, _) => "Gara finita".to_string(),
-            };
+            let head = finish_head(t.position, g, t.leader.as_ref().is_some_and(|l| l.me), &crate::DRIVER_FIRST.lock().unwrap());
             self.push(format!("{head}: P{}{moved}{best}", t.position), true);
             // I6 · debrief: incidenti, soste, consumo, passo e costanza
             if let Some(text) = debrief_text(t, &self.lap_times) {
@@ -1836,6 +1851,14 @@ impl Engineer {
         }
         if s.strategy {
             self.strategy_lap(t);
+            // 13 · gioco di squadra con il compagno subito davanti o dietro (al massimo ogni 6 giri)
+            if s.info >= 2 && self.laps_done - self.play_lap >= 6 {
+                let mine = (self.lap_times.len() >= 3).then(|| self.lap_times[self.lap_times.len() - 3..].iter().sum::<f32>() / 3.0);
+                if let Some(text) = mine.and_then(|p| crate::compagni::play_text(t, p)) {
+                    self.play_lap = self.laps_done;
+                    self.push(text, true);
+                }
+            }
             // I10 · il primo sta per doppiarti (una volta per ogni doppiaggio); ogni 10 giri il distacco dal primo
             if let Some(l) = t.leader.as_ref().filter(|l| !l.me && t.lap_completed >= 3) {
                 let must_stop = pit_fuel(t, s.auto_pit_margin).is_some_and(|x| x >= 1.0);
@@ -1988,7 +2011,18 @@ impl Engineer {
         let urgent = self.queue.front().is_some_and(|m| m.urgent && m.at.elapsed() < Duration::from_secs(8));
         self.queue.retain(|m| !m.urgent || m.at.elapsed() < Duration::from_secs(8));
         // F2 · silenzio in battaglia: con un'auto a meno di un secondo, in gara, solo pericoli, avvisi importanti e messaggi del box
-        let battle = t.session == "Race" && (t.gap_ahead.is_some_and(|g| g < 1.0) || t.gap_behind.is_some_and(|g| g < 1.0));
+        // 6 (22/12/2026): il silenzio dura altri 5 secondi (niente frasi se i distacchi ballano intorno al secondo) e, con
+        // un'auto affiancata, anche gli avvisi importanti aspettano (al massimo 10 secondi): passano solo spotter e pericoli
+        if t.session == "Race" && (t.gap_ahead.is_some_and(|g| g < 1.0) || t.gap_behind.is_some_and(|g| g < 1.0)) {
+            self.battle_at = Some(Instant::now());
+        }
+        let battle = t.session == "Race" && self.battle_at.is_some_and(|b| b.elapsed() < Duration::from_secs(5));
+        if t.session == "Race" && t.on_track && !t.on_pit_road && t.car_alongside && !urgent
+            && self.queue.front().is_none_or(|m| m.at.elapsed() < Duration::from_secs(10))
+            && self.out.radio.front().is_none_or(|(_, at)| at.elapsed() < Duration::from_secs(10))
+        {
+            return;
+        }
         if battle && !urgent && self.out.radio.is_empty() && !self.queue.front().is_some_and(|m| m.important) {
             return;
         }
@@ -2024,6 +2058,53 @@ impl Engineer {
             self.speaking_since = Some(Instant::now());
             self.last_end = Instant::now();
         }
+    }
+}
+
+/// 7 (22/12/2026) · saluto di fine gara: vittoria, podio, rimonta, gara storta
+fn finish_head(pos: i32, gained: i32, class_win: bool, name: &str) -> String {
+    let n = if name.is_empty() { String::new() } else { format!(", {name}") };
+    match (pos, gained) {
+        (1, _) => format!("Vittoria! Gara fantastica{n}"),
+        _ if class_win => format!("Vittoria di classe! Gara fantastica{n}"),
+        (2 | 3, _) => format!("Podio! Grande gara{n}"),
+        (_, g) if g >= 5 => format!("Che rimonta{n}"),
+        (_, g) if g >= 0 => format!("Bella gara{n}"),
+        (_, g) if g <= -5 => format!("Giornata storta{n}, capita. La riguardiamo insieme"),
+        _ => "Gara finita".into(),
+    }
+}
+
+/// 19 · errore che si ripete nella stessa curva, con la causa se si vede dalla frenata (`late` = metri dopo il riferimento)
+fn repeat_text(curve: usize, count: i32, late: Option<f32>) -> String {
+    let ord = ["Seconda", "Terza", "Quarta", "Quinta"][(count - 2).clamp(0, 3) as usize];
+    let why = match late {
+        Some(m) if (5.0..150.0).contains(&m) => format!("hai frenato {} metri dopo il riferimento", (m / 5.0).round() as i32 * 5),
+        Some(m) if m.abs() < 150.0 => "la frenata è giusta, entra più piano".to_string(),
+        _ => "lascia un po' di margine".to_string(),
+    };
+    format!("{ord} volta fuori alla curva {curve}: {why}")
+}
+
+#[cfg(test)]
+mod prove_22_12 {
+    use super::*;
+
+    #[test]
+    fn saluti() {
+        assert_eq!(finish_head(1, 0, true, "Gianluca"), "Vittoria! Gara fantastica, Gianluca");
+        assert_eq!(finish_head(8, 1, true, ""), "Vittoria di classe! Gara fantastica");
+        assert_eq!(finish_head(3, -2, false, ""), "Podio! Grande gara");
+        assert_eq!(finish_head(9, 7, false, "Luca"), "Che rimonta, Luca");
+        assert_eq!(finish_head(20, -9, false, "Luca"), "Giornata storta, Luca, capita. La riguardiamo insieme");
+        assert_eq!(finish_head(12, -1, false, "Luca"), "Gara finita");
+    }
+
+    #[test]
+    fn errori_ripetuti() {
+        assert_eq!(repeat_text(6, 3, Some(13.0)), "Terza volta fuori alla curva 6: hai frenato 15 metri dopo il riferimento");
+        assert_eq!(repeat_text(6, 2, Some(-2.0)), "Seconda volta fuori alla curva 6: la frenata è giusta, entra più piano");
+        assert_eq!(repeat_text(2, 9, None), "Quinta volta fuori alla curva 2: lascia un po' di margine");
     }
 }
 

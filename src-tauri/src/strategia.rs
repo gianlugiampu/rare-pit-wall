@@ -255,7 +255,7 @@ impl Battle {
             }
         } else {
             match (mine, his) {
-            (Some((a, _)), Some((b, _))) => format!("Battaglia con il {rival_num}: sei più forte in curva {}, lui in curva {}", a + 1, b + 1),
+            (Some((a, _)), Some((b, _))) => format!("Battaglia con il {rival_num}: attacca in curva {}, difenditi in curva {}", a + 1, b + 1),
             (Some((a, _)), None) => format!("Battaglia con il {rival_num}: sei più forte in curva {}, lì puoi attaccare", a + 1),
             (None, Some((b, _))) => format!("Battaglia con il {rival_num}: lui è più forte in curva {}", b + 1),
             _ => return None,

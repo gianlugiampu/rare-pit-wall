@@ -113,6 +113,8 @@ const NOVITA: Record<string, string[]> = {
     "Muretto box: briefing un minuto prima del via (partenza, giri, benzina, limite incidenti), avviso di undercut e overcut quando chi ti precede o ti segue si ferma, riassunto dello stint quando rientri ai box.",
     "Primo e doppiaggi: quanto è lontano il primo della tua classe, quando sta per doppiarti (e il giro in meno da fare), i doppiati davanti a te e il settore dove li prendi. A voce: «quanto è il primo», «doppiati».",
     "Gare a squadre: Serena segue il cambio pilota con il piano dei turni del sito (pagina Strategia). Avvisa chi guida e chi aspetta, e a chi sale riassume la gara. A voce: «cambio pilota», «quando tocca a me». Corretto: chi aspettava il turno scriveva sopra i dati dal vivo di chi guidava.",
+    "Serena in gara: gioco di squadra con il compagno vicino (chi è più veloce, quando restare in scia), errori che si ripetono nella stessa curva con la causa, dove sbaglia chi hai davanti, silenzio con un'auto affiancata e saluto di fine gara diverso per vittoria, podio, rimonta o gara storta.",
+    "Copia delle impostazioni: ora c'è anche il cruscotto e puoi scegliere il file portato da un altro PC (scheda Collegamento).",
     "Box dei compagni: Serena dice quando un compagno entra ai box, quanto si è fermato e dove rientra; se è collegato al pit wall dal vivo anche i litri messi e quando sta per fermarsi. A voce: «box dei compagni».",
     "Modalità spotter: da spettatore Classifica, Relative, Benzina e Sessione sono viste dalla parte di un compagno. Con il tasto View (scheda Comandi) passi al compagno successivo e cambia anche la telecamera di iRacing. Nuova «Finestra da muretto» per il secondo schermo (scheda Overlay), con i messaggi che Serena legge al pilota.",
     "Danni: Serena dice i secondi di riparazione, le riparazioni veloci che restano e, dopo un giro, quanto perdi e se conviene ripararla. Pioggia: quando la pista si bagna o si asciuga ti dice quando cambiare gomme e quanti litri mettere. Impostazioni a voce: «non dirmi i tempi», «dimmi solo le cose importanti», «parla di più in gara», «radio più forte», «parla corto»… Serena conferma e se lo ricorda.",
@@ -781,13 +783,21 @@ window.addEventListener("DOMContentLoaded", async () => {
       $("bk-msg").textContent = String(e);
     }
   });
-  $("bk-load").addEventListener("click", async () => {
+  const restore = async (text: string | null) => {
     if (!confirm("Ripristinare le impostazioni dalla copia? Quelle di adesso vengono sostituite.")) return;
     try {
-      $("bk-msg").textContent = `✓ ${await invoke<string>("settings_restore")}. Riapri le schede per vederle.`;
+      $("bk-msg").textContent = `✓ ${await invoke<string>("settings_restore", { text })}. Riapri le schede per vederle.`;
     } catch (e) {
       $("bk-msg").textContent = String(e);
     }
+  };
+  $("bk-load").addEventListener("click", () => restore(null));
+  $("bk-pick").addEventListener("click", () => $("bk-file").click());
+  $("bk-file").addEventListener("change", async () => {
+    const input = $<HTMLInputElement>("bk-file");
+    const file = input.files?.[0];
+    input.value = "";
+    if (file) await restore(await file.text());
   });
   // Allenamento: obiettivo della sessione, curva per la frenata, classifica del team
   type GoalState = { goal: { kind: string; laps: number; value: number }; done: number; reached: boolean; train: number; board: [string, number][]; myBest: number | null; streak: number };

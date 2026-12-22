@@ -231,6 +231,35 @@ pub fn text(t: &Tele) -> String {
     t.mates.iter().take(4).map(one).collect::<Vec<_>>().join(". ")
 }
 
+/// 13 (22/12/2026) · gioco di squadra: il compagno è subito davanti o dietro. `mine`: il tuo passo degli ultimi 3 giri
+pub fn play_text(t: &Tele, mine: f32) -> Option<String> {
+    // negli ultimi 2 giri niente consigli di scambio
+    if crate::squadra::remain_laps(t).is_some_and(|r| r <= 2.0) {
+        return None;
+    }
+    let near = |num: &str, gap: Option<f32>| t.mates.iter().find(|m| m.num == num && m.pit.is_none()).filter(|_| gap.is_some_and(|g| g < 1.5));
+    // positivo = il compagno è più veloce; oltre 3 secondi è un'altra classe o ha un problema
+    let diff = |pace: Option<(f32, Option<f32>)>| pace.map(|p| mine - p.0).filter(|d| d.abs() < 3.0);
+    if let (Some(m), Some(d)) = (near(&t.behind_num, t.gap_behind), diff(t.behind_pace)) {
+        if d >= 0.3 {
+            return Some(format!("{} dietro è più veloce di {}: se vi accordate, fai strada e resta in scia", who(m), gap_words(d)));
+        }
+        // stesso passo e qualcuno da prendere: insieme si va più forte
+        if d.abs() < 0.2 && t.gap_ahead.is_some_and(|g| (1.5..8.0).contains(&g)) {
+            return Some(format!("{} dietro ha il tuo passo: non lottate, insieme prendete il {}", who(m), t.ahead_num));
+        }
+    }
+    if let (Some(m), Some(d)) = (near(&t.ahead_num, t.gap_ahead), diff(t.ahead_pace)) {
+        if d <= -0.3 {
+            return Some(format!("Sei più veloce di {} di {}: chiedi strada, senza rischi", who(m), gap_words(-d)));
+        }
+        if d.abs() < 0.2 && t.gap_behind.is_some_and(|g| g < 3.0) {
+            return Some(format!("{} davanti ha il tuo passo: resta in scia, così staccate il {}", who(m), t.behind_num));
+        }
+    }
+    None
+}
+
 /// Cosa è già stato detto di ogni compagno
 #[derive(Default)]
 pub struct Watch {
@@ -343,6 +372,21 @@ mod tests {
         assert!(Watch::default().update(&t).is_empty());
         assert_eq!(text(&t), "Nader è P3, nessuna sosta, con la benzina arriva in fondo");
         assert_eq!(text(&tele(vec![])), "Nessun compagno in questa gara");
+    }
+
+    #[test]
+    fn gioco_di_squadra() {
+        let m = Mate { num: "41".into(), name: "L. Nader".into(), pos: 6, ..Default::default() };
+        let mut t = Tele { behind_num: "41".into(), gap_behind: Some(0.8), behind_pace: Some((99.6, None)), ahead_num: "7".into(), gap_ahead: Some(4.0), ..tele(vec![m]) };
+        assert_eq!(play_text(&t, 100.0).unwrap(), "Nader dietro è più veloce di 4 decimi: se vi accordate, fai strada e resta in scia");
+        assert_eq!(play_text(&t, 99.7).unwrap(), "Nader dietro ha il tuo passo: non lottate, insieme prendete il 7");
+        t.laps_remain = Some(2);
+        assert!(play_text(&t, 100.0).is_none());
+        // un avversario non è un compagno
+        t = Tele { behind_num: "9".into(), laps_remain: Some(20), ..t };
+        assert!(play_text(&t, 100.0).is_none());
+        t = Tele { ahead_num: "41".into(), gap_ahead: Some(1.0), ahead_pace: Some((100.5, None)), ..t };
+        assert_eq!(play_text(&t, 100.0).unwrap(), "Sei più veloce di Nader di 5 decimi: chiedi strada, senza rischi");
     }
 
     #[test]
