@@ -1097,11 +1097,24 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     // P13: auto ferma o lentissima in pista davanti (entro 800 m), dalle posizioni di un secondo fa
                     let mut slow_ahead_m: Option<f32> = None;
                     let mut faster_behind: Option<f32> = None;
+                    // 20: l'auto più vicina in pista davanti e dietro (secondi), di qualsiasi classe e giro
+                    let (mut near_ahead_s, mut near_behind_s): (Option<f32>, Option<f32>) = (None, None);
                     // I2 (21/12/2026): chi arriva a doppiarti (o di una classe più veloce), per «Bandiera blu: arriva il 33»
                     let mut blue_by = String::new();
                     let mut traffic_ahead_s: Option<f32> = None;
                     if me >= 0 && track_len_m > 0.0 {
                         let pcts: Vec<f32> = (0..64).map(|i| s.get_at("CarIdxLapDistPct", i).map(|v| v.as_f64() as f32).unwrap_or(-1.0)).collect();
+                        let best = f(s, "LapBestLapTime");
+                        if best > 0.0 && pcts[me as usize] >= 0.0 {
+                            for i in (0..64).filter(|i| *i != me as usize && pcts[*i] >= 0.0) {
+                                if s.get_at("CarIdxOnPitRoad", i).map(|v| v.as_bool()).unwrap_or(false) {
+                                    continue;
+                                }
+                                let ahead = (pcts[i] - pcts[me as usize]).rem_euclid(1.0) * best;
+                                near_ahead_s = Some(near_ahead_s.map_or(ahead, |x| x.min(ahead)));
+                                near_behind_s = Some(near_behind_s.map_or(best - ahead, |x| x.min(best - ahead)));
+                            }
+                        }
                         if pct_hist.len() >= 20 {
                             let old = &pct_hist[0];
                             let mine = pcts[me as usize];
@@ -1408,6 +1421,8 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                             engineer::Rejoin { pos, ahead, behind, loss, learned }
                         }),
                         faster_behind,
+                        near_ahead_s,
+                        near_behind_s,
                         tank_l: irsdk::yaml_value(&cur_yaml, "DriverCarFuelMaxLtr", None).and_then(|v| v.parse::<f32>().ok()).map(|m| m * irsdk::yaml_value(&cur_yaml, "DriverCarMaxFuelPct", None).and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0)).filter(|t| *t > 0.0),
                         ahead_num: if ahead_idx >= 0 { overlay::car_brief(ahead_idx as usize).map(|c| c.0).unwrap_or_default() } else { String::new() },
                         behind_num: if behind_idx >= 0 { overlay::car_brief(behind_idx as usize).map(|c| c.0).unwrap_or_default() } else { String::new() },
@@ -1503,7 +1518,11 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     let tip = coach::OUT.lock().unwrap().take();
                     if let Some(text) = tip {
                         if settings.coach && settings.enabled {
-                            eng.coach_tip(text);
+                            if tele.session == "Race" {
+                                eng.race_tip(text, &tele, &settings);
+                            } else {
+                                eng.coach_tip(text);
+                            }
                         }
                     }
                     // P5: pit wall dal vivo ogni 2 secondi (acceso a mano, o in automatico nelle gare del calendario)

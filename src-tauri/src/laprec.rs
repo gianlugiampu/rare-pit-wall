@@ -428,9 +428,6 @@ impl LapRec {
 
     /// P12: confronta il tuo giro pulito con il riferimento (compagno, se scelto e scaricato, altrimenti il tuo migliore)
     fn coach(&mut self, data: &serde_json::Value, ms: f64) {
-        if self.session_type == "Race" {
-            return; // in gara il coach sta zitto
-        }
         let Some(lap) = crate::coach::Lap::from_json(data) else { return };
         let mate = crate::coach::chosen_ref().map(|(_, name, l)| (name, l));
         let (who, reference) = match mate {
@@ -444,7 +441,10 @@ impl LapRec {
             },
         };
         if let Some(text) = crate::coach::advice(&lap, &reference, &who) {
-            *crate::coach::LAST.lock().unwrap() = Some(text.clone());
+            // 20 (22/12/2026): in gara decide l'ingegnere se dirlo (solo quando sei solo, vedi Engineer::race_tip)
+            if self.session_type != "Race" {
+                *crate::coach::LAST.lock().unwrap() = Some(text.clone());
+            }
             *crate::coach::OUT.lock().unwrap() = Some(text);
         }
     }

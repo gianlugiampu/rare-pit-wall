@@ -129,6 +129,9 @@ pub struct Tele {
     pub rejoin: Option<Rejoin>,
     /// P13: auto di una classe più veloce dietro di te in pista (secondi)
     pub faster_behind: Option<f32>,
+    /// 20: auto più vicina in pista davanti e dietro (secondi), di qualsiasi classe e giro; None = nessuna
+    pub near_ahead_s: Option<f32>,
+    pub near_behind_s: Option<f32>,
     /// E4: serbatoio pieno (litri)
     pub tank_l: Option<f32>,
     /// E9/F33: numero, passo (ultimi 3 giri), calo sui suoi migliori e soste di chi è davanti e dietro; le tue soste
@@ -609,6 +612,9 @@ pub struct Engineer {
     brake_at: Option<f64>,
     /// 6: ultima volta con un'auto entro un secondo
     battle_at: Option<Instant>,
+    /// 20: da quando sei solo in pista; giro dell'ultimo consiglio in gara
+    alone_at: Option<Instant>,
+    tip_lap: i32,
 }
 
 impl Engineer {
@@ -739,6 +745,18 @@ impl Engineer {
     /// P12: consiglio del coach (dopo un giro pulito, fuori gara)
     pub fn coach_tip(&mut self, text: String) {
         self.push(text, false);
+    }
+
+    /// 20 (22/12/2026) · coach in gara: solo da soli per un giro intero, al massimo ogni 4 giri. Restano fuori gli ultimi
+    /// 3 giri, il piano risparmio (direbbe il contrario) e i giri lontani dal tuo passo (pioggia, errori, benzina)
+    pub fn race_tip(&mut self, text: String, t: &Tele, s: &Settings) {
+        let alone = self.alone_at.map(|a| a.elapsed().as_secs_f32());
+        let saving = PLAN_SAVE.load(std::sync::atomic::Ordering::SeqCst);
+        if s.info >= 2 && !saving && self.laps_done - self.tip_lap >= 4 && race_tip_ok(t, alone) {
+            self.tip_lap = self.laps_done;
+            *crate::coach::LAST.lock().unwrap() = Some(text.clone());
+            self.push(format!("Strada libera. {text}"), false);
+        }
     }
 
     /// F17 · quanto sono calate le gomme: secondi a giro rispetto all'inizio dello stint (dopo 6 giri)
@@ -1014,6 +1032,8 @@ impl Engineer {
             brake_on: false,
             brake_at: None,
             battle_at: None,
+            alone_at: None,
+            tip_lap: -10,
         }
     }
 
@@ -1025,6 +1045,12 @@ impl Engineer {
         }
         let race = t.session == "Race";
         let quali = t.session.contains("Qualify");
+        // 20 · giri tranquilli: da quando non c'è nessuno vicino
+        if race && is_alone(t) {
+            self.alone_at.get_or_insert_with(Instant::now);
+        } else {
+            self.alone_at = None;
+        }
         self.short = s.short;
         self.secco = s.style == "secco";
         self.straights = s.straights;
@@ -2075,6 +2101,26 @@ fn finish_head(pos: i32, gained: i32, class_win: bool, name: &str) -> String {
     }
 }
 
+/// 20 · solo in pista: nessuno entro 5 secondi davanti e 3 dietro, niente bandiere, non ai box, gara in corso
+fn is_alone(t: &Tele) -> bool {
+    t.session_state == 4
+        && t.on_track
+        && !t.on_pit_road
+        && !t.car_alongside
+        && t.flags & (YELLOW | YELLOW_WAVING | CAUTION | BLUE | BLACK | FURLED) == 0
+        && t.near_ahead_s.is_none_or(|g| g > 5.0)
+        && t.near_behind_s.is_none_or(|g| g > 3.0)
+}
+
+/// 20 · si può dare un consiglio in gara? `alone`: da quanti secondi sei solo
+fn race_tip_ok(t: &Tele, alone: Option<f32>) -> bool {
+    t.last_lap > 0.0
+        && t.best_lap > 0.0
+        && t.last_lap <= t.best_lap * 1.03
+        && alone.is_some_and(|a| a >= t.last_lap)
+        && crate::squadra::remain_laps(t).is_none_or(|r| r > 3.0)
+}
+
 /// 19 · errore che si ripete nella stessa curva, con la causa se si vede dalla frenata (`late` = metri dopo il riferimento)
 fn repeat_text(curve: usize, count: i32, late: Option<f32>) -> String {
     let ord = ["Seconda", "Terza", "Quarta", "Quinta"][(count - 2).clamp(0, 3) as usize];
@@ -2098,6 +2144,36 @@ mod prove_22_12 {
         assert_eq!(finish_head(9, 7, false, "Luca"), "Che rimonta, Luca");
         assert_eq!(finish_head(20, -9, false, "Luca"), "Giornata storta, Luca, capita. La riguardiamo insieme");
         assert_eq!(finish_head(12, -1, false, "Luca"), "Gara finita");
+    }
+
+    #[test]
+    fn coach_quando_sei_solo() {
+        let t = Tele { session: "Race".into(), session_state: 4, on_track: true, last_lap: 100.5, best_lap: 100.0, laps_remain: Some(10), near_ahead_s: Some(6.0), near_behind_s: Some(3.5), ..Default::default() };
+        assert!(is_alone(&t));
+        assert!(!is_alone(&Tele { near_ahead_s: Some(4.0), ..t.clone() }));
+        assert!(!is_alone(&Tele { near_behind_s: Some(2.0), ..t.clone() }));
+        assert!(!is_alone(&Tele { flags: YELLOW, ..t.clone() }));
+        assert!(!is_alone(&Tele { on_pit_road: true, ..t.clone() }));
+        assert!(race_tip_ok(&t, Some(101.0)));
+        assert!(!race_tip_ok(&t, Some(60.0)));
+        assert!(!race_tip_ok(&t, None));
+        assert!(!race_tip_ok(&Tele { laps_remain: Some(3), ..t.clone() }, Some(101.0)));
+        assert!(!race_tip_ok(&Tele { last_lap: 110.0, ..t.clone() }, Some(200.0)));
+        // dal vero: un consiglio, poi niente per 4 giri; con «poche» parole mai
+        let s = Settings { info: 2, ..Default::default() };
+        let mut e = Engineer::new(std::env::temp_dir());
+        e.laps_done = 5;
+        e.alone_at = Instant::now().checked_sub(Duration::from_secs(120));
+        e.race_tip("curva 5".into(), &t, &Settings { info: 1, ..Default::default() });
+        assert_eq!(e.tip_lap, -10);
+        e.race_tip("curva 5".into(), &t, &s);
+        assert_eq!(e.tip_lap, 5);
+        e.laps_done = 8;
+        e.race_tip("curva 5".into(), &t, &s);
+        assert_eq!(e.tip_lap, 5);
+        e.laps_done = 9;
+        e.race_tip("curva 5".into(), &t, &s);
+        assert_eq!(e.tip_lap, 9);
     }
 
     #[test]
