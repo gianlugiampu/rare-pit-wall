@@ -47,6 +47,7 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("primo", "Chiedi: quanto è lontano il primo"),
     ("doppiati", "Chiedi: doppiati davanti"),
     ("cambio", "Chiedi: quando c'è il cambio pilota"),
+    ("box_compagni", "Chiedi: box dei compagni"),
     ("set_poche", "Serena: solo le cose importanti"),
     ("set_tante", "Serena: più informazioni"),
     ("set_volume_su", "Serena: volume più alto"),

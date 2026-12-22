@@ -252,6 +252,12 @@ pub const FRASI: &[(&str, &str)] = &[
     ("quando tocca a me", "cambio"),
     ("chi guida", "cambio"),
     ("chi sale dopo", "cambio"),
+    // I12 (22/12/2026): box dei compagni
+    ("box dei compagni", "box_compagni"),
+    ("box del compagno", "box_compagni"),
+    ("soste dei compagni", "box_compagni"),
+    ("quando si ferma il compagno", "box_compagni"),
+    ("il compagno si è fermato", "box_compagni"),
     ("non dirmi i tempi", "set_no_tempi"),
     ("basta tempi", "set_no_tempi"),
     ("dimmi i tempi", "set_si_tempi"),

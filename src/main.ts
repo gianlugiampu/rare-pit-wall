@@ -94,10 +94,10 @@ async function loadMoments() {
   }
 }
 
-type EngSettings = { enabled: boolean; voice: string | null; volume: number; fuel: boolean; laptime: boolean; gaps: boolean; flags: boolean; race: boolean; strategy: boolean; coach: boolean; coachRef: string; beep: boolean; beepPractice: boolean; beepQuali: boolean; beepRace: boolean; autoPit: boolean; autoPitTyres: string; autoPitMargin: number; discover: boolean; rally: boolean; chain: boolean; pitAnalysis: boolean; handling: boolean; handlingRep: boolean; focus: string; outDevice: string; spotter: boolean; speed: number; short: boolean; info: number; simhub: boolean; style: string; radio: string; straights: boolean };
+type EngSettings = { enabled: boolean; voice: string | null; volume: number; fuel: boolean; laptime: boolean; gaps: boolean; flags: boolean; race: boolean; strategy: boolean; coach: boolean; coachRef: string; beep: boolean; beepPractice: boolean; beepQuali: boolean; beepRace: boolean; autoPit: boolean; autoPitTyres: string; autoPitMargin: number; discover: boolean; rally: boolean; chain: boolean; pitAnalysis: boolean; matePits: boolean; handling: boolean; handlingRep: boolean; focus: string; outDevice: string; spotter: boolean; speed: number; short: boolean; info: number; simhub: boolean; style: string; radio: string; straights: boolean };
 type VoiceStatus = { state: string; percent: number; message: string };
 type EngState = { settings: EngSettings; voices: { id: string; name: string }[]; voiceStatus: VoiceStatus };
-const FLAGS = ["enabled", "laptime", "fuel", "gaps", "flags", "race", "strategy", "coach", "beep", "discover", "rally", "chain", "pitAnalysis", "handling", "handlingRep", "spotter", "short", "simhub", "straights"] as const;
+const FLAGS = ["enabled", "laptime", "fuel", "gaps", "flags", "race", "strategy", "coach", "beep", "discover", "rally", "chain", "pitAnalysis", "matePits", "handling", "handlingRep", "spotter", "short", "simhub", "straights"] as const;
 const BEEPS = [["beepPractice", "e-beep-practice"], ["beepQuali", "e-beep-quali"], ["beepRace", "e-beep-race"]] as const;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -113,6 +113,7 @@ const NOVITA: Record<string, string[]> = {
     "Muretto box: briefing un minuto prima del via (partenza, giri, benzina, limite incidenti), avviso di undercut e overcut quando chi ti precede o ti segue si ferma, riassunto dello stint quando rientri ai box.",
     "Primo e doppiaggi: quanto è lontano il primo della tua classe, quando sta per doppiarti (e il giro in meno da fare), i doppiati davanti a te e il settore dove li prendi. A voce: «quanto è il primo», «doppiati».",
     "Gare a squadre: Serena segue il cambio pilota con il piano dei turni del sito (pagina Strategia). Avvisa chi guida e chi aspetta, e a chi sale riassume la gara. A voce: «cambio pilota», «quando tocca a me». Corretto: chi aspettava il turno scriveva sopra i dati dal vivo di chi guidava.",
+    "Box dei compagni: Serena dice quando un compagno entra ai box, quanto si è fermato e dove rientra; se è collegato al pit wall dal vivo anche i litri messi e quando sta per fermarsi. A voce: «box dei compagni».",
     "Modalità spotter: da spettatore Classifica, Relative, Benzina e Sessione sono viste dalla parte di un compagno. Con il tasto View (scheda Comandi) passi al compagno successivo e cambia anche la telecamera di iRacing. Nuova «Finestra da muretto» per il secondo schermo (scheda Overlay), con i messaggi che Serena legge al pilota.",
     "Danni: Serena dice i secondi di riparazione, le riparazioni veloci che restano e, dopo un giro, quanto perdi e se conviene ripararla. Pioggia: quando la pista si bagna o si asciuga ti dice quando cambiare gomme e quanti litri mettere. Impostazioni a voce: «non dirmi i tempi», «dimmi solo le cose importanti», «parla di più in gara», «radio più forte», «parla corto»… Serena conferma e se lo ricorda.",
     "Partenza: nel giro di formazione la tua posizione e il consiglio per il via; dopo il primo giro quante posizioni hai fatto e chi hai intorno. Qualifica: «giro di lancio» uscendo dai box, poi a ogni giro la posizione, il distacco dal primo e se c'è tempo per un altro tentativo. Memoria della pista: l'ultima gara qui (posizione e giro migliore), il confronto col passo di oggi e la curva dove esci più spesso.",
@@ -543,8 +544,8 @@ window.addEventListener("DOMContentLoaded", async () => {
   // profili veloci (2/12/2026): Gara = solo cose importanti; Allenamento = tutto
   const profile = (race: boolean) => {
     const on: Record<string, boolean> = race
-      ? { enabled: true, laptime: true, fuel: true, gaps: false, flags: true, race: true, strategy: true, coach: false, beep: false, discover: false, rally: false, chain: false, pitAnalysis: true, handling: false, handlingRep: true }
-      : { enabled: true, laptime: true, fuel: true, gaps: true, flags: true, race: true, strategy: true, coach: true, beep: true };
+      ? { enabled: true, laptime: true, fuel: true, gaps: false, flags: true, race: true, strategy: true, coach: false, beep: false, discover: false, rally: false, chain: false, pitAnalysis: true, matePits: true, handling: false, handlingRep: true }
+      : { enabled: true, laptime: true, fuel: true, gaps: true, flags: true, race: true, strategy: true, coach: true, beep: true, matePits: true };
     for (const [k, v] of Object.entries(on)) {
       const el = document.getElementById(`e-${k}`) as HTMLInputElement | null;
       if (el) el.checked = v;

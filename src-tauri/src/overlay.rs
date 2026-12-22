@@ -1680,6 +1680,10 @@ fn blue_is_real(s: &mut irsdk::Irsdk) -> bool {
 pub fn car_brief(idx: usize) -> Option<(String, i32, f32, bool)> {
     DRIVERS.lock().unwrap().list.iter().find(|d| d.idx == idx).map(|d| (d.number.clone(), d.class_id, d.class_lap, d.rare))
 }
+/// I12: auto dei compagni (indice, numero, nome)
+pub fn rare_cars() -> Vec<(usize, String, String)> {
+    DRIVERS.lock().unwrap().list.iter().filter(|d| d.rare).map(|d| (d.idx, d.number.clone(), d.name.clone())).collect()
+}
 static TEAM: Mutex<Vec<i64>> = Mutex::new(Vec::new());
 
 // ——— C7 · Classi personalizzate nelle leghe (11/12/2026) ———

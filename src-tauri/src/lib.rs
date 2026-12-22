@@ -21,6 +21,7 @@ mod overlay;
 mod radio;
 mod frasi;
 mod memoria;
+mod compagni;
 mod squadra;
 mod pitlane;
 mod simhub;
@@ -754,6 +755,8 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
         let mut track_len_m: f32 = 0.0;
         // P13: tempo perso con una sosta, imparato dalle soste delle altre auto
         let mut pit_learn = strategia::PitLearn::default();
+        let mut mates_pit = compagni::Tracker::default();
+        let mut mates_fetch = std::time::Instant::now();
         // F1: battaglia con la stessa auto
         let mut battle = strategia::Battle::default();
         // difesa della posizione: chi ti segue entro un secondo, dove è più forte di te
@@ -880,6 +883,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         }
                         let team_ids = shared.team_ids.lock().unwrap().clone();
                         pit_learn.reset();
+                        mates_pit.reset();
                         squadra::clear();
                         laprec = Some(laprec::LapRec::start(&cur_yaml, subsession.parse().unwrap_or(0), &session, &team_ids, tracker.car_idx.max(0) as usize));
                         fetch_team(&app, shared.clone());
@@ -1225,6 +1229,51 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         leader = mine.as_ref().and_then(|m| squadra::leader(m, &others));
                         lapped = mine.as_ref().and_then(|m| squadra::lapped(m, &others, &SECTORS.lock().unwrap()));
                     }
+                    // I12 · box dei compagni: ingresso, sosta e uscita da iRacing, benzina dal sito
+                    let mut mates = vec![];
+                    if session == "Race" && me >= 0 && s.get("SessionState").map(|v| v.as_i32()) == Some(4) {
+                        let rare: Vec<_> = overlay::rare_cars().into_iter().filter(|c| c.0 != me as usize).collect();
+                        if !rare.is_empty() {
+                            // giri fatti da ogni auto: posizioni e distacchi giusti anche subito dopo una sosta
+                            let progs: Vec<Option<f64>> = (0..64)
+                                .map(|i| {
+                                    let pct = s.get_at("CarIdxLapDistPct", i).map(|v| v.as_f64()).filter(|p| *p >= 0.0)?;
+                                    let lap = s.get_at("CarIdxLap", i).map(|v| v.as_i32()).filter(|l| *l >= 0)?;
+                                    (s.get_at("CarIdxPosition", i).map(|v| v.as_i32()).unwrap_or(0) > 0).then_some(lap as f64 + pct)
+                                })
+                                .collect();
+                            let mine = progs[me as usize];
+                            let seen: Vec<compagni::Seen> = rare
+                                .into_iter()
+                                .filter(|c| c.0 < 64)
+                                .map(|(idx, num, name)| {
+                                    let prog = progs[idx];
+                                    let live = spotter::live_of(idx).unwrap_or_default();
+                                    compagni::Seen {
+                                        idx,
+                                        num,
+                                        name,
+                                        pit: s.get_at("CarIdxOnPitRoad", idx).map(|v| v.as_bool()).unwrap_or(false),
+                                        // CarIdxTrackSurface 1 = in piazzola
+                                        stall: s.get_at("CarIdxTrackSurface", idx).map(|v| v.as_i32()) == Some(1),
+                                        prog,
+                                        pos: prog.map_or(0, |p| 1 + progs.iter().flatten().filter(|x| **x > p).count() as i32),
+                                        ahead: prog.zip(mine).map(|(a, b)| a - b),
+                                        fuel: live.fuel,
+                                        per_lap: live.per_lap,
+                                    }
+                                })
+                                .collect();
+                            let lap_s = pit_learn.pace(me as usize).map(|p| p.0).or_else(|| Some(f(s, "LapBestLapTime")).filter(|x| *x > 0.0));
+                            mates = mates_pit.step(s.get("SessionTime").map(|v| v.as_f64()).unwrap_or(0.0), lap_s, &seen);
+                            // ogni 10 secondi, ogni 4 se un compagno è ai box o è appena uscito
+                            let busy = mates.iter().any(|m| m.pit.is_some() || m.out.is_some_and(|o| o < 30.0));
+                            if st.on_track && mates_fetch.elapsed().as_secs() >= if busy { 4 } else { 10 } {
+                                mates_fetch = std::time::Instant::now();
+                                spotter::fetch(&app, subsession.parse().unwrap_or(0));
+                            }
+                        }
+                    }
                     // I11 · gara a squadre: chi guida (se sei in pista sei tu) e il piano dei turni
                     let team = team_now.as_ref().map(|(name, mine)| {
                         let (turns, mate) = squadra::site();
@@ -1287,6 +1336,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         fast_repairs_left: fast_limit.map(|l| (l - s.get("PlayerCarFastRepairsUsed").map(|v| v.as_i32()).unwrap_or(0)).max(0)),
                         my_tyre_dry: (me >= 0).then(|| s.get_at("CarIdxTireCompound", me as usize).map(|v| v.as_i32())).flatten().filter(|c| *c >= 0).map(|c| c == 0),
                         field_best: (0..64).filter_map(|i| s.get_at("CarIdxBestLapTime", i).map(|v| v.as_f64() as f32)).filter(|x| *x > 0.0).reduce(f32::min),
+                        mates,
                         mate_gap,
                         mate_pos,
                         mate_num,
@@ -2342,6 +2392,8 @@ fn follow_up(last: &str) -> String {
         "primo" => "distacchi",
         "doppiati" => "primo",
         "cambio" => "benzina",
+        "box_compagni" => "compagno",
+        "compagno" => "box_compagni",
         "posizione" => "previsione",
         "previsione" => "margine",
         "tempi" => "coach",

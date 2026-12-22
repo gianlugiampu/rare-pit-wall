@@ -48,6 +48,8 @@ pub struct Settings {
     pub chain: bool,
     /// C5 (11/12/2026): dopo ogni sosta ingresso, corsia e uscita confrontati con il tuo meglio
     pub pit_analysis: bool,
+    /// I12 (22/12/2026): Serena parla delle soste dei compagni
+    pub mate_pits: bool,
     /// T2 (10/12/2026): sottosterzo e sovrasterzo nel consiglio di fine giro; solo i problemi che si ripetono
     pub handling: bool,
     pub handling_rep: bool,
@@ -75,7 +77,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { enabled: true, voice: None, volume: 80, fuel: true, laptime: true, gaps: true, flags: true, race: true, strategy: true, coach: true, coach_ref: "mio".into(), beep: true, beep_practice: true, beep_quali: true, beep_race: false, auto_pit: false, auto_pit_tyres: "iracing".into(), auto_pit_margin: 1.0, discover: false, rally: false, chain: true, pit_analysis: true, handling: true, handling_rep: true, focus: String::new(), out_device: String::new(), spotter: false, speed: 100, short: false, info: 2, simhub: false, style: "calmo".into(), radio: "leggera".into(), straights: true }
+        Settings { enabled: true, voice: None, volume: 80, fuel: true, laptime: true, gaps: true, flags: true, race: true, strategy: true, coach: true, coach_ref: "mio".into(), beep: true, beep_practice: true, beep_quali: true, beep_race: false, auto_pit: false, auto_pit_tyres: "iracing".into(), auto_pit_margin: 1.0, discover: false, rally: false, chain: true, pit_analysis: true, mate_pits: true, handling: true, handling_rep: true, focus: String::new(), out_device: String::new(), spotter: false, speed: 100, short: false, info: 2, simhub: false, style: "calmo".into(), radio: "leggera".into(), straights: true }
     }
 }
 
@@ -189,6 +191,8 @@ pub struct Tele {
     pub lapped: Option<crate::squadra::Lapped>,
     /// I11: gara a squadre (chi guida, turni del piano, dati del compagno); None = gara normale
     pub team: Option<crate::squadra::Team>,
+    /// I12: compagni in gara su altre auto, con le loro soste
+    pub mates: Vec<crate::compagni::Mate>,
 }
 
 /// I7 · cronometro dei settori di tutte le auto, dalla posizione in pista (CarIdxLapDistPct) e dal SessionTime
@@ -596,6 +600,7 @@ pub struct Engineer {
     lapping_said: i32,
     /// I11: cambio pilota
     team_watch: crate::squadra::Watch,
+    mates_watch: crate::compagni::Watch,
 }
 
 impl Engineer {
@@ -996,6 +1001,7 @@ impl Engineer {
             lapped_at: None,
             lapping_said: -1,
             team_watch: Default::default(),
+            mates_watch: Default::default(),
         }
     }
 
@@ -1100,10 +1106,12 @@ impl Engineer {
                 (Some(per), Some(rem)) if per > 0.05 && rem > 0 => per * rem as f32 > t.fuel_l + 0.3,
                 _ => false,
             };
-            if t.ahead_pit && !self.rival_pit_prev.0 && t.gap_ahead.is_some_and(|g| g < 20.0) && !t.ahead_num.is_empty() {
+            // un compagno non è un rivale: delle sue soste parla I12
+            let mate = |num: &str| t.mates.iter().any(|m| m.num == num);
+            if t.ahead_pit && !mate(&t.ahead_num) && !self.rival_pit_prev.0 && t.gap_ahead.is_some_and(|g| g < 20.0) && !t.ahead_num.is_empty() {
                 self.push(format!("Il {} davanti è ai box: spingi adesso, hai pista libera per passarlo con la sosta", t.ahead_num), true);
             }
-            if t.behind_pit && !self.rival_pit_prev.1 && t.gap_behind.is_some_and(|g| g < 20.0) && !t.behind_num.is_empty() {
+            if t.behind_pit && !mate(&t.behind_num) && !self.rival_pit_prev.1 && t.gap_behind.is_some_and(|g| g < 20.0) && !t.behind_num.is_empty() {
                 let text = if need_stop {
                     format!("Il {} dietro si è fermato: rischio undercut, valuta di fermarti al prossimo giro", t.behind_num)
                 } else {
@@ -1170,6 +1178,14 @@ impl Engineer {
             // I11 · gare a squadre: cambio pilota (si parla anche a chi aspetta fuori dalla macchina)
             for (text, important) in self.team_watch.update(t) {
                 self.push(text, important);
+            }
+        }
+        // I12 · box dei compagni (con «poche informazioni» solo a richiesta)
+        if race && t.session_state == 4 && t.on_track {
+            for text in self.mates_watch.update(t) {
+                if s.mate_pits && s.info >= 2 {
+                    self.push(text, false);
+                }
             }
         }
         // I10 · doppiato davanti: lo stesso per almeno 2 secondi, una volta ogni 3 giri per auto e mai più di una frase ogni 20 secondi
@@ -2427,6 +2443,7 @@ pub fn answer(t: &Tele, what: &str) -> String {
         "primo" => crate::squadra::leader_text(t, true),
         "doppiati" => crate::squadra::doppiati_text(t),
         "cambio" => crate::squadra::cambio_text(t),
+        "box_compagni" => crate::compagni::text(t),
         // I9
         "danni" => {
             let fix = t.repair_left + t.opt_repair_left;
