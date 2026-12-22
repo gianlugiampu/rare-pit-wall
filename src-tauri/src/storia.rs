@@ -46,6 +46,11 @@ impl Story {
         self.cars.entry(idx).or_insert_with(|| Car { last_lapc: UNSEEN, ..Default::default() }).number = number.to_string();
     }
 
+    /// Soste fatte finora da ogni auto (muretto sul telefono)
+    pub fn stops(&self) -> std::collections::HashMap<usize, usize> {
+        self.cars.iter().map(|(i, c)| (*i, c.stops.len())).collect()
+    }
+
     pub fn idxs(&self) -> Vec<usize> {
         self.cars.keys().copied().collect()
     }

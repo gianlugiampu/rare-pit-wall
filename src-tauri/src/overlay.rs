@@ -16,6 +16,9 @@ use tauri::{AppHandle, Emitter, EventTarget, Manager, PhysicalPosition, WebviewU
 
 use crate::irsdk;
 
+#[path = "muretto.rs"]
+pub mod muretto;
+
 /// Finestre degli overlay. `item`: l'overlay nelle impostazioni (il radar ha due finestre, una per lato);
 /// `pos`: centro orizzontale e lato alto, in frazioni del monitor principale (posizione di partenza);
 /// `on`: acceso di base; `edge`: -1/1 = striscia fissa al bordo sinistro/destro del monitor principale (radar a luci).

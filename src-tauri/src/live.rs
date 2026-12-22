@@ -165,6 +165,7 @@ impl Tracker {
         json!({
             "lap": lap,
             "lapsRemain": laps_remain,
+            "lapsTotal": s.get("SessionLapsTotal").map(|v| v.as_i32()).filter(|v| *v > 0 && *v < 32000),
             "timeRemain": if laps_remain.is_some() { None } else { time_remain },
             "position": position,
             "classPosition": s.get("PlayerCarClassPosition").map(|v| v.as_i32()).filter(|v| *v > 0),

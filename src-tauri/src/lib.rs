@@ -794,6 +794,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
         let (mut leader, mut lapped) = (None, None);
         // P5: pit wall dal vivo
         let mut tracker = live::Tracker::default();
+        let mut wall = overlay::muretto::Field::default();
         let mut live_key = String::new();
         // P6: momenti salienti della gara
         let mut detector = moments::Detector::default();
@@ -862,6 +863,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         live_key = key;
                         session = irsdk::yaml_value(&cur_yaml, "SessionType", Some(&format!("SessionNum: {num}\n"))).unwrap_or_default();
                         tracker.reset();
+                        wall.reset();
                         let token = load_config(&app).token;
                         // P6: gara finita (cambio di sessione): si mandano i momenti; nuova gara: si riparte
                         if detector.race.subsession != 0 {
@@ -1538,6 +1540,10 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     // I11 · gara a squadre e guida un compagno: i suoi dati li manda il suo PC; qui si chiedono solo il piano dei
                     // turni e la sua benzina, ogni 20 secondi (prima chi aspettava scriveva sopra i dati di chi guidava)
                     let waiting = tele.team.as_ref().is_some_and(|x| !x.me);
+                    // 23 · muretto sul telefono: distacchi di tutte le auto
+                    if on && !waiting {
+                        wall.tick(s);
+                    }
                     if waiting {
                         if on && tick % 400 == 0 {
                             live_watch(&app, serde_json::json!({ "watch": true, "manual": manual, "auto": auto, "subsession": subsession.parse::<i64>().unwrap_or(0), "carIdx": tracker.car_idx, "session": session }));
@@ -1545,8 +1551,10 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     } else if tick % 40 == 0 {
                         if on {
                             let fpl = if fuel_per_lap.is_empty() { None } else { Some(fuel_per_lap.iter().sum::<f32>() / fuel_per_lap.len() as f32) };
-                            let data = tracker.snapshot(s, st.position, st.lap, st.fuel_l, fpl, st.incidents, cars);
+                            let mut data = tracker.snapshot(s, st.position, st.lap, st.fuel_l, fpl, st.incidents, cars);
                             tracker.clear_trace();
+                            let stops = laprec.as_ref().map(|r| r.stops()).unwrap_or_default();
+                            data["field"] = wall.snapshot(s, tracker.car_idx.max(0) as usize, &session, &stops);
                             let body = serde_json::json!({
                                 "manual": manual, "auto": auto, "subsession": subsession.parse::<i64>().unwrap_or(0),
                                 "carIdx": tracker.car_idx, "session": session, "track": track, "car": car, "carNumber": tracker.car_number, "data": data,

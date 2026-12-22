@@ -227,6 +227,11 @@ impl LapRec {
         self.session_name = [self.track_name.clone(), car_name].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
     }
 
+    /// Soste di ogni auto, dalla storia della gara
+    pub fn stops(&self) -> std::collections::HashMap<usize, usize> {
+        self.story.stops()
+    }
+
     /// Una lettura di iRacing (20 volte al secondo)
     pub fn tick(&mut self, s: &mut irsdk::Irsdk) {
         let gi = |s: &mut irsdk::Irsdk, k: &str, i: usize| s.get_at(k, i).map(|v| v.as_i32()).unwrap_or(-1);
