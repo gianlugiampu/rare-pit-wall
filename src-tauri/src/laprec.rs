@@ -136,6 +136,8 @@ pub struct LapRec {
     /// F25: tua posizione di classe al via e alla fine del primo giro (solo in gara)
     start_grid: Option<i32>,
     start_lap1: Option<i32>,
+    /// 27: posizioni giro per giro e soste di tutte le auto (solo in gara)
+    story: crate::storia::Story,
     changed: bool,
     sent_at: Option<Instant>,
 }
@@ -208,6 +210,7 @@ impl LapRec {
             if get("CarIsPaceCar") == "1" || get("IsSpectator") == "1" {
                 continue;
             }
+            self.story.set_number(idx, &get("CarNumber"));
             let mine = idx == self.me || cust == my_cust;
             if !(mine || (cust > 0 && team_ids.contains(&cust))) {
                 continue;
@@ -239,6 +242,22 @@ impl LapRec {
                 self.start_lap1 = Some(cpos);
                 self.changed = true;
             }
+            let time = s.get("SessionTime").map(|v| v.as_f64()).unwrap_or(0.0);
+            let reads: Vec<(usize, crate::storia::Read)> = self
+                .story
+                .idxs()
+                .into_iter()
+                .map(|i| {
+                    let read = crate::storia::Read {
+                        lapc: gi(s, "CarIdxLapCompleted", i),
+                        pos: gi(s, "CarIdxClassPosition", i),
+                        class: gi(s, "CarIdxClass", i),
+                        stall: gi(s, "CarIdxTrackSurface", i) == 1, // InPitStall
+                    };
+                    (i, read)
+                })
+                .collect();
+            self.story.tick(state, time, &reads);
         }
         // tua auto: settori, consumo, incidenti del giro in corso
         let t = s.get("SessionTime").map(|v| v.as_f64()).unwrap_or(0.0);
@@ -466,6 +485,7 @@ impl LapRec {
                 (Some(g), Some(l)) => serde_json::json!({ "grid": g, "lap1": l, "custId": self.my_cust }),
                 _ => serde_json::Value::Null,
             },
+            "story": self.story.json(),
             "startedAt": self.started_at,
             "cars": self.cars.values().filter(|c| !c.laps.is_empty()).collect::<Vec<_>>(),
             // telemetria del tuo giro pulito più veloce (per la pagina Telemetria)

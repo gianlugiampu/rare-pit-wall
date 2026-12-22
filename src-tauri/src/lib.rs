@@ -26,6 +26,7 @@ mod squadra;
 mod pitlane;
 mod simhub;
 mod spotter;
+mod storia;
 mod trackmap;
 mod voice;
 
