@@ -101,14 +101,14 @@ async function commandsPage(): Promise<string> {
     .map((c) => `<div><q>${esc(c.phrases[0])}</q><span>${esc(c.name.replace(/^Chiedi: /, ""))}${c.phrases.length > 1 ? `<em>Anche: ${c.phrases.slice(1).map((p) => `«${esc(p)}»`).join(", ")}</em>` : ""}</span></div>`)
     .join("");
   return (
-    head("Serena", `Comandi a voce <span class="gd-auto">● sempre aggiornata dal programma</span>`, `Tieni premuto il tasto ${kbd("Tieni premuto e parla")}, dì una di queste frasi e lascia il tasto: Serena risponde in cuffia. Funziona senza internet.`) +
+    head("Serena", `Comandi a voce <span class="gd-auto">● sempre aggiornata dal programma</span>`, `Tieni premuto il tasto ${kbd("Tieni premuto e parla")}, dì una di queste frasi, o chiedi con parole tue, e lascia il tasto: Serena risponde in cuffia. Funziona senza internet.`) +
     steps("Per iniziare", [
       "Scheda <b>Voce</b> → <b>Comandi a voce</b> → <b>Scarica i comandi a voce</b> (65 MB, una volta sola).",
       "Scegli il <b>microfono</b> (quello delle cuffie).",
       "In <b>Comandi rapidi</b> assegna un tasto del volante a <b>Tieni premuto e parla</b>.",
     ]) +
     `<div class="gd-sec"><h3 class="d">Le frasi</h3><div class="gd-cmd">${rows || "<p>Elenco non disponibile.</p>"}</div></div>` +
-    tip("Parla dopo aver premuto il tasto e lascialo quando hai finito. Se Serena non capisce, prova una delle altre frasi dello stesso comando.") +
+    tip("Parla dopo aver premuto il tasto e lascialo quando hai finito. Con parole tue conta la parola chiave: benzina, gomme, dietro, sosta, posizione. I nomi dei piloti non li capisce: dì «compagno». Se dice «Non ho capito», usa una delle frasi in elenco.") +
     also(["serena-tasti", "tab-voce", "faq"])
   );
 }

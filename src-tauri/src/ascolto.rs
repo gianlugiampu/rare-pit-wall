@@ -278,6 +278,103 @@ pub const FRASI: &[(&str, &str)] = &[
     ("parlami sui rettilinei", "set_rettilinei"),
 ];
 
+/// 32 (22/12/2026) · comandi detti liberamente: parole chiave cercate nella lettura libera, quando la frase non è una di
+/// quelle in elenco. Vince la prima regola che va bene, quindi prima le più precise. Ogni pezzo deve esserci («a|b» = uno
+/// dei due); si confronta l'inizio della parola, con il punto la parola intera; «!» davanti = non deve esserci.
+const CHIAVI: &[(&str, &[&str])] = &[
+    ("silenzio", &["zitt|silenzio"]),
+    ("silenzio", &["basta|smetti|non.", "parlare|parlarmi"]),
+    ("ripeti", &["ripet"]),
+    ("ripeti", &["non.", "sentito|capito"]),
+    ("set_volume_su", &["alza|aumenta", "volume|voce|radio"]),
+    ("set_volume_giu", &["abbassa|diminui", "volume|voce|radio"]),
+    ("chiama", &["chiama|avvisa", "box|squadra|muretto"]),
+    ("segna", &["segna|salva", "moment|questo"]),
+    ("delta_mate", &["delta", "compagn"]),
+    ("delta_alltime", &["delta", "sempre|record"]),
+    ("delta_session", &["delta", "session|altri"]),
+    ("delta_last", &["delta", "ultim"]),
+    ("delta_best", &["delta", "miglior"]),
+    ("delta", &["delta"]),
+    ("cambio", &["cambio|cambiamo", "pilota"]),
+    ("cambio", &["tocca", "me."]),
+    ("box_compagni", &["compagn", "ferm|sost|box"]),
+    // comandi che cambiano il piano: mai da una domanda
+    ("box_annulla", &["resto|restiamo|rimango", "fuori", "!se.|quanto|conviene|posso"]),
+    ("box_annulla", &["annulla", "box|sosta"]),
+    ("box_annulla", &["non.", "mi.", "fermo|entro.|rientro", "!se.|quando|perché"]),
+    ("box_giro", &["entro.|rientro|fermo", "questo|adesso|subito", "giro|box", "!se.|non.|quando|quanto|quanti|dove|devo|conviene|posso"]),
+    ("piano_risparmio", &["pass|modalità|piano|attiva", "risparmi"]),
+    ("piano_attacco", &["pass|modalità|piano|torn", "attacc|sping"]),
+    // sosta
+    ("sosta", &["quanto|quanti|secondi", "perd|dura|tempo", "sosta|box|ferm"]),
+    ("box", &["dove|posizione", "esco|uscir|usciamo|rientr"]),
+    ("box", &["se.", "ferm"]),
+    ("box", &["mi.|ci.", "ritrov"]),
+    ("benzina", &["serbatoio"]),
+    ("consiglio_box", &["litri"]),
+    ("consiglio_box", &["camb|mett|sosta", "gomm|benz"]),
+    ("consiglio_box", &["quant|quale", "fermo|fermiamo|sosta"]),
+    ("consiglio_box", &["finestra"]),
+    ("consiglio_box", &["quando|devo|dobbiamo|conviene", "ferm|box|entrare|rientrare"]),
+    // compagno e avversari
+    ("compagno", &["compagn"]),
+    ("primo", &["doppia", "mi.|primo"]),
+    ("doppiati", &["doppia"]),
+    ("dietro", &["dietro|insegu|segue|spalle"]),
+    ("dietro", &["mi.", "prend|raggiung"]),
+    ("prendere", &["prend", "riesc|facci|posso|quando|lo.|possiamo"]),
+    ("davanti", &["davanti"]),
+    ("davanti", &["avanti", "prossimo"]),
+    ("prendere", &["riprend|raggiung"]),
+    ("settori", &["settor"]),
+    ("settori", &["dove", "attacc|sorpass|supera"]),
+    ("primo", &["primo|leader", "!giro"]),
+    ("primo", &["testa.", "gara|corsa"]),
+    ("passo", &["passo|vanno", "altri|avversari"]),
+    ("soste", &["soste"]),
+    ("soste", &["fermat", "altri|avversari|chi."]),
+    // auto
+    ("danni", &["dann|botta|ripara|rott"]),
+    ("incidenti", &["incident"]),
+    ("risparmio", &["risparmi"]),
+    ("gomme", &["gomm"]),
+    ("benzina", &["benz|carburant|serbatoio"]),
+    // gara
+    ("posizione", &["posizion", "sono.|siamo."]),
+    ("previsione", &["dove|come|posizione", "arriv|finir|finisc|finiam"]),
+    ("previsione", &["prevision"]),
+    ("posizione", &["zona", "punti"]),
+    ("margine", &["margin|rallent|gestir"]),
+    ("coach", &["perd|recuper|guadagn", "tempo|dove"]),
+    ("coach", &["consigli|migliorar|suggeri"]),
+    ("coach", &["dove|curva", "lento|perd|sbagli"]),
+    ("coach", &["andare|vado|essere", "forte|veloce"]),
+    ("distacchi", &["distacc"]),
+    ("posizione", &["posizion|classific"]),
+    ("posizione", &["giri|quanto", "manc|rest|riman"]),
+    ("meteo", &["piov|piogg|temperatur|meteo|bagnat|asfalt|cald|fredd"]),
+    ("riassunto", &["riassun|situazion"]),
+    ("riassunto", &["fa|fare|facciamo", "punto."]),
+    ("riassunto", &["come", "gara."]),
+    ("tempi", &["temp", "fatt|gir|ultim|mio."]),
+    ("tempi", &["ultimo|andato|miglior|veloce", "giro"]),
+    ("tempi", &["girando|giriamo"]),
+    ("tempi", &["come", "vado|andando"]),
+];
+
+/// 32 · frase libera → azione, dalle parole chiave
+fn keywords(text: &str) -> Option<String> {
+    // l'apostrofo separa: «com'è» → «com è», «dov'è» → «dov è»
+    let t = normalize(text).replace('\'', " ");
+    let words: Vec<&str> = t.split_whitespace().collect();
+    let any = |alts: &str| alts.split('|').any(|a| match a.strip_suffix('.') {
+        Some(w) => words.contains(&w),
+        None => words.iter().any(|w| w.starts_with(a)),
+    });
+    CHIAVI.iter().find(|(_, need)| need.iter().all(|n| n.strip_prefix('!').map_or_else(|| any(n), |no| !any(no)))).map(|(a, _)| a.to_string())
+}
+
 /// Stato mostrato nella scheda Voce
 #[derive(serde::Serialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
@@ -504,8 +601,8 @@ fn worker() -> Option<Sender<Cmd>> {
                                 }
                             }
                         }
-                        let text = engine.as_ref().map(|e| e.recognize(&audio)).unwrap_or_default();
-                        match action_of(&text) {
+                        let (text, action) = engine.as_ref().map(|e| e.understand(&audio)).unwrap_or_default();
+                        match action {
                             Some(a) => {
                                 *LAST.lock().unwrap() = format!("«{text}» → {a}");
                                 if let Some(app) = crate::APP.get() {
@@ -514,8 +611,7 @@ fn worker() -> Option<Sender<Cmd>> {
                             }
                             None => {
                                 // idea 45: cosa ha detto davvero, per aggiungere la frase ai comandi
-                                let free = engine.as_ref().map(|e| e.recognize_free(&audio)).unwrap_or_default();
-                                let heard = if free.is_empty() { text.clone() } else { free };
+                                let heard = text;
                                 *LAST.lock().unwrap() = if heard.is_empty() { "Non ho sentito niente".into() } else { format!("«{heard}»: non ho capito") };
                                 if !heard.is_empty() {
                                     if let Some(app) = crate::APP.get() {
@@ -660,7 +756,17 @@ impl Engine {
         CString::new(word).map(|c| unsafe { (self.find)(self.model, c.as_ptr()) } >= 0).unwrap_or(false)
     }
 
-    /// Testo riconosciuto (una delle frasi, o vuoto)
+    /// Cosa ha detto il pilota e che azione vuole: prima le frasi in elenco, poi la lettura libera con le parole chiave
+    pub fn understand(&self, audio: &[i16]) -> (String, Option<String>) {
+        let text = self.recognize(audio);
+        if let Some(a) = action_of(&text) {
+            return (text, Some(a));
+        }
+        let free = self.recognize_free(audio);
+        let action = action_of(&free).or_else(|| keywords(&free));
+        (if free.is_empty() { text } else { free }, action)
+    }
+
     /// Idea 45: lettura libera (senza l'elenco delle frasi), per sapere cosa ha detto il pilota quando non capisce
     pub fn recognize_free(&self, audio: &[i16]) -> String {
         unsafe {
@@ -677,6 +783,7 @@ impl Engine {
         }
     }
 
+    /// Testo riconosciuto (una delle frasi, o vuoto)
     pub fn recognize(&self, audio: &[i16]) -> String {
         unsafe {
             let rec = (self.rec_new)(self.model, RATE as c_float, self.grammar.as_ptr());
@@ -714,6 +821,62 @@ mod tests {
         assert_eq!(normalize("  Quanta BENZINA, ho? "), "quanta benzina ho");
         assert_eq!(normalize("chi è davanti"), "chi è davanti");
         assert_eq!(resample(&[0.0; 48_000], 48_000).len(), 16_000);
+    }
+
+    #[test]
+    fn parole_chiave() {
+        for (f, a) in [
+            ("senti quanta benza mi rimane", "benzina"),
+            ("mi sta prendendo quello dietro", "dietro"),
+            ("secondo te riesco a prendere quello davanti", "prendere"),
+            ("va bene entro ai box questo giro", "box_giro"),
+            ("no aspetta resto fuori ancora un giro", "box_annulla"),
+            // le domande non cambiano il piano
+            ("devo entrare ai box questo giro", "consiglio_box"),
+            ("se mi fermo adesso ai box dove esco", "box"),
+            ("non mi fermo questo giro", "box_annulla"),
+        ] {
+            assert_eq!(keywords(f).as_deref(), Some(a), "{f}");
+        }
+        assert_eq!(keywords("che bella giornata oggi"), None);
+        // ogni azione delle parole chiave esiste davvero
+        for (a, _) in CHIAVI {
+            assert!(FRASI.iter().any(|(_, x)| x == a), "{a}");
+        }
+        // le frasi in elenco, lette in modo libero, non devono finire su un comando che cambia il piano
+        for (f, a) in FRASI {
+            if let Some(k) = keywords(f).filter(|k| k != a) {
+                assert!(!["box_giro", "box_annulla", "piano_risparmio", "piano_attacco", "silenzio"].contains(&k.as_str()), "{f}: {k} invece di {a}");
+            }
+        }
+    }
+
+    /// Prova vera: PROVA_DIR con «frasi.tsv» (azione, frase) e «w16/NN-voce.wav» a 16 kHz mono
+    #[test]
+    #[ignore]
+    fn frasi_libere() {
+        let e = Engine::load(&PathBuf::from(std::env::var("VOSK_DIR").unwrap())).unwrap();
+        let dir = PathBuf::from(std::env::var("PROVA_DIR").unwrap());
+        let list = std::fs::read_to_string(dir.join("frasi.tsv")).unwrap();
+        let (mut ok, mut wrong, mut n) = (0, 0, 0);
+        for (i, line) in list.lines().enumerate() {
+            let (want, phrase) = line.split_once('\t').unwrap();
+            for v in ["serena", "elsa", "cosimo", "rumore"] {
+                let Ok(wav) = std::fs::read(dir.join(format!("w16/{:02}-{v}.wav", i + 1))) else { continue };
+                let at = wav.windows(4).position(|w| w == b"data").unwrap() + 8;
+                let pcm: Vec<i16> = wav[at..].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
+                let (text, a) = e.understand(&pcm);
+                let a = a.unwrap_or_else(|| "-".into());
+                n += 1;
+                if a == want {
+                    ok += 1;
+                } else {
+                    wrong += (a != "-") as i32;
+                    println!("ERR {v}: «{phrase}» sentito «{text}» → {a}, giusto {want}");
+                }
+            }
+        }
+        println!("TOT {ok} giuste su {n}, {wrong} comandi sbagliati");
     }
 
     /// Prova manuale: Vosk scrive «Ignoring word missing in vocabulary» per le parole che il modello non conosce
