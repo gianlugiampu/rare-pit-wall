@@ -628,3 +628,11 @@ body.vis-hide { visibility: hidden; }
 .incontro .row { display: flex; gap: 8px; align-items: center; font-size: 13px; margin-top: 3px; }
 .incontro .row b { color: #fff; }
 .incontro .mcls { font-size: 10px; font-weight: 700; padding: 0 6px; border-radius: 3px; color: #000; background: #4da3ff; flex: none; }
+
+/* Modalità spotter (22/12/2026) */
+.sp-none { padding: 10px; max-width: 250px; color: var(--lap-slow); }
+.benzina.no-live > .kv, .benzina.no-live > .tank { display: none; }
+.segui { width: 250px; }
+.sg-b { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; }
+.sg-b b { display: block; font-size: 16px; }
+.kbd { border: 1px solid var(--purple-300); border-radius: 4px; padding: 1px 6px; font-size: 11px; font-weight: 700; color: #fff; }

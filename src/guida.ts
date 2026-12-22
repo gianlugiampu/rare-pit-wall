@@ -65,6 +65,7 @@ const OV: Record<string, { tip?: string; also?: string[]; note?: string }> = {
   testa: { tip: "In gara guarda il settore verde verso chi ti precede: è lì che puoi preparare il sorpasso.", also: ["ov-relative"] },
   incontro: { tip: "Serve il cronometro del programma: i calcoli partono dopo un giro. Le curve sono quelle del Coach; senza riferimento dice i metri dal traguardo.", also: ["ov-arriva", "ov-relative"] },
   sosta: { tip: "Il «meglio» è quello della sessione: la prima sosta diventa il riferimento. Serena dice lo stesso a voce (scheda Voce → Ingresso e uscita box).", also: ["ov-aibox"] },
+  segui: { tip: "Assegna un tasto a «Spotter: View» nella scheda Comandi. Se inquadri un compagno da iRacing, gli overlay lo seguono da soli.", also: ["muretto", "ov-benzina"] },
   giroveloce: { tip: "Con «Solo Rare» compare solo quando tu o un compagno fate il giro più veloce.", also: ["ov-classifica"] },
   pedali: { tip: "Utile in allenamento per vedere se freni a fondo o se dai gas troppo presto in uscita.", also: ["ov-tracce"] },
 };
@@ -249,6 +250,24 @@ const PAGES: Page[] = [
         ["Comandi", "Tasti del volante e comandi a voce: hanno le loro pagine."],
       ]) +
       also(["serena-comandi", "serena-tasti", "serena-coach", "serena-spotter"]),
+  },
+  {
+    id: "muretto", group: "Schede", title: "Modalità spotter e muretto", words: "spotter spettatore view compagno seguire telecamera muretto finestra secondo schermo benzina messaggi",
+    body: () =>
+      head("Schede", "Modalità spotter e muretto", "Quando guardi la gara di un compagno, vedi tutto dalla sua parte.") +
+      steps("Come si usa", [
+        "Entra nella sessione di iRacing come <b>spettatore</b>: gli overlay seguono da soli un compagno. Se sei in garage, premi <b>View</b>.",
+        "Scheda <b>Comandi</b> → assegna un tasto a <b>Spotter: View</b>. A ogni pressione passi al compagno successivo e cambia anche la telecamera.",
+        "Scheda <b>Overlay</b> → <b>Apri la finestra da muretto</b> per avere tutto in una finestra, sul secondo schermo.",
+      ]) +
+      kv("Cosa sapere", [
+        ["Overlay", "Restano solo quelli utili per seguire un compagno (Classifica, Relative, Benzina, Sessione, Mappa…). Pedali, Delta e Radar tornano quando guidi."],
+        ["Chi si può seguire", "I piloti del team in quella sessione con il numero cliente iRacing salvato sul sito."],
+        ["Benzina e incidenti", "Arrivano dal PC del compagno: gli servono Rare Pit Wall aperto e il pit wall dal vivo acceso. Senza, vedi tutto il resto."],
+        ["Messaggi al pilota", "Dalla finestra da muretto, pronti o scritti da te: li legge la sua Serena. La finestra ti dice quando sono arrivati."],
+        ["Regia automatica", "Se è accesa la modalità spotter non parte da sola: si accende con View, e la regia si ferma."],
+      ]) +
+      also(["ov-segui", "ov-benzina", "tab-voce"]),
   },
   { id: "serena-comandi", group: "Serena", title: "Comandi a voce", words: "comandi voce frasi microfono parla benzina distacchi delta gomme meteo ripeti silenzio riassunto", body: commandsPage },
   { id: "serena-tasti", group: "Serena", title: "Tasti sul volante", words: "tasti volante pulsanti button box tastiera assegna comandi rapidi", body: buttonsPage },

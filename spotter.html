@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Muretto · Rare Pit Wall</title>
+    <link rel="stylesheet" href="/src/overlay.css" />
+    <link rel="stylesheet" href="/src/spotter.css" />
+    <script type="module" src="/src/spotter.ts" defer></script>
+  </head>
+  <body>
+    <main>
+      <div id="bar"><button type="button" id="view">View</button><div id="team"></div></div>
+      <p id="empty" hidden></p>
+      <div id="cols">
+        <div id="c1"></div>
+        <div id="c2"></div>
+        <div id="c3">
+          <div class="panel" id="fuel"></div>
+          <div class="panel" id="msgs">
+            <div class="head"><div class="pattern"></div><span class="mark"></span><span class="d t">Messaggi al pilota</span></div>
+            <div id="quick"></div>
+            <form id="own"><input id="text" maxlength="100" placeholder="Scrivi un messaggio" aria-label="Messaggio al pilota" /><button type="submit">Invia</button></form>
+            <p id="say" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

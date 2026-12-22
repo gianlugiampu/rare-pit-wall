@@ -6,6 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 import { DEFS, item, opt, type Config, type Item } from "./overlay-defs";
+import { clock, FLAGS, followed, fuelPer, lapsToGo, type Spot } from "./overlay-calc";
 import { buildClassifica, buildMappa, buildRelative, demoCars, demoDrivers, buildLinea, demoMap, driverOf, onMapDirection, setDrivers, setMap, setNicks, type Car, type CarView, type Drivers, type TrackMap } from "./overlay-cars";
 
 type Fast = {
@@ -44,6 +45,8 @@ type Slow = {
   pitStallPct?: number | null; pitLimitKmh?: number | null; tyreTemp?: number[][]; tyreWear?: number[][];
   /** R5: valori di iRacing per «Dato a scelta» */
   data?: Record<string, number>;
+  /** modalità spotter (22/12/2026) */
+  spot?: Spot | null;
 };
 type Frame = { fast: Fast; slow?: Slow; cars?: Car[] };
 type View = { el: HTMLElement; update: (f: Fast, s: Slow | null, cars?: Car[] | null) => void };
@@ -62,11 +65,6 @@ function lapTime(s: number | null | undefined, dec = 2): string {
   return m ? `${m}:${sec}` : sec;
 }
 const fmtDelta = (d: number) => `${d > 0 ? "+" : d < 0 ? "-" : ""}${Math.abs(d).toFixed(2)}`;
-function clock(sec: number): string {
-  const s = Math.max(0, Math.floor(sec));
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
-  return h ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${m}:${String(r).padStart(2, "0")}`;
-}
 function span(html: string, cls = ""): HTMLSpanElement {
   const e = document.createElement("span");
   if (cls) e.className = cls;
@@ -74,14 +72,6 @@ function span(html: string, cls = ""): HTMLSpanElement {
   return e;
 }
 const tone = (d: number | null) => (d == null ? "muted" : d < 0 ? "pb" : d > 0 ? "bad" : "");
-
-/** Giri che mancano alla fine (gara a giri o a tempo) */
-function lapsToGo(s: Slow, f: Fast): number | null {
-  if (s.lapsRemain != null) return s.lapsRemain + (1 - f.lapPct);
-  const ref = s.bestLap ?? s.lastLap;
-  if (s.timeRemain != null && ref) return Math.ceil(s.timeRemain / ref) + 1 - f.lapPct;
-  return null;
-}
 
 // Delta, tempo di riferimento e nota dallo stesso giro (usato dal Delta e dalla barra del delta)
 function computeDelta(r: string, f: Fast, sl: Slow | null): { d: number | null; refT: number | null; note: string } {
@@ -288,14 +278,6 @@ function buildDelta(it: Item): View {
 }
 
 // ——— Sessione ———
-const FLAGS: [number, string, string, string][] = [
-  [0x10000 | 0x20000, "NERA", "#000", "#fff"],
-  [0x10, "ROSSA", "var(--lap-invalid)", "#fff"],
-  [0x1, "SCACCHI", "#fff", "#111"],
-  [0x8 | 0x100 | 0x4000 | 0x8000, "GIALLA", "var(--lap-slow)", "#111"],
-  [0x20, "BLU", "#2f6fd6", "#fff"],
-  [0x2, "ULTIMO GIRO", "#fff", "#111"],
-];
 function buildSessione(it: Item): View {
   const o = (k: string) => opt(it, "sessione", k);
   const el = document.createElement("div");
@@ -321,7 +303,7 @@ function buildSessione(it: Item): View {
       set("clock", `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`);
       if (!s) return;
       set("end", s.lapsRemain != null ? (s.lapsRemain <= 1 ? "ultimo giro" : `${s.lapsRemain} giri`) : s.timeRemain != null ? clock(s.timeRemain) : dash);
-      set("incidents", f.connected ? `${s.incidents}x${s.incLimit ? `/${s.incLimit}` : ""}` : dash);
+      set("incidents", f.connected && (!followed(s) || followed(s)!.live) ? `${s.incidents}x${s.incLimit ? `/${s.incLimit}` : ""}` : dash);
       set("bias", s.brakeBias != null ? `${s.brakeBias.toFixed(1).replace(".", ",")}%` : dash);
       set("track", s.trackTemp != null ? `${Math.round(s.trackTemp)}°` : dash);
       set("air", s.airTemp != null ? `${Math.round(s.airTemp)}°` : dash);
@@ -337,15 +319,6 @@ function buildSessione(it: Item): View {
 }
 
 // ——— Benzina ———
-/** B1 (8/12/2026): consumo a giro scelto dal pilota, senza i giri con la safety car (ultimi 5, ultimi 10, tutti, il peggiore) */
-function fuelPer(s: Slow, mode: string): number | null {
-  const h = s.fuelHist;
-  if (!h?.length || mode === "5") return s.fuelAvg;
-  if (mode === "max") return Math.max(...h);
-  const l = mode === "10" ? h.slice(-10) : h;
-  return l.reduce((a, b) => a + b, 0) / l.length;
-}
-
 function buildBenzina(it: Item): View {
   const o = (k: string) => opt(it, "benzina", k);
   const el = document.createElement("div");
@@ -385,6 +358,11 @@ function buildBenzina(it: Item): View {
   tank.className = "tank";
   tank.innerHTML = "<i></i>";
   if (o("bar")) el.append(tank);
+  // modalità spotter: benzina del compagno, se il suo PC la manda
+  const none = document.createElement("div");
+  none.className = "sp-none";
+  none.hidden = true;
+  el.append(none);
   const set = (k: string, v: string, cls = "") => {
     const e = rows[k]?.lastElementChild as HTMLElement | undefined;
     if (!e) return;
@@ -395,6 +373,16 @@ function buildBenzina(it: Item): View {
     el,
     update(f, s) {
       if (!s) return;
+      const mate = followed(s);
+      const missing = !!mate && !mate.live;
+      none.hidden = !missing;
+      el.classList.toggle("no-live", missing);
+      if (missing) {
+        none.textContent = `Benzina di ${mate!.name} non disponibile: serve Rare Pit Wall con il pit wall dal vivo acceso sul suo PC.`;
+        (head.lastElementChild as HTMLElement).textContent = mate!.name;
+        win.hidden = save.hidden = left.hidden = true;
+        return;
+      }
       const per = fuelPer(s, String(o("avgMode")));
       const laps = per ? s.fuel / per : null;
       const togo = lapsToGo(s, f);
@@ -981,6 +969,29 @@ function trendBars(hist: number[], _isAhead: boolean): string {
   return `<span class="trend">${hist.map((h) => `<i style="height:${max === min ? 7 : 4 + Math.round((6 * (max - h)) / (max - min))}px"></i>`).join("")}</span>`;
 }
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// ——— Modalità spotter (22/12/2026): chi stai seguendo ———
+function buildSegui(it: Item): View {
+  const el = document.createElement("div");
+  el.className = "panel segui tab";
+  el.innerHTML = `${headHtml("Stai seguendo")}<div class="sg-b"><span><b></b><span class="muted"></span></span><span class="sg-k"></span></div>`;
+  const r = el.querySelector(".r") as HTMLElement, name = el.querySelector("b") as HTMLElement, sub = el.querySelector(".sg-b .muted") as HTMLElement, key = el.querySelector(".sg-k") as HTMLElement;
+  return {
+    el,
+    update(_f, s) {
+      if (!s) return;
+      const spot = s.spot && s.spot.idx >= 0 ? s.spot : cfg.edit ? { idx: 1, key: "V", team: [{ idx: 1, number: "28", name: "G. Giampuzzo", pos: 3, live: null }] } : null;
+      const me = spot?.team.find((x) => x.idx === spot.idx);
+      if (!spot || !me) return;
+      r.textContent = `${spot.team.indexOf(me) + 1} di ${spot.team.length}`;
+      name.textContent = me.name;
+      sub.textContent = `${me.pos > 0 ? `P${me.pos} · ` : ""}n. ${me.number}`;
+      key.hidden = !opt(it, "segui", "key") || !spot.key;
+      key.innerHTML = `<span class="kbd"></span> View`;
+      (key.firstElementChild as HTMLElement).textContent = spot.key;
+    },
+  };
+}
 
 // ——— Box del pit wall (P8.4): compare solo quando arriva un messaggio ———
 let boxMsg: { author: string; text: string; at: number } | null = null;
@@ -2495,7 +2506,7 @@ function buildIncidenti(it: Item): View {
 }
 
 const BUILDERS: Record<string, (it: Item) => View> = {
-  delta: buildDelta, sessione: buildSessione, benzina: buildBenzina, pedali: buildPedali,
+  segui: buildSegui, delta: buildDelta, sessione: buildSessione, benzina: buildBenzina, pedali: buildPedali,
   relative: carView(buildRelative), classifica: carView(buildClassifica),
   radar: buildRadar, box: buildBox, stratega: buildStratega, bandiere: buildBandiere,
   frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar, tempi: buildTempi, benzinamini: buildBenzinaMini, countdown: buildCountdown, cartello: buildCartello,

@@ -51,6 +51,9 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("set_tante", "Serena: più informazioni"),
     ("set_volume_su", "Serena: volume più alto"),
     ("set_volume_giu", "Serena: volume più basso"),
+    // modalità spotter (22/12/2026)
+    ("view", "Spotter: View, passa al prossimo compagno"),
+    ("muretto", "Spotter: apri la finestra da muretto"),
     ("davanti", "Chiedi: chi ho davanti"),
     ("dietro", "Chiedi: chi ho dietro"),
 ];
@@ -134,6 +137,17 @@ pub fn on_shortcut_released(_app: &AppHandle, sc: &tauri_plugin_global_shortcut:
     }
 }
 
+/// Tasto assegnato a un'azione, da mostrare (vuoto se non c'è)
+pub fn bound(action: &str) -> String {
+    let st = STATE.lock().unwrap();
+    let Some(b) = st.bindings.get(action) else { return String::new() };
+    match (&b.key, b.button) {
+        (Some(k), _) => k.replace("Control", "Ctrl").replace("Shift", "Maiusc").replace("Key", "").replace("Digit", ""),
+        (None, Some(n)) => format!("tasto {n}"),
+        _ => String::new(),
+    }
+}
+
 /// Esegue un'azione
 pub fn run(app: &AppHandle, action: &str) {
     match action {
@@ -143,6 +157,10 @@ pub fn run(app: &AppHandle, action: &str) {
         "delta_last" => crate::overlay::set_delta(app, "last"),
         "delta_mate" => crate::overlay::set_delta(app, "mate"),
         "delta_alltime" => crate::overlay::set_delta(app, "alltime"),
+        "view" => crate::spotter::press(),
+        "muretto" => {
+            tauri::async_runtime::spawn(crate::spotter::spotter_open(app.clone()));
+        }
         "parla" => crate::ascolto::start(),
         "segna" => crate::MARK.store(true, std::sync::atomic::Ordering::Relaxed),
         "chiama" => {

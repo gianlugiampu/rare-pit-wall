@@ -45,6 +45,8 @@ pub const KINDS: &[Kind] = &[
     Kind { on: false, ..kind("cartello", "Cartello del box", (300.0, 70.0), (0.5, 0.3)) },
     kind("sessione", "Sessione", (350.0, 26.0), (0.5, 0.14)),
     kind("benzina", "Benzina", (190.0, 130.0), (0.88, 0.66)),
+    // modalità spotter (22/12/2026): si vede solo mentre segui un compagno
+    kind("segui", "Spotter: chi segui", (250.0, 70.0), (0.5, 0.05)),
     kind("pedali", "Pedali", (340.0, 74.0), (0.66, 0.86)),
     kind("mappa", "Mappa", (230.0, 170.0), (0.1, 0.55)),
     // Coach in overlay (bozza v1 approvata il 25/11/2026), spenti di base
@@ -142,6 +144,8 @@ pub struct Settings {
     pub per_session: bool,
     /// F39 · regia automatica: da spettatore o nel replay, l'inquadratura va sulla battaglia più vicina
     pub director: bool,
+    /// modalità spotter (22/12/2026): da spettatore gli overlay seguono da soli un compagno
+    pub spotter: bool,
     /// F21 · modalità notte degli overlay: "auto" (quando in iRacing è notte), "sempre", "mai"
     pub night: String,
     /// aspetto (2/12/2026): "rare" (viola) o "neutro" (grigio)
@@ -174,7 +178,7 @@ pub struct Preset {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { enabled: false, show: "pista".into(), items: BTreeMap::new(), layouts: BTreeMap::new(), stream: false, light: false, per_car: true, cars: BTreeMap::new(), per_session: false, director: false, night: "auto".into(), theme: "rare".into(), presets: Vec::new(), active_preset: String::new(), nicks: BTreeMap::new() }
+        Settings { enabled: false, show: "pista".into(), items: BTreeMap::new(), layouts: BTreeMap::new(), stream: false, light: false, per_car: true, cars: BTreeMap::new(), per_session: false, director: false, spotter: true, night: "auto".into(), theme: "rare".into(), presets: Vec::new(), active_preset: String::new(), nicks: BTreeMap::new() }
     }
 }
 
@@ -463,6 +467,8 @@ impl Settings {
 struct Game {
     iracing: bool,
     on_track: bool,
+    /// si sta seguendo un compagno (modalità spotter)
+    spot: bool,
 }
 
 #[derive(Default)]
@@ -504,7 +510,7 @@ fn monitor_key(app: &AppHandle) -> String {
 }
 
 /// Il punto è dentro uno dei monitor? (se un monitor è stato staccato, l'overlay torna alla posizione di partenza)
-fn on_some_monitor(app: &AppHandle, x: i32, y: i32) -> bool {
+pub fn on_some_monitor(app: &AppHandle, x: i32, y: i32) -> bool {
     app.available_monitors().unwrap_or_default().iter().any(|m| {
         let (p, s) = (m.position(), m.size());
         x >= p.x && y >= p.y && x < p.x + s.width as i32 - 20 && y < p.y + s.height as i32 - 20
@@ -561,18 +567,20 @@ fn click_through(_w: &WebviewWindow, _on: bool) {}
 
 /// Apre, chiude e aggiorna le finestre degli overlay secondo impostazioni, iRacing e tasto rapido
 pub fn sync(app: &AppHandle) {
-    let (settings, edit, show) = {
+    let (settings, edit, show, spot) = {
         let st = STATE.lock().unwrap();
         let s = &st.settings;
         let when = match s.show.as_str() {
             "sempre" => true,
             "iracing" => st.game.iracing,
-            _ => st.game.on_track,
+            _ => st.game.on_track || st.game.spot,
         };
-        (s.clone(), st.edit, s.enabled && (st.edit || (!st.hidden && when)))
+        (s.clone(), st.edit, s.enabled && (st.edit || (!st.hidden && when)), st.game.spot && !st.edit)
     };
     for k in KINDS {
         let mut want = show && settings.item(k.item).on;
+        // seguendo un compagno restano solo gli overlay che parlano di lui
+        want = want && (!spot || crate::spotter::ITEMS.contains(&k.item)) && (k.item != "segui" || spot || edit);
         // radar: barre, luci ai bordi o tutte e due (di base le barre)
         if k.item == "radar" {
             let style = settings.item("radar").opts.get("style").and_then(|v| v.as_str()).unwrap_or("barre").to_string();
@@ -1253,7 +1261,7 @@ struct Fast {
 }
 
 /// Dati lenti (4 volte al secondo): giri, tempi, benzina, sessione
-#[derive(Serialize, Default)]
+#[derive(Serialize, Default, Clone)]
 #[serde(rename_all = "camelCase")]
 struct Slow {
     session: String,
@@ -1309,6 +1317,8 @@ struct Slow {
     data: BTreeMap<String, f32>,
     /// C5: ultima sosta divisa in ingresso, corsia e uscita, con il tuo meglio della sessione
     pit_report: Option<crate::pitlane::Report>,
+    /// modalità spotter: chi si segue e i compagni in sessione (assente = dati tuoi)
+    spot: Option<crate::spotter::View>,
 }
 
 /// R5 · variabili di iRacing che si possono scegliere nell'overlay «Dato a scelta»
@@ -1853,6 +1863,32 @@ pub fn sectors(yaml: &str) -> Vec<f32> {
         .collect()
 }
 
+/// Sei iscritto alla sessione come spettatore?
+fn is_spectator(yaml: &str) -> bool {
+    let me = irsdk::yaml_value(yaml, "DriverCarIdx", None).unwrap_or_default();
+    entries(yaml, "Drivers:", "CarIdx").iter().any(|d| d.get("CarIdx").copied() == Some(me.as_str()) && d.get("IsSpectator").copied() == Some("1"))
+}
+
+/// Modalità spotter: gli stessi dati, ma dalla parte dell'auto `i` (tempi da iRacing, benzina e incidenti dal suo PC)
+fn see_as(v: &mut Slow, s: &mut irsdk::Irsdk, i: usize, live: Option<crate::spotter::Live>) {
+    let (r_best, r_last, _) = RESULTS.lock().unwrap().get(&i).copied().unwrap_or((0.0, 0.0, 0));
+    let sec = |s: &mut irsdk::Irsdk, k: &str| s.get_at(k, i).map(|x| x.as_f64() as f32).filter(|x| *x > 0.0);
+    v.me = i as i32;
+    v.lap = s.get_at("CarIdxLap", i).map(|x| x.as_i32()).unwrap_or(0).max(0);
+    v.last_lap = sec(s, "CarIdxLastLapTime").or(Some(r_last).filter(|x| *x > 0.0));
+    v.best_lap = sec(s, "CarIdxBestLapTime").or(Some(r_best).filter(|x| *x > 0.0));
+    let done = s.get_at("CarIdxLapCompleted", i).map(|x| x.as_i32()).unwrap_or(0).max(0);
+    let l = live.unwrap_or_default();
+    v.laps_remain = l.laps_remain.or(v.laps_total.map(|t| (t - done).max(0)));
+    v.fuel = l.fuel.unwrap_or(0.0);
+    v.fuel_avg = l.per_lap;
+    v.fuel_last = None;
+    v.fuel_hist = vec![];
+    v.fuel_max = l.tank;
+    v.incidents = l.incidents.unwrap_or(0);
+    v.brake_bias = None;
+}
+
 /// Secondo lettore di iRacing, solo per gli overlay: 60 Hz quando ce n'è almeno uno aperto, altrimenti 4 Hz
 /// (basta per sapere se si è in pista e farli comparire da soli).
 fn start_reader(app: AppHandle) {
@@ -1882,6 +1918,11 @@ fn start_reader(app: AppHandle) {
         let mut registro = RaceLog::default();
         // R0 (10/12/2026): cronometro su 200 punti del giro per ordine dal vivo e distacchi
         let mut timing = crate::timing::Timing::default();
+        // modalità spotter: compagno seguito, sessione, se guardi soltanto, e i dati visti da lui
+        let mut follow = crate::spotter::Follow::default();
+        let (mut sub_id, mut watching, mut mate_drives): (i64, bool, bool) = (0, false, false);
+        let mut spot_view: Option<Slow> = None;
+        let mut spot_fetch = std::time::Instant::now() - Duration::from_secs(60);
         loop {
             if sdk.is_none() {
                 sdk = irsdk::Irsdk::open();
@@ -2015,6 +2056,13 @@ fn start_reader(app: AppHandle) {
                         let pct = irsdk::yaml_value(&yaml, "DriverCarMaxFuelPct", None).and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0);
                         slow.fuel_max = max.map(|m| m * pct).filter(|m| *m > 0.0);
                         slow.sectors = sectors(&yaml);
+                        let new_sub = irsdk::yaml_value(&yaml, "SubSessionID", None).and_then(|v| v.parse().ok()).unwrap_or(0);
+                        if new_sub != sub_id {
+                            sub_id = new_sub;
+                            crate::spotter::clear();
+                        }
+                        mate_drives = crate::squadra::driver_now(&yaml).is_some_and(|(_, me)| !me);
+                        watching = irsdk::yaml_value(&yaml, "SimMode", None).as_deref() != Some("replay") && (mate_drives || is_spectator(&yaml));
                         *RESULTS.lock().unwrap() = parse_results(&yaml, num);
                         // «TrackLength: 7.00 km»
                         slow.track_len_m = irsdk::yaml_value(&yaml, "TrackLength", None)
@@ -2145,10 +2193,58 @@ fn start_reader(app: AppHandle) {
                         slow.fuel_avg = (!last5.is_empty()).then(|| last5.iter().sum::<f32>() / last5.len() as f32);
                         slow.fuel_hist = per_lap.clone();
                     }
+                    // modalità spotter: gli overlay si vedono dalla parte del compagno seguito
+                    let (presses, pick) = crate::spotter::requests();
+                    if tick % 15 == 0 || presses > 0 || pick.is_some() {
+                        let wall = app.get_webview_window(crate::spotter::WALL_LABEL).is_some();
+                        let mine = if watching { -1 } else { slow.me };
+                        let team: Vec<crate::spotter::Mate> = DRIVERS
+                            .lock()
+                            .unwrap()
+                            .list
+                            .iter()
+                            .filter(|d| (d.rare && d.idx as i32 != mine) || (mate_drives && d.idx as i32 == slow.me))
+                            .map(|d| crate::spotter::Mate { idx: d.idx, number: d.number.clone(), name: d.name.clone() })
+                            .collect();
+                        let auto = { let st = STATE.lock().unwrap(); st.settings.spotter && !st.settings.director };
+                        let input = crate::spotter::Input { connected: true, on_track: game.on_track, watching, auto, wall, cam: fast.cam };
+                        let step = follow.step(input, &team, presses, pick);
+                        if let Some(n) = &step.camera {
+                            camera_on(n);
+                        }
+                        if step.nobody {
+                            crate::say_text("Nessun compagno in questa sessione");
+                        }
+                        crate::spotter::set_now(sub_id, step.idx);
+                        if (step.idx.is_some() || wall) && spot_fetch.elapsed() > Duration::from_millis(2000) {
+                            spot_fetch = std::time::Instant::now();
+                            crate::spotter::fetch(&app, sub_id);
+                        }
+                        spot_view = (step.idx.is_some() || wall).then(|| {
+                            let mut v = slow.clone();
+                            let pos = |s: &mut irsdk::Irsdk, i: usize| s.get_at("CarIdxPosition", i).map(|v| v.as_i32()).filter(|p| *p > 0).unwrap_or_else(|| RESULTS.lock().unwrap().get(&i).map_or(0, |r| r.2));
+                            let rows = team.iter().map(|m| crate::spotter::Row { idx: m.idx, number: m.number.clone(), name: m.name.clone(), pos: pos(s, m.idx), live: crate::spotter::live_of(m.idx) }).collect();
+                            v.spot = Some(crate::spotter::View { idx: step.idx.map_or(-1, |i| i as i32), team: rows, key: crate::controls::bound("view") });
+                            if let Some(i) = step.idx {
+                                see_as(&mut v, s, i, crate::spotter::live_of(i));
+                            }
+                            v
+                        });
+                    }
+                    if let Some(i) = spot_view.as_ref().and_then(|v| v.spot.as_ref()).map(|x| x.idx).filter(|i| *i >= 0) {
+                        game.spot = true;
+                        fast.lap_pct = s.get_at("CarIdxLapDistPct", i as usize).map(|v| v.as_f64() as f32).unwrap_or(0.0).max(0.0);
+                        fast.on_pit_road = s.get_at("CarIdxOnPitRoad", i as usize).map(|v| v.as_bool()).unwrap_or(false);
+                    }
                 } else {
                     sdk = None;
                     info_rev = -1;
                 }
+            }
+            if !fast.connected {
+                spot_view = None;
+                follow = Default::default();
+                let _ = crate::spotter::requests();
             }
             // iRacing aperto/chiuso, in pista/ai box: gli overlay compaiono e spariscono da soli
             let changed = {
@@ -2160,17 +2256,18 @@ fn start_reader(app: AppHandle) {
             if changed {
                 sync(&app);
             }
-            let windows = KINDS.iter().any(|k| app.get_webview_window(&label(k.id)).is_some());
+            let wall = app.get_webview_window(crate::spotter::WALL_LABEL).is_some();
+            let windows = wall || KINDS.iter().any(|k| app.get_webview_window(&label(k.id)).is_some());
             // P8.5: una pagina per OBS ha chiesto i dati negli ultimi 5 secondi
             let obs = OBS_SEEN.lock().unwrap().map(|t| t.elapsed() < Duration::from_secs(5)).unwrap_or(false);
             let open = windows || obs;
             // il radar a barre vuole le auto più spesso (30 volte al secondo) per muoversi fluido
             let bars_open = app.get_webview_window(&label("radar-barre")).is_some();
-            let director = STATE.lock().unwrap().settings.director && fast.connected && !fast.on_track;
+            let director = STATE.lock().unwrap().settings.director && fast.connected && !fast.on_track && !follow.manual;
             // R0 (10/12/2026): con Relative, Classifica, Mappa e gli altri overlay delle auto il cronometro gira a ogni
             // lettura (60 al secondo); le auto si mandano 60 volte al secondo con la Mappa o il radar a barre aperti,
             // 30 negli altri casi (prima erano 10)
-            let cars_win = obs || ["relative", "classifica", "mappa", "stratega", "cartello", "giroveloce", "testa", "incontro"].iter().any(|id| app.get_webview_window(&label(id)).is_some());
+            let cars_win = obs || wall || ["relative", "classifica", "mappa", "stratega", "cartello", "giroveloce", "testa", "incontro"].iter().any(|id| app.get_webview_window(&label(id)).is_some());
             let want_sec = obs || app.get_webview_window(&label("testa")).is_some();
             let sec_bounds: Vec<f32> = if slow.sectors.len() >= 2 { slow.sectors.clone() } else { vec![0.0, 1.0 / 3.0, 2.0 / 3.0] };
             let smooth = bars_open || app.get_webview_window(&label("mappa")).is_some();
@@ -2237,7 +2334,7 @@ fn start_reader(app: AppHandle) {
                     });
                 }
                 let ir_pos: Vec<(i32, i32)> = cars.iter().map(|c| (c.pos, c.cpos)).collect();
-                live_order(&mut cars, &timing, &slow);
+                live_order(&mut cars, &timing, spot_view.as_ref().unwrap_or(&slow));
                 if slow.session == "Race" && slow.session_state >= 4 {
                     if let Some(dir) = app.path().app_config_dir().ok() {
                         registro.step(&dir, session_num, now_t, slow.me, slow.session_state, &cars, &ir_pos);
@@ -2268,7 +2365,7 @@ fn start_reader(app: AppHandle) {
                 *crate::dash::COACH.lock().unwrap() = None;
             }
             if windows {
-                let frame = Frame { fast: &fast, slow: (tick % 15 == 0).then_some(&slow), cars: need_cars.then_some(&cars) };
+                let frame = Frame { fast: &fast, slow: (tick % 15 == 0).then_some(spot_view.as_ref().unwrap_or(&slow)), cars: need_cars.then_some(&cars) };
                 let _ = app.emit_filter("ov-data", &frame, is_overlay_target);
             }
             if obs {
@@ -2604,7 +2701,7 @@ pub fn overlay_say(text: String) {
 }
 
 #[tauri::command]
-pub async fn overlay_save(app: AppHandle, enabled: bool, show: String, items: BTreeMap<String, Item>, stream: Option<bool>, light: Option<bool>, per_car: Option<bool>, director: Option<bool>, night: Option<String>, per_session: Option<bool>, theme: Option<String>, nicks: Option<BTreeMap<String, String>>) {
+pub async fn overlay_save(app: AppHandle, enabled: bool, show: String, items: BTreeMap<String, Item>, stream: Option<bool>, light: Option<bool>, per_car: Option<bool>, director: Option<bool>, spotter: Option<bool>, night: Option<String>, per_session: Option<bool>, theme: Option<String>, nicks: Option<BTreeMap<String, String>>) {
     let s = {
         let mut st = STATE.lock().unwrap();
         st.settings.enabled = enabled;
@@ -2624,6 +2721,9 @@ pub async fn overlay_save(app: AppHandle, enabled: bool, show: String, items: BT
         }
         if let Some(v) = director {
             st.settings.director = v;
+        }
+        if let Some(v) = spotter {
+            st.settings.spotter = v;
         }
         if let Some(v) = night {
             st.settings.night = v;

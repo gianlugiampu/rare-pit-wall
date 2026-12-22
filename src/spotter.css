@@ -1,0 +1,30 @@
+/* Finestra da muretto (modalità spotter, bozza B approvata il 22/12/2026) */
+html { overflow: auto; background: #0c0015; }
+body { background: #0c0015; font-size: 13px; }
+main { padding: 12px; display: grid; gap: 12px; }
+#bar { display: flex; gap: 10px; align-items: stretch; }
+#team { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+button { font: 700 12px Montserrat, "Segoe UI", sans-serif; color: #fff; background: var(--purple-900); border: 0; border-radius: 8px; min-height: 36px; padding: 0 12px; cursor: pointer; }
+button:hover { background: #3d0069; }
+button:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+button:disabled { opacity: .45; cursor: default; }
+#view { background: var(--rare-main); min-width: 90px; }
+#team button { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #160524; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
+#team button span { font-weight: 400; color: var(--ink-200); }
+#team button span.slow { color: var(--lap-slow); }
+#team button.on { background: #3d0069; box-shadow: inset 0 0 0 2px var(--rare-main); }
+#cols { display: grid; grid-template-columns: minmax(470px, 1.4fr) minmax(330px, 1fr) minmax(260px, .8fr); gap: 12px; align-items: start; }
+#cols > div { display: grid; gap: 12px; min-width: 0; }
+#cols .panel { width: 100%; min-width: 0; max-width: none; }
+/* con molte colonne accese si scorre, non si taglia */
+#cols .rows-panel { overflow-x: auto; }
+#cols .relative .row .name { flex: 1 1 60px; min-width: 60px; }
+#cols .kv { height: 25px; padding: 0 10px; }
+#cols .sp-none { max-width: none; }
+#quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; }
+#own { display: flex; gap: 6px; padding: 0 10px 10px; }
+#own input { flex: 1; min-width: 0; font: 13px Montserrat, "Segoe UI", sans-serif; color: #fff; background: rgb(255 255 255 / .06); border: 1px solid rgb(255 255 255 / .15); border-radius: 8px; padding: 0 10px; }
+#say { padding: 8px 10px; border-top: 1px solid rgb(255 255 255 / .08); min-height: 34px; }
+#empty { padding: 14px; border-radius: 8px; background: #160524; }
+@media (max-width: 1110px) { #cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #c1 { grid-column: 1 / -1; } }
+@media (max-width: 720px) { #cols { grid-template-columns: minmax(0, 1fr); } }

@@ -6,7 +6,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen } from "@tauri-apps/api/event";
 import { DEFS, ITEM_DEFAULT, opt, VIS_OPTIONS, type Config, type Item } from "./overlay-defs";
 
-type Settings = { enabled: boolean; show: string; items: Record<string, Item>; stream?: boolean; light?: boolean; perCar?: boolean; perSession?: boolean; director?: boolean; night?: string; theme?: string; nicks?: Record<string, string> };
+type Settings = { enabled: boolean; show: string; items: Record<string, Item>; stream?: boolean; light?: boolean; perCar?: boolean; perSession?: boolean; director?: boolean; spotter?: boolean; night?: string; theme?: string; nicks?: Record<string, string> };
 type State = { settings: Settings; edit: boolean; hidden: boolean; kinds: { id: string; name: string }[]; monitors: string; hasLayout: boolean; obsBase: string; car?: string; session?: string };
 
 // P8.5 · grafiche per la diretta: indirizzo e misura consigliata della sorgente browser (diretta 1920×1080, scala 1.5)
@@ -141,7 +141,7 @@ const it = (id: string): Item => ({ ...ITEM_DEFAULT, ...(st.settings.items[id] ?
 
 function save() {
   const s = st.settings;
-  if (IN_APP) invoke("overlay_save", { enabled: s.enabled, show: s.show, items: s.items, stream: !!s.stream, light: !!s.light, perCar: s.perCar !== false, director: !!s.director, night: s.night ?? "auto", perSession: !!s.perSession, theme: s.theme ?? "rare", nicks: s.nicks ?? {} });
+  if (IN_APP) invoke("overlay_save", { enabled: s.enabled, show: s.show, items: s.items, stream: !!s.stream, light: !!s.light, perCar: s.perCar !== false, director: !!s.director, spotter: s.spotter !== false, night: s.night ?? "auto", perSession: !!s.perSession, theme: s.theme ?? "rare", nicks: s.nicks ?? {} });
   renderGeneral();
 }
 
@@ -158,6 +158,7 @@ function renderGeneral() {
   $<HTMLInputElement>("g-stream").checked = !!st.settings.stream;
   $<HTMLInputElement>("g-light").checked = !!st.settings.light;
   $<HTMLInputElement>("g-director").checked = !!st.settings.director;
+  $<HTMLInputElement>("g-spotter").checked = st.settings.spotter !== false;
   $<HTMLSelectElement>("g-night").value = st.settings.night ?? "auto";
   $<HTMLSelectElement>("g-theme").value = st.settings.theme ?? "rare";
   $<HTMLTextAreaElement>("g-nicks").value = Object.entries(st.settings.nicks ?? {}).map(([k, v]) => `${k} = ${v}`).join("\n");
@@ -333,7 +334,7 @@ export async function initOverlaySettings() {
     if (!st.settings.enabled) st.edit = false;
     save();
   });
-  for (const [id, key] of [["g-percar", "perCar"], ["g-persess", "perSession"], ["g-stream", "stream"], ["g-light", "light"], ["g-director", "director"]] as const) {
+  for (const [id, key] of [["g-percar", "perCar"], ["g-persess", "perSession"], ["g-stream", "stream"], ["g-light", "light"], ["g-director", "director"], ["g-spotter", "spotter"]] as const) {
     $(id).addEventListener("change", (e) => {
       st.settings[key] = (e.target as HTMLInputElement).checked;
       save();
@@ -372,6 +373,9 @@ export async function initOverlaySettings() {
     st.edit = !st.edit;
     if (IN_APP) invoke("overlay_edit", { on: st.edit });
     renderGeneral();
+  });
+  $("g-wall").addEventListener("click", () => {
+    if (IN_APP) invoke("spotter_open");
   });
   $("g-reset").addEventListener("click", () => {
     if (!confirm("Rimettere tutti gli overlay al posto di partenza (per questi monitor)?")) return;

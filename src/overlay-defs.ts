@@ -525,6 +525,11 @@ export const DEFS: Record<string, Def> = {
       { key: "secs", label: "Per quanto", options: [["4", "4 secondi"], ["6", "6 secondi"], ["10", "10 secondi"]], def: "6" },
     ],
   },
+  segui: {
+    name: "Spotter: chi segui",
+    desc: "Compare solo quando segui un compagno da spettatore: nome, posizione e numero. Con il tasto View (scheda Comandi) passi al compagno successivo.",
+    fields: [{ key: "key", label: "Mostra il tasto View", def: true }],
+  },
   benzina: {
     name: "Benzina",
     desc: "Litri, consumi e quanto mettere al box per arrivare in fondo.",
