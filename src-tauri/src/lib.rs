@@ -21,6 +21,7 @@ mod overlay;
 mod radio;
 mod frasi;
 mod memoria;
+mod squadra;
 mod pitlane;
 mod simhub;
 mod trackmap;
@@ -246,6 +247,17 @@ fn live_probe(app: &AppHandle, shared: Arc<Shared>, subsession: i64, session: St
     });
 }
 
+/// I11 · chi aspetta il suo turno: piano dei turni e dati della macchina guidata dal compagno
+fn live_watch(app: &AppHandle, body: serde_json::Value) {
+    let Some(token) = load_config(app).token else { return };
+    tauri::async_runtime::spawn(async move {
+        if let Ok(r) = http().post(format!("{SITE}/api/pitwall/live")).bearer_auth(token).json(&body).send().await {
+            let v: serde_json::Value = r.json().await.unwrap_or_default();
+            squadra::store(&v["team"]);
+        }
+    });
+}
+
 /// P5 · manda i dati al sito e riceve i messaggi del team
 fn live_send(app: &AppHandle, shared: Arc<Shared>, body: serde_json::Value) {
     let Some(token) = load_config(app).token else { return };
@@ -258,6 +270,7 @@ fn live_send(app: &AppHandle, shared: Arc<Shared>, body: serde_json::Value) {
                 let v: serde_json::Value = r.json().await.unwrap_or_default();
                 let event = v["event"].as_str().unwrap_or("fuori calendario").to_string();
                 info.text = format!("In diretta · {event}");
+                squadra::store(&v["team"]);
                 if let Some(list) = v["planned"].as_array() {
                     *PLANNED.lock().unwrap() = list
                         .iter()
@@ -769,6 +782,9 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
         let mut inc_limit: Option<i32> = None;
         // I9: riparazioni veloci concesse (None = senza limite)
         let mut fast_limit: Option<i32> = None;
+        // I11: gara a squadre, chi è al volante (nome, sei tu); I10: primo di classe e doppiati (2 volte al secondo)
+        let mut team_now: Option<(String, bool)> = None;
+        let (mut leader, mut lapped) = (None, None);
         // P5: pit wall dal vivo
         let mut tracker = live::Tracker::default();
         let mut live_key = String::new();
@@ -817,6 +833,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         cars = (yaml.matches("CarIsPaceCar: 0").count() as i32 - yaml.matches("IsSpectator: 1").count() as i32).max(0);
                         inc_limit = irsdk::yaml_value(&yaml, "IncidentLimit", None).and_then(|v| v.parse().ok());
                         fast_limit = irsdk::yaml_value(&yaml, "FastRepairsLimit", None).and_then(|v| v.parse().ok());
+                        team_now = squadra::driver_now(&yaml);
                         tracker.on_session_info(&yaml);
                         let team_ids = shared.team_ids.lock().unwrap().clone();
                         detector.on_session_info(&yaml, &team_ids, tracker.car_idx.max(0) as usize);
@@ -862,6 +879,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         }
                         let team_ids = shared.team_ids.lock().unwrap().clone();
                         pit_learn.reset();
+                        squadra::clear();
                         laprec = Some(laprec::LapRec::start(&cur_yaml, subsession.parse().unwrap_or(0), &session, &team_ids, tracker.car_idx.max(0) as usize));
                         fetch_team(&app, shared.clone());
                         *shared.live_event.lock().unwrap() = None;
@@ -1177,6 +1195,43 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                             pct_hist.pop_front();
                         }
                     }
+                    // I10 · primo di classe e doppiati, dai giri fatti da ogni auto (giro in corso + posizione nel giro)
+                    if session != "Race" || me < 0 {
+                        (leader, lapped) = (None, None);
+                    } else if tick % 10 == 0 {
+                        let mut list: Vec<(usize, squadra::Car)> = vec![];
+                        for i in 0..64 {
+                            let pos = s.get_at("CarIdxPosition", i).map(|v| v.as_i32()).unwrap_or(0);
+                            let pct = s.get_at("CarIdxLapDistPct", i).map(|v| v.as_f64()).unwrap_or(-1.0);
+                            let lap = s.get_at("CarIdxLap", i).map(|v| v.as_i32()).unwrap_or(-1);
+                            if pos <= 0 || pct < 0.0 || lap < 0 {
+                                continue;
+                            }
+                            let Some((num, class, _, _)) = overlay::car_brief(i) else { continue };
+                            let track = s.get_at("CarIdxTrackSurface", i).map(|v| v.as_i32()).unwrap_or(-1) == 3 && !s.get_at("CarIdxOnPitRoad", i).map(|v| v.as_bool()).unwrap_or(false);
+                            list.push((i, squadra::Car { num, prog: lap as f64 + pct, pace: pit_learn.pace(i).map(|p| p.0), class, class_pos: 0, pos, track }));
+                        }
+                        // posizione di classe contata qui: vale anche con le classi della lega
+                        list.sort_by_key(|(_, c)| c.pos);
+                        let mut count: std::collections::HashMap<i32, i32> = Default::default();
+                        for (_, c) in list.iter_mut() {
+                            let n = count.entry(c.class).or_insert(0);
+                            *n += 1;
+                            c.class_pos = *n;
+                        }
+                        let mine = list.iter().position(|(i, _)| *i == me as usize).map(|k| list.remove(k).1);
+                        let others: Vec<squadra::Car> = list.into_iter().map(|(_, c)| c).collect();
+                        leader = mine.as_ref().and_then(|m| squadra::leader(m, &others));
+                        lapped = mine.as_ref().and_then(|m| squadra::lapped(m, &others, &SECTORS.lock().unwrap()));
+                    }
+                    // I11 · gara a squadre: chi guida (se sei in pista sei tu) e il piano dei turni
+                    let team = team_now.as_ref().map(|(name, mine)| {
+                        let (turns, mate) = squadra::site();
+                        squadra::Team { driver: name.clone(), me: *mine || st.on_track, turns, mate }
+                    });
+                    let my_fuel = if fuel_per_lap.is_empty() { None } else { Some(fuel_per_lap.iter().sum::<f32>() / fuel_per_lap.len() as f32) };
+                    // appena salito non hai ancora un consumo tuo: vale quello del compagno
+                    let fuel_avg = my_fuel.or_else(|| team.as_ref().and_then(|x| x.mate.as_ref()).and_then(|m| m.fuel_per_lap));
                     let laps_remain = s.get("SessionLapsRemainEx").map(|v| v.as_i32()).filter(|v| *v >= 0 && *v < 32000);
                     let time_remain = s.get("SessionTimeRemain").map(|v| v.as_f64()).filter(|v| *v > 0.0 && *v < 86_400.0);
                     let tele = engineer::Tele {
@@ -1187,12 +1242,13 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         last_lap: f(s, "LapLastLapTime"),
                         best_lap: f(s, "LapBestLapTime"),
                         fuel_l: st.fuel_l,
-                        fuel_per_lap: if fuel_per_lap.is_empty() { None } else { Some(fuel_per_lap.iter().sum::<f32>() / fuel_per_lap.len() as f32) },
+                        fuel_per_lap: fuel_avg,
                         position: st.position,
                         laps_remain,
                         time_remain: if laps_remain.is_some() { None } else { time_remain },
                         flags: overlay::session_flags(s),
-                        incidents: st.incidents,
+                        // I11: nelle gare a squadre il limite vale per la squadra
+                        incidents: if team.is_some() { s.get("PlayerCarTeamIncidentCount").map(|v| v.as_i32()).unwrap_or(st.incidents) } else { st.incidents },
                         inc_limit,
                         // CarLeftRight: 0 spento, 1 libero, 2+ auto affiancate
                         car_alongside: s.get("CarLeftRight").map(|v| v.as_i32() >= 2).unwrap_or(false),
@@ -1297,6 +1353,9 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         my_stops: if me >= 0 && session == "Race" { pit_learn.stops(me as usize) } else { None },
                         wetness: s.get("TrackWetness").map(|v| v.as_i32()).unwrap_or(0),
                         declared_wet: s.get("WeatherDeclaredWet").map(|v| v.as_bool()).unwrap_or(false),
+                        leader: leader.clone(),
+                        lapped: lapped.clone(),
+                        team,
                     };
                     let settings = shared.engineer.lock().unwrap().clone();
                     eng.update(&tele, &settings);
@@ -1391,7 +1450,14 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     if on && tick % 2 == 0 {
                         tracker.sample(f(s, "Throttle"), f(s, "Brake"), st.speed_kmh as f32, st.gear);
                     }
-                    if tick % 40 == 0 {
+                    // I11 · gara a squadre e guida un compagno: i suoi dati li manda il suo PC; qui si chiedono solo il piano dei
+                    // turni e la sua benzina, ogni 20 secondi (prima chi aspettava scriveva sopra i dati di chi guidava)
+                    let waiting = tele.team.as_ref().is_some_and(|x| !x.me);
+                    if waiting {
+                        if on && tick % 400 == 0 {
+                            live_watch(&app, serde_json::json!({ "watch": true, "manual": manual, "auto": auto, "subsession": subsession.parse::<i64>().unwrap_or(0), "carIdx": tracker.car_idx, "session": session }));
+                        }
+                    } else if tick % 40 == 0 {
                         if on {
                             let fpl = if fuel_per_lap.is_empty() { None } else { Some(fuel_per_lap.iter().sum::<f32>() / fuel_per_lap.len() as f32) };
                             let data = tracker.snapshot(s, st.position, st.lap, st.fuel_l, fpl, st.incidents, cars);
@@ -2272,6 +2338,9 @@ fn follow_up(last: &str) -> String {
         "prendere" => "settori",
         "settori" => "dietro",
         "incidenti" => "posizione",
+        "primo" => "distacchi",
+        "doppiati" => "primo",
+        "cambio" => "benzina",
         "posizione" => "previsione",
         "previsione" => "margine",
         "tempi" => "coach",

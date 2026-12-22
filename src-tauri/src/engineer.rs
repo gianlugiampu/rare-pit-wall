@@ -184,6 +184,11 @@ pub struct Tele {
     pub fast_repairs_left: Option<i32>,
     /// I9: le tue gomme sono da asciutto (None = non si sa)
     pub my_tyre_dry: Option<bool>,
+    /// I10 (22/12/2026): primo della tua classe e doppiato più vicino davanti in pista
+    pub leader: Option<crate::squadra::Leader>,
+    pub lapped: Option<crate::squadra::Lapped>,
+    /// I11: gara a squadre (chi guida, turni del piano, dati del compagno); None = gara normale
+    pub team: Option<crate::squadra::Team>,
 }
 
 /// I7 · cronometro dei settori di tutte le auto, dalla posizione in pista (CarIdxLapDistPct) e dal SessionTime
@@ -584,6 +589,13 @@ pub struct Engineer {
     limiter_said: bool,
     pit_exit_at: Option<Instant>,
     in_pit_lane: bool,
+    /// I10: doppiato davanti (da quando lo si vede), giri in cui si è già detto, ultimo avviso; doppiaggio e distacco dal primo
+    lapped_since: Option<(String, Instant)>,
+    lapped_said: Vec<(String, i32)>,
+    lapped_at: Option<Instant>,
+    lapping_said: i32,
+    /// I11: cambio pilota
+    team_watch: crate::squadra::Watch,
 }
 
 impl Engineer {
@@ -979,6 +991,11 @@ impl Engineer {
             limiter_said: false,
             pit_exit_at: None,
             in_pit_lane: false,
+            lapped_since: None,
+            lapped_said: Vec::new(),
+            lapped_at: None,
+            lapping_said: -1,
+            team_watch: Default::default(),
         }
     }
 
@@ -1149,6 +1166,31 @@ impl Engineer {
             }
         }
 
+        if race && s.race {
+            // I11 · gare a squadre: cambio pilota (si parla anche a chi aspetta fuori dalla macchina)
+            for (text, important) in self.team_watch.update(t) {
+                self.push(text, important);
+            }
+        }
+        // I10 · doppiato davanti: lo stesso per almeno 2 secondi, una volta ogni 3 giri per auto e mai più di una frase ogni 20 secondi
+        if race && s.strategy && s.info >= 2 && t.session_state == 4 && t.on_track && !t.on_pit_road && t.lap_completed >= 2 && t.flags & CAUTION == 0 {
+            match (&t.lapped, &self.lapped_since) {
+                (Some(l), Some((num, since))) if *num == l.num => {
+                    let steady = since.elapsed() > Duration::from_secs(2) && self.lapped_at.map_or(true, |a| a.elapsed() > Duration::from_secs(20));
+                    if steady && !self.lapped_said.iter().any(|(n, lap)| *n == l.num && t.lap_completed - lap < 3) {
+                        if let Some(text) = crate::squadra::lapped_text(l) {
+                            self.lapped_said.retain(|(n, _)| *n != l.num);
+                            self.lapped_said.push((l.num.clone(), t.lap_completed));
+                            self.lapped_at = Some(Instant::now());
+                            self.push(text, false);
+                        }
+                    }
+                }
+                (Some(l), _) => self.lapped_since = Some((l.num.clone(), Instant::now())),
+                (None, _) => self.lapped_since = None,
+            }
+        }
+
         if race {
             // Tempo che manca (gare a tempo): 10 e 5 minuti
             if s.race {
@@ -1173,7 +1215,8 @@ impl Engineer {
                     }
                 }
                 // I6 · contatti e perdite di controllo (+2, +4): si dice subito il conto
-                if t.incidents >= self.inc_prev + 2 && self.inc_prev >= 0 && t.session_state == 4 {
+                // (gare a squadre: solo a chi guida)
+                if t.incidents >= self.inc_prev + 2 && self.inc_prev >= 0 && t.session_state == 4 && t.team.as_ref().map_or(true, |x| x.me) {
                     if let Some(text) = incident_jump_text(t.incidents - self.inc_prev, t.incidents, t.inc_limit) {
                         self.push(text, true);
                     }
@@ -1777,6 +1820,17 @@ impl Engineer {
         }
         if s.strategy {
             self.strategy_lap(t);
+            // I10 · il primo sta per doppiarti (una volta per ogni doppiaggio); ogni 10 giri il distacco dal primo
+            if let Some(l) = t.leader.as_ref().filter(|l| !l.me && t.lap_completed >= 3) {
+                let must_stop = pit_fuel(t, s.auto_pit_margin).is_some_and(|x| x >= 1.0);
+                let soon = (l.laps_down != self.lapping_said).then(|| crate::squadra::lapping_text(l, crate::squadra::remain_laps(t), t.fuel_per_lap, must_stop)).flatten();
+                if let Some(text) = soon {
+                    self.lapping_said = l.laps_down;
+                    self.push(text, true);
+                } else if s.gaps && s.info >= 2 && n % 10 == 0 && l.num != t.ahead_num {
+                    self.push(crate::squadra::leader_text(t, false), false);
+                }
+            }
         }
         // Distacchi ogni 3 giri (sfasati di un giro rispetto ai tempi); con poche informazioni ogni 5, con tante a ogni giro
         let gap_every = match s.info { 0 | 1 => 5, 2 => 3, _ => 1 };
@@ -2369,6 +2423,10 @@ pub fn answer(t: &Tele, what: &str) -> String {
             (Some(m), None, Some(b)) => sectors_text(m, b, &t.behind_num, false).unwrap_or_default(),
             _ => "Non ho ancora i settori degli altri".into(),
         },
+        // I10 e I11
+        "primo" => crate::squadra::leader_text(t, true),
+        "doppiati" => crate::squadra::doppiati_text(t),
+        "cambio" => crate::squadra::cambio_text(t),
         // I9
         "danni" => {
             let fix = t.repair_left + t.opt_repair_left;
