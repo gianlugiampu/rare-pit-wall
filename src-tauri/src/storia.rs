@@ -1,6 +1,7 @@
 //! 27 · Storia della gara (22/12/2026): la posizione di classe di tutte le auto alla fine di ogni giro e i giri delle soste.
 //! Va al sito con i giri della sessione (POST /api/pitwall/session, campo «story») per il grafico «Storia della gara».
 //! Niente nomi: solo numero dell'auto, classe, posizioni e soste.
+//! 34 · Analisi dopo la gara: anche l'ora del traguardo a ogni giro (tempo di sessione), per i distacchi e «se ti fermavi prima».
 
 use std::collections::BTreeMap;
 
@@ -28,7 +29,8 @@ struct Car {
     stall: bool,
     pending: Option<(i32, f64)>,
     done: bool,
-    pos: BTreeMap<i32, i32>,
+    /// giro -> (posizione, ora del traguardo in secondi di sessione; 0 = non vista)
+    pos: BTreeMap<i32, (i32, f64)>,
     stops: Vec<i32>,
 }
 
@@ -79,7 +81,7 @@ impl Story {
             c.class = r.class;
             // griglia: la prima posizione letta prima di finire un giro
             if r.lapc == 0 && r.pos > 0 && state == 4 {
-                c.pos.entry(0).or_insert(r.pos);
+                c.pos.entry(0).or_insert((r.pos, 0.0));
             }
             if !c.seen {
                 // chi parte dai box, o era già fermo quando si è acceso il programma, non ha fatto una sosta
@@ -106,14 +108,14 @@ impl Story {
                 if t - at >= WAIT {
                     c.pending = None;
                     if r.pos > 0 {
-                        c.pos.insert(n, r.pos);
+                        c.pos.insert(n, (r.pos, at));
                     }
                 }
             }
         }
     }
 
-    /// Per il sito: `{ v, cars: [{ n, c, p: [[giro, posizione]], s: [giri delle soste] }] }`; niente se non c'è almeno un giro
+    /// Per il sito: `{ v, cars: [{ n, c, p: [[giro, posizione]], t: [ora del traguardo in centesimi, una per voce di p], s: [giri delle soste] }] }`; niente se non c'è almeno un giro
     pub fn json(&self) -> serde_json::Value {
         let end = self.end_lap.unwrap_or(i32::MAX);
         let cars: Vec<serde_json::Value> = self
@@ -121,12 +123,13 @@ impl Story {
             .values()
             .filter(|c| !c.number.is_empty() && c.pos.keys().any(|n| *n > 0 && *n <= end))
             .map(|c| {
-                let p: Vec<[i32; 2]> = c.pos.iter().filter(|(n, _)| **n <= end).map(|(n, p)| [*n, *p]).collect();
+                let p: Vec<[i32; 2]> = c.pos.iter().filter(|(n, _)| **n <= end).map(|(n, (p, _))| [*n, *p]).collect();
+                let t: Vec<i64> = c.pos.iter().filter(|(n, _)| **n <= end).map(|(_, (_, t))| (t * 100.0).round() as i64).collect();
                 let last = p.last().map(|x| x[0]).unwrap_or(0);
                 // sosta nell'ultimo giro mai finito (ritiro ai box): resta sull'ultimo giro fatto
                 let mut s: Vec<i32> = c.stops.iter().map(|n| (*n).min(last.max(1))).collect();
                 s.dedup();
-                serde_json::json!({ "n": c.number, "c": c.class, "p": p, "s": s })
+                serde_json::json!({ "n": c.number, "c": c.class, "p": p, "t": t, "s": s })
             })
             .collect();
         if cars.is_empty() {
@@ -163,8 +166,8 @@ mod tests {
         s.tick(4, 200.0, &[(1, r(2, 1, false)), (2, r(2, 2, false))]);
         s.tick(4, 201.5, &[(1, r(2, 1, false)), (2, r(2, 2, false))]);
         let j = s.json();
-        assert_eq!(j["cars"][0], serde_json::json!({ "n": "98", "c": 7, "p": [[0, 2], [1, 1], [2, 1]], "s": [] }));
-        assert_eq!(j["cars"][1], serde_json::json!({ "n": "112", "c": 7, "p": [[0, 1], [1, 2], [2, 2]], "s": [2] }));
+        assert_eq!(j["cars"][0], serde_json::json!({ "n": "98", "c": 7, "p": [[0, 2], [1, 1], [2, 1]], "t": [0, 10000, 20000], "s": [] }));
+        assert_eq!(j["cars"][1], serde_json::json!({ "n": "112", "c": 7, "p": [[0, 1], [1, 2], [2, 2]], "t": [0, 10000, 20000], "s": [2] }));
     }
 
     #[test]
@@ -193,7 +196,7 @@ mod tests {
         s.tick(4, 5.0, &[(1, r(0, 0, false))]);
         s.tick(4, 90.0, &[(1, r(1, 20, false))]);
         s.tick(4, 91.5, &[(1, r(1, 20, false))]);
-        assert_eq!(s.json()["cars"][0], serde_json::json!({ "n": "98", "c": 7, "p": [[1, 20]], "s": [] }));
+        assert_eq!(s.json()["cars"][0], serde_json::json!({ "n": "98", "c": 7, "p": [[1, 20]], "t": [9000], "s": [] }));
         assert!(story().json().is_null());
     }
 }
