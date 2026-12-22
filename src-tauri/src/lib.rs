@@ -18,6 +18,7 @@ mod strategia;
 mod timing;
 mod moments;
 mod overlay;
+mod piani;
 mod radio;
 mod frasi;
 mod memoria;
@@ -1388,6 +1389,10 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                                 Some((pos, better))
                             })
                             .flatten(),
+                        my_f2: my_f2_all,
+                        my_pace: if me >= 0 { pit_learn.pace(me as usize).map(|p| p.0).unwrap_or(0.0) } else { 0.0 },
+                        field: if session == "Race" { field.iter().map(|(i, f2)| (*f2, pit_learn.pace(*i).map(|p| p.0), pit_learn.stops(*i).unwrap_or(0))).collect() } else { vec![] },
+                        team_event: shared.live_event.lock().unwrap().is_some(),
                         off_track: s.get("PlayerTrackSurface").map(|v| v.as_i32()).unwrap_or(-1) == 0,
                         // «TrackPitSpeedLimit: 80.00 kph»; EngineWarnings 0x10 = limitatore acceso
                         pit_limit_kmh: irsdk::yaml_value(&cur_yaml, "TrackPitSpeedLimit", None).and_then(|v| v.split_whitespace().next().and_then(|n| n.parse::<f32>().ok())),
@@ -1457,7 +1462,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     let ask = ASK.lock().unwrap().take();
                     // I4 · «e poi?»: si continua dall'ultimo argomento chiesto
                     let ask = ask.map(|w| if w == "seguito" { follow_up(&LAST_TOPIC.lock().unwrap()) } else { w });
-                    if let Some(w) = ask.as_ref().filter(|w| w.as_str() != "ripeti") {
+                    if let Some(w) = ask.as_ref().filter(|w| w.as_str() != "ripeti" && !w.contains("piano_") && !w.contains("_piano")) {
                         *LAST_TOPIC.lock().unwrap() = w.clone();
                     }
                     if let Some(what) = ask {
@@ -1467,6 +1472,12 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                                 Some(p) if p > 0.05 => "Non serve fermarsi: la benzina basta fino alla fine".into(),
                                 _ => "Il consumo lo so dopo un paio di giri".into(),
                             }),
+                            // 29 · piani di sosta: chiederli e cambiarli
+                            "strategia" => eng.piani.text(&tele),
+                            "piano_uno" | "piano_due" | "cambia_piano" => match eng.piani.scegli(&tele, &what) {
+                                (x, true) => frasi::ricevuto(&x),
+                                (x, false) => x,
+                            },
                             "prendere" => eng.catch_answer(&tele),
                             "davanti" => eng.rival_text(&tele, true),
                             "dietro" => eng.rival_text(&tele, false),

@@ -83,7 +83,14 @@ export const DEFS: Record<string, Def> = {
       { key: "bars", label: "Barrette degli ultimi giri", def: true },
       { key: "mate", label: "Compagno di squadra", def: true },
       { key: "alert", label: "Auto ferma davanti", def: true },
+      { key: "plans", label: "I due piani di sosta (si nascondono se accendi l'overlay «Strategia»)", def: true },
     ],
+  },
+  strategia: {
+    name: "Strategia",
+    desc: "Solo in gara: due piani di sosta sempre pronti (per esempio una o due soste), ricalcolati a ogni giro con passo, gomme, benzina e distacchi. In viola quello che segui, in verde l'altro quando conviene cambiare. È la versione grande delle due righe dello Stratega.",
+    defOn: false,
+    fields: [{ key: "line", label: "Linea della gara con i giri delle soste", def: true }],
   },
   bandiere: {
     name: "Bandiere",

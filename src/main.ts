@@ -94,10 +94,10 @@ async function loadMoments() {
   }
 }
 
-type EngSettings = { enabled: boolean; voice: string | null; volume: number; fuel: boolean; laptime: boolean; gaps: boolean; flags: boolean; race: boolean; strategy: boolean; coach: boolean; coachRef: string; beep: boolean; beepPractice: boolean; beepQuali: boolean; beepRace: boolean; autoPit: boolean; autoPitTyres: string; autoPitMargin: number; discover: boolean; rally: boolean; chain: boolean; pitAnalysis: boolean; matePits: boolean; handling: boolean; handlingRep: boolean; focus: string; outDevice: string; spotter: boolean; speed: number; short: boolean; info: number; simhub: boolean; style: string; radio: string; straights: boolean };
+type EngSettings = { enabled: boolean; voice: string | null; volume: number; fuel: boolean; laptime: boolean; gaps: boolean; flags: boolean; race: boolean; strategy: boolean; coach: boolean; coachRef: string; beep: boolean; beepPractice: boolean; beepQuali: boolean; beepRace: boolean; autoPit: boolean; autoPitTyres: string; autoPitMargin: number; discover: boolean; rally: boolean; chain: boolean; pitAnalysis: boolean; matePits: boolean; plans: boolean; mustStops: string; handling: boolean; handlingRep: boolean; focus: string; outDevice: string; spotter: boolean; speed: number; short: boolean; info: number; simhub: boolean; style: string; radio: string; straights: boolean };
 type VoiceStatus = { state: string; percent: number; message: string };
 type EngState = { settings: EngSettings; voices: { id: string; name: string }[]; voiceStatus: VoiceStatus };
-const FLAGS = ["enabled", "laptime", "fuel", "gaps", "flags", "race", "strategy", "coach", "beep", "discover", "rally", "chain", "pitAnalysis", "matePits", "handling", "handlingRep", "spotter", "short", "simhub", "straights"] as const;
+const FLAGS = ["enabled", "laptime", "fuel", "gaps", "flags", "race", "strategy", "coach", "beep", "discover", "rally", "chain", "pitAnalysis", "matePits", "plans", "handling", "handlingRep", "spotter", "short", "simhub", "straights"] as const;
 const BEEPS = [["beepPractice", "e-beep-practice"], ["beepQuali", "e-beep-quali"], ["beepRace", "e-beep-race"]] as const;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -106,6 +106,7 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
   "0.75.0": [
+    "Strategia dal vivo: in gara due piani di sosta sempre pronti (per esempio una o due soste), ricalcolati a ogni giro. Serena parla solo se l'altro fa guadagnare almeno 3 secondi o una posizione, e decidi tu: «cambia piano», «piano uno», «piano due» o un tasto; «strategia» per sentire il piano. Li vedi in due righe nello Stratega oppure nel nuovo overlay «Strategia» (scheda Overlay). Le soste obbligatorie si scelgono nella scheda Voce.",
     "Ingegnere di pista più realistico (scheda Voce): effetto radio leggero con il click del tasto, carattere a scelta (Calmo e professionale o Secco tipo F1), frasi sempre diverse e ogni tanto il tuo nome.",
     "Serena aspetta i rettilinei per i messaggi normali (al massimo 7 secondi): niente chiacchiere in frenata. Spotter e pericoli restano immediati e gli avvisi urgenti sono un po' più forti.",
     "Distacchi oltre i 10 secondi detti in secondi interi («12 secondi»).",
@@ -493,6 +494,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   });
   $<HTMLSelectElement>("e-info").value = String(eng.settings.info || 2);
   $<HTMLSelectElement>("e-style").value = eng.settings.style || "calmo";
+  $<HTMLSelectElement>("e-mustStops").value = eng.settings.mustStops || "auto";
   $<HTMLSelectElement>("e-radio").value = eng.settings.radio || "leggera";
   for (const [k, idEl] of BEEPS) $<HTMLInputElement>(idEl).checked = eng.settings[k];
   const saveEng = () => {
@@ -505,6 +507,7 @@ window.addEventListener("DOMContentLoaded", async () => {
       focus: $<HTMLSelectElement>("e-focus").value,
       info: Number($<HTMLSelectElement>("e-info").value),
       style: $<HTMLSelectElement>("e-style").value,
+      mustStops: $<HTMLSelectElement>("e-mustStops").value,
       radio: $<HTMLSelectElement>("e-radio").value,
       outDevice: $<HTMLSelectElement>("e-out").value,
       autoPit: $<HTMLInputElement>("ap-on").checked,
@@ -550,8 +553,8 @@ window.addEventListener("DOMContentLoaded", async () => {
   // profili veloci (2/12/2026): Gara = solo cose importanti; Allenamento = tutto
   const profile = (race: boolean) => {
     const on: Record<string, boolean> = race
-      ? { enabled: true, laptime: true, fuel: true, gaps: false, flags: true, race: true, strategy: true, coach: false, beep: false, discover: false, rally: false, chain: false, pitAnalysis: true, matePits: true, handling: false, handlingRep: true }
-      : { enabled: true, laptime: true, fuel: true, gaps: true, flags: true, race: true, strategy: true, coach: true, beep: true, matePits: true };
+      ? { enabled: true, laptime: true, fuel: true, gaps: false, flags: true, race: true, strategy: true, coach: false, beep: false, discover: false, rally: false, chain: false, pitAnalysis: true, matePits: true, plans: true, handling: false, handlingRep: true }
+      : { enabled: true, laptime: true, fuel: true, gaps: true, flags: true, race: true, strategy: true, coach: true, beep: true, matePits: true, plans: true };
     for (const [k, v] of Object.entries(on)) {
       const el = document.getElementById(`e-${k}`) as HTMLInputElement | null;
       if (el) el.checked = v;

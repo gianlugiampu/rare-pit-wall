@@ -891,9 +891,83 @@ function buildBandiere(it: Item): View {
   };
 }
 
+// ——— 29 · Strategia dal vivo (22/12/2026): due piani di sosta, dentro lo Stratega (A) o in un overlay a parte (B) ———
+type PlanRow = { total: number; done: number[]; stops: number[]; pos: number; diff: number | null; mine: boolean; go: boolean };
+type Plans = { state: "ok" | "impara" | "fermi"; need: number; lap: number; end: number; key: string; rows: PlanRow[] };
+const demoPlans: Plans = {
+  state: "ok", need: 0, lap: 9, end: 34, key: "",
+  rows: [
+    { total: 1, done: [], stops: [17], pos: 6, diff: 0, mine: true, go: false },
+    { total: 2, done: [], stops: [11, 22], pos: 5, diff: -3.8, mine: false, go: true },
+  ],
+};
+const planName = (n: number) => (n === 0 ? "0 soste" : n === 1 ? "1 sosta" : `${n} soste`);
+/** «giro 17», «giri 11 e 22»; con più di due solo la prossima */
+const planLaps = (s: number[]) => (!s.length ? "fino in fondo" : s.length === 1 ? `giro ${s[0]}` : s.length === 2 ? `giri ${s[0]} e ${s[1]}` : `prossima al ${s[0]}`);
+const planDiff = (p: PlanRow) => {
+  if (p.mine) return `<span class="sv-mine">segui questo</span>`;
+  const d = p.diff ?? 0;
+  if (Math.abs(d) < 0.05) return `<span class="muted">uguale</span>`;
+  return d < 0 ? `<span class="pb">${g1(-d)} s meglio</span>` : `<span class="muted">${g1(d)} s peggio</span>`;
+};
+const planCls = (p: PlanRow) => (p.mine ? " mine" : p.go ? " go" : "");
+/** versione A: due righe in fondo allo Stratega */
+function planRows(p: Plans): string {
+  if (p.state !== "ok") return `<div class="pr1 muted">${p.state === "fermi" ? "Piani di sosta fermi" : "Piani di sosta: imparo il tuo passo"}</div>`;
+  return p.rows.map((r) => `<div class="pr${planCls(r)}"><b>${planName(r.total)}</b><span>${planLaps(r.stops)}</span>${planDiff(r)}<strong>P${r.pos}</strong></div>`).join("");
+}
+/** versione B: ogni piano con la sua linea della gara */
+function buildStrategia(it: Item): View {
+  const o = (k: string) => opt(it, "strategia", k);
+  const el = document.createElement("div");
+  el.className = "panel sv tab";
+  el.innerHTML = `${headHtml("Strategia")}<div class="sv-b"></div>`;
+  const right = el.querySelector(".head .r") as HTMLElement, body = el.querySelector(".sv-b") as HTMLElement;
+  let last = "";
+  const line = (r: PlanRow, p: Plans) => {
+    const all = [...r.done, ...r.stops];
+    const pct = (x: number) => Math.max(0, Math.min(100, (x / Math.max(1, p.end)) * 100));
+    let a = 0;
+    const seg = [...all, p.end].map((x) => {
+      const from = a, w = Math.max(0, x - from);
+      a = x;
+      return `<i style="flex:${w}"><u style="width:${w ? Math.max(0, Math.min(1, (p.lap - from) / w)) * 100 : 0}%"></u></i>`;
+    });
+    // tante soste (gare lunghe): i numeri non ci stanno, resta quello della prossima
+    const nums = all.length > 4 ? r.stops.slice(0, 1) : all;
+    return `<div class="tl"><div class="seg">${seg.join("")}</div><em style="left:${pct(p.lap)}%"></em>${nums.map((x) => `<span style="left:${Math.max(3, Math.min(97, pct(x)))}%">${x}</span>`).join("")}</div>`;
+  };
+  return {
+    el,
+    update(_f, s) {
+      const st = strat ?? (demoMode() ? demoStrat : null);
+      const p = st?.plans ?? (demoMode() ? demoPlans : undefined);
+      el.hidden = !p || (!st?.race && !demoMode());
+      if (!p || el.hidden) return;
+      const sl = s ?? lastSlow;
+      right.textContent = demoMode() ? `giro ${p.lap + 1}/${p.end}` : sl ? `giro ${sl.lap}${sl.lapsTotal ? `/${sl.lapsTotal}` : ""}` : "";
+      let html = "";
+      if (p.state === "impara") {
+        html = `<div class="sv-w"><b>Imparo il tuo passo</b><span class="muted">${p.need > 0 ? `I due piani arrivano tra ${p.need === 1 ? "un giro pulito" : `${p.need} giri puliti`}` : "I due piani arrivano a fine giro"}</span></div>`;
+      } else if (p.state === "fermi") {
+        html = `<div class="sv-w"><b>Piani fermi</b><span class="muted">Ripartono dopo qualche giro regolare</span></div>`;
+      } else {
+        html = p.rows.map((r) => `<div class="pl${planCls(r)}"><div class="l1"><b>${planName(r.total)}</b><span class="muted">${planLaps(r.stops)}</span>${planDiff(r)}<strong>P${r.pos}</strong></div>${o("line") ? line(r, p) : ""}</div>`).join("");
+        const go = p.rows.find((r) => r.go);
+        if (go) {
+          const n = go.stops.length ? go.stops[0] - p.lap - 1 : -1;
+          const when = n < 0 ? "Resta fuori" : n === 0 ? "Box questo giro" : n === 1 ? "Box al prossimo giro" : `Box tra ${n} giri`;
+          html += `<div class="sv-f"><b>${when}</b><span class="muted">«cambia piano»${p.key ? ` o ${esc(p.key)}` : ""}</span></div>`;
+        }
+      }
+      if (html !== last) body.innerHTML = last = html;
+    },
+  };
+}
+
 // ——— Stratega (P13, bozza v1 approvata): dati dall'ingegnere una volta al secondo ———
 type StratCar = { idx: number; gap: number | null; hist: number[]; rate: number | null; laps: number | null; stops?: number | null };
-type Strat = { race: boolean; pos: number; lapsRemain: number | null; lastLap: number; ahead: StratCar; behind: StratCar; goal: number | null; slow: number | null };
+type Strat = { race: boolean; pos: number; lapsRemain: number | null; lastLap: number; ahead: StratCar; behind: StratCar; goal: number | null; slow: number | null; plans?: Plans };
 let strat: Strat | null = null;
 const demoStrat: Strat = {
   race: true, pos: 6, lapsRemain: 11, lastLap: 105.8,
@@ -942,6 +1016,9 @@ function buildStratega(it: Item): View {
       let html = `<div class="hd"><span class="d">STRATEGA</span><span>${st.pos > 0 ? `P${st.pos}` : ""}${lap ? ` · ${lap}` : ""}</span></div>`;
       if (o("alert") && st.slow != null) html += `<div class="st-alert"><span class="d">AUTO FERMA</span><span>davanti a ${Math.max(50, Math.round(st.slow / 50) * 50)} m</span></div>`;
       html += row(st.ahead, true, cars ?? lastCars, st.lapsRemain) + row(st.behind, false, cars ?? lastCars, st.lapsRemain);
+      // 29 · versione A: i due piani, se non c'è già l'overlay «Strategia»
+      const plans = st.plans ?? (strat ? undefined : demoPlans);
+      if (o("plans") && plans && !item(cfg, "strategia").on) html += planRows(plans);
       if (st.goal != null) {
         html += `<div class="st-goal"><span class="muted">Per tenere P${st.pos} basta</span><span class="t">${lapTime(st.goal, 1).replace(".", ",")}</span></div>`;
       } else if (o("mate")) {
@@ -2508,7 +2585,7 @@ function buildIncidenti(it: Item): View {
 const BUILDERS: Record<string, (it: Item) => View> = {
   segui: buildSegui, delta: buildDelta, sessione: buildSessione, benzina: buildBenzina, pedali: buildPedali,
   relative: carView(buildRelative), classifica: carView(buildClassifica),
-  radar: buildRadar, box: buildBox, stratega: buildStratega, bandiere: buildBandiere,
+  radar: buildRadar, box: buildBox, stratega: buildStratega, strategia: buildStrategia, bandiere: buildBandiere,
   frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar, tempi: buildTempi, benzinamini: buildBenzinaMini, countdown: buildCountdown, cartello: buildCartello,
   forzag: buildForzaG, grafico: buildGrafico, arriva: buildArriva, linea: carView(buildLinea),
   aibox: buildAiBox, distacchi: buildDistacchi, direzione: buildDirezione, deltagiro: buildDeltaGiro, velcurve: buildVelCurve,

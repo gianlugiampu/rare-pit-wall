@@ -83,6 +83,17 @@ pub const FRASI: &[(&str, &str)] = &[
     ("come vanno gli altri", "passo"),
     ("soste", "soste"),
     ("quante soste", "soste"),
+    // 29 (22/12/2026): i due piani di sosta («piano A» e «piano B» restano attacco e risparmio)
+    ("strategia", "strategia"),
+    ("che strategia facciamo", "strategia"),
+    ("qual è la strategia", "strategia"),
+    ("piano uno", "piano_uno"),
+    ("facciamo una sosta", "piano_uno"),
+    ("piano due", "piano_due"),
+    ("facciamo due soste", "piano_due"),
+    ("cambia piano", "cambia_piano"),
+    ("cambiamo piano", "cambia_piano"),
+    ("cambia strategia", "cambia_piano"),
     // Coach e passo
     ("gomme", "gomme"),
     ("come sono le gomme", "gomme"),
@@ -306,6 +317,10 @@ const CHIAVI: &[(&str, &[&str])] = &[
     ("box_giro", &["entro.|rientro|fermo", "questo|adesso|subito", "giro|box", "!se.|non.|quando|quanto|quanti|dove|devo|conviene|posso"]),
     ("piano_risparmio", &["pass|modalità|piano|attiva", "risparmi"]),
     ("piano_attacco", &["pass|modalità|piano|torn", "attacc|sping"]),
+    ("piano_uno", &["piano", "uno.", "!se.|quanto|conviene"]),
+    ("piano_due", &["piano", "due.", "!se.|quanto|conviene"]),
+    ("cambia_piano", &["camb|pass", "piano|strategi", "!se.|quanto|conviene|quando|devo"]),
+    ("strategia", &["strategi"]),
     // sosta
     ("sosta", &["quanto|quanti|secondi", "perd|dura|tempo", "sosta|box|ferm"]),
     ("box", &["dove|posizione", "esco|uscir|usciamo|rientr"]),
@@ -835,6 +850,10 @@ mod tests {
             ("devo entrare ai box questo giro", "consiglio_box"),
             ("se mi fermo adesso ai box dove esco", "box"),
             ("non mi fermo questo giro", "box_annulla"),
+            ("ok passiamo al piano due", "piano_due"),
+            ("va bene cambiamo strategia", "cambia_piano"),
+            ("conviene cambiare strategia", "strategia"),
+            ("passa al piano risparmio", "piano_risparmio"),
         ] {
             assert_eq!(keywords(f).as_deref(), Some(a), "{f}");
         }
@@ -846,7 +865,7 @@ mod tests {
         // le frasi in elenco, lette in modo libero, non devono finire su un comando che cambia il piano
         for (f, a) in FRASI {
             if let Some(k) = keywords(f).filter(|k| k != a) {
-                assert!(!["box_giro", "box_annulla", "piano_risparmio", "piano_attacco", "silenzio"].contains(&k.as_str()), "{f}: {k} invece di {a}");
+                assert!(!["box_giro", "box_annulla", "piano_risparmio", "piano_attacco", "piano_uno", "piano_due", "cambia_piano", "silenzio"].contains(&k.as_str()), "{f}: {k} invece di {a}");
             }
         }
     }

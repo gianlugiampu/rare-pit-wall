@@ -40,6 +40,9 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("piano_risparmio", "Piano risparmio (piano B): consumo e obiettivo a ogni giro"),
     ("piano_attacco", "Piano attacco (piano A): torna a spingere"),
     ("consiglio_box", "Chiedi: quando mi fermo, quanti litri e gomme sì o no"),
+    // 29 (22/12/2026): i due piani di sosta
+    ("strategia", "Chiedi: strategia, il piano di sosta"),
+    ("cambia_piano", "Cambia piano di sosta (passa all'altro)"),
     ("incidenti", "Chiedi: quanti incidenti ho"),
     ("prendere", "Chiedi: ce la faccio a prendere chi è davanti?"),
     ("settori", "Chiedi: dove è più veloce chi lotta con me"),

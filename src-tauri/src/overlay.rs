@@ -59,6 +59,8 @@ pub const KINDS: &[Kind] = &[
     Kind { on: false, ..kind("bandiere", "Bandiere", (120.0, 90.0), (0.5, 0.22)) },
     // P13: Stratega (bozza v1 approvata il 25/11/2026), spento di base: si accende dalla scheda Overlay
     Kind { on: false, ..kind("stratega", "Stratega", (330.0, 150.0), (0.84, 0.42)) },
+    // 29: i due piani di sosta in un overlay a parte (bozza B del 22/12/2026), spento di base
+    Kind { on: false, ..kind("strategia", "Strategia", (340.0, 180.0), (0.84, 0.58)) },
     // Meteo e pista (idea scelta il 26/11/2026), spento di base
     // Meteo in colonna di base, o in striscia orizzontale come la foto di Gianluca (scelta del 2/12/2026)
     Kind { on: false, ..kind("meteo", "Meteo e pista", (130.0, 170.0), (0.93, 0.22)) },
@@ -457,7 +459,7 @@ fn camera_on(number: &str) {
 fn camera_on(_number: &str) {}
 
 /// F11 · overlay con informazioni del team, nascosti alla diretta in modalità streaming
-const STREAM_HIDE: &[&str] = &["stratega", "benzina", "box"];
+const STREAM_HIDE: &[&str] = &["stratega", "strategia", "benzina", "box"];
 
 impl Settings {
     fn item(&self, id: &str) -> Item {
@@ -2542,7 +2544,7 @@ pub fn obs_http(path: &str) -> Option<(&'static str, Vec<u8>)> {
 
 /// P13 · dati dello Stratega (dall'ingegnere, una volta al secondo)
 pub fn push_stratega(app: &AppHandle, v: serde_json::Value) {
-    if app.get_webview_window(&label("stratega")).is_some() {
+    if ["stratega", "strategia"].iter().any(|id| app.get_webview_window(&label(id)).is_some()) {
         let _ = app.emit_filter("ov-stratega", v, is_overlay_target);
     }
 }

@@ -50,6 +50,9 @@ pub struct Settings {
     pub pit_analysis: bool,
     /// I12 (22/12/2026): Serena parla delle soste dei compagni
     pub mate_pits: bool,
+    /// 29 (22/12/2026): Serena propone di cambiare piano di sosta; soste obbligatorie («auto», «0», «1», «2»)
+    pub plans: bool,
+    pub must_stops: String,
     /// T2 (10/12/2026): sottosterzo e sovrasterzo nel consiglio di fine giro; solo i problemi che si ripetono
     pub handling: bool,
     pub handling_rep: bool,
@@ -77,7 +80,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { enabled: true, voice: None, volume: 80, fuel: true, laptime: true, gaps: true, flags: true, race: true, strategy: true, coach: true, coach_ref: "mio".into(), beep: true, beep_practice: true, beep_quali: true, beep_race: false, auto_pit: false, auto_pit_tyres: "iracing".into(), auto_pit_margin: 1.0, discover: false, rally: false, chain: true, pit_analysis: true, mate_pits: true, handling: true, handling_rep: true, focus: String::new(), out_device: String::new(), spotter: false, speed: 100, short: false, info: 2, simhub: false, style: "calmo".into(), radio: "leggera".into(), straights: true }
+        Settings { enabled: true, voice: None, volume: 80, fuel: true, laptime: true, gaps: true, flags: true, race: true, strategy: true, coach: true, coach_ref: "mio".into(), beep: true, beep_practice: true, beep_quali: true, beep_race: false, auto_pit: false, auto_pit_tyres: "iracing".into(), auto_pit_margin: 1.0, discover: false, rally: false, chain: true, pit_analysis: true, mate_pits: true, plans: true, must_stops: "auto".into(), handling: true, handling_rep: true, focus: String::new(), out_device: String::new(), spotter: false, speed: 100, short: false, info: 2, simhub: false, style: "calmo".into(), radio: "leggera".into(), straights: true }
     }
 }
 
@@ -147,6 +150,12 @@ pub struct Tele {
     pub declared_wet: bool,
     /// F12: arrivo previsto e, con 3 decimi a giro in meno, la posizione possibile
     pub forecast: Option<(i32, i32)>,
+    /// 29 · piani di sosta: tuo tempo dietro al primo, tuo passo e (tempo dietro al primo, passo, soste) delle altre auto
+    pub my_f2: f32,
+    pub my_pace: f32,
+    pub field: Vec<(f32, Option<f32>, i32)>,
+    /// gara nel calendario del team: di solito la sosta è obbligatoria
+    pub team_event: bool,
     /// F13: gomme diverse dalle tue in pista: (quanti secondi a giro sono più veloci, sei con le gomme da asciutto)
     pub tyre_gap: Option<(f32, bool)>,
     /// F19: la tua auto è fuori pista adesso (quattro ruote fuori)
@@ -402,7 +411,7 @@ pub static PLAN_SAVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicB
 const YELLOW: u32 = 0x8;
 const BLUE: u32 = 0x20;
 const YELLOW_WAVING: u32 = 0x100;
-const CAUTION: u32 = 0x4000 | 0x8000;
+pub(crate) const CAUTION: u32 = 0x4000 | 0x8000;
 const BLACK: u32 = 0x10000;
 const FURLED: u32 = 0x80000;
 const REPAIR: u32 = 0x100000;
@@ -615,6 +624,8 @@ pub struct Engineer {
     /// 20: da quando sei solo in pista; giro dell'ultimo consiglio in gara
     alone_at: Option<Instant>,
     tip_lap: i32,
+    /// 29 · i due piani di sosta
+    pub piani: crate::piani::Piani,
 }
 
 impl Engineer {
@@ -738,6 +749,7 @@ impl Engineer {
             "ahead": { "idx": t.ahead_idx, "gap": t.gap_ahead, "hist": self.hist_ahead, "rate": rate_a, "laps": catch(t.gap_ahead, rate_a, 0.5), "stops": t.ahead_stops },
             "behind": { "idx": t.behind_idx, "gap": t.gap_behind, "hist": self.hist_behind, "rate": rate_b, "laps": catch(t.gap_behind, rate_b, 0.3), "stops": t.behind_stops },
             "goal": goal,
+            "plans": self.piani.view(t),
             "slow": t.slow_ahead_m.filter(|_| t.on_track && t.speed_kmh > 60.0),
         })
     }
@@ -1034,6 +1046,7 @@ impl Engineer {
             battle_at: None,
             alone_at: None,
             tip_lap: -10,
+            piani: Default::default(),
         }
     }
 
@@ -1045,6 +1058,13 @@ impl Engineer {
         }
         let race = t.session == "Race";
         let quali = t.session.contains("Qualify");
+        // 29 · i piani si contano sempre (servono agli overlay); la frase solo con lo stratega acceso
+        let obbligo = s.must_stops.parse::<i32>().unwrap_or(t.team_event as i32);
+        if let Some(text) = self.piani.tick(t, obbligo) {
+            if s.enabled && s.strategy && s.plans {
+                self.push(text, true);
+            }
+        }
         // 20 · giri tranquilli: da quando non c'è nessuno vicino
         if race && is_alone(t) {
             self.alone_at.get_or_insert_with(Instant::now);
