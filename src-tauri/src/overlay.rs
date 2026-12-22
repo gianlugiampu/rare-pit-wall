@@ -1168,6 +1168,33 @@ pub fn delta_name(which: &str) -> &'static str {
     }
 }
 
+/// Regia automatica accesa?
+pub fn director() -> bool {
+    STATE.lock().unwrap().settings.director
+}
+
+/// 35 · la regia accende o spegne l'inquadratura automatica
+pub fn set_director(app: Option<&AppHandle>, on: bool) {
+    if on {
+        DIR_RESET.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+    let s = {
+        let mut st = STATE.lock().unwrap();
+        if st.settings.director == on {
+            return;
+        }
+        st.settings.director = on;
+        st.settings.clone()
+    };
+    if let Some(app) = app {
+        save(app, &s);
+        let _ = app.emit("director-changed", on);
+        crate::push_settings(app);
+    }
+}
+/// riaccesa dalla regia: riparte anche se lo spotter (tasto View) l'aveva fermata
+static DIR_RESET: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Riferimento del delta scelto (comando rapido o a voce): best, session, last, mate, alltime
 pub fn set_delta(app: &AppHandle, which: &str) {
     let s = {
@@ -2272,6 +2299,9 @@ fn start_reader(app: AppHandle) {
             let open = windows || obs;
             // il radar a barre vuole le auto più spesso (30 volte al secondo) per muoversi fluido
             let bars_open = app.get_webview_window(&label("radar-barre")).is_some();
+            if DIR_RESET.swap(false, std::sync::atomic::Ordering::Relaxed) {
+                follow.manual = false;
+            }
             let director = STATE.lock().unwrap().settings.director && fast.connected && !fast.on_track && !follow.manual;
             // R0 (10/12/2026): con Relative, Classifica, Mappa e gli altri overlay delle auto il cronometro gira a ogni
             // lettura (60 al secondo); le auto si mandano 60 volte al secondo con la Mappa o il radar a barre aperti,
@@ -2348,6 +2378,19 @@ fn start_reader(app: AppHandle) {
                     if let Some(dir) = app.path().app_config_dir().ok() {
                         registro.step(&dir, session_num, now_t, slow.me, slow.session_state, &cars, &ir_pos);
                     }
+                }
+            }
+            // 35 · inquadratura chiesta dalla regia (da spettatore o nel replay)
+            if let Some(c) = crate::regia::camera(!cars.is_empty()).filter(|_| fast.connected && !fast.on_track) {
+                let d = DRIVERS.lock().unwrap();
+                let pick = match c {
+                    crate::regia::Camera::Auto(i) => Some(i),
+                    crate::regia::Camera::Battaglia => director_pick(&cars.iter().map(|c| (c.i, c.pos, c.f2, c.pit, d.list.iter().any(|x| x.idx == c.i && x.rare))).collect::<Vec<_>>()),
+                };
+                if let Some(x) = pick.and_then(|p| d.list.iter().find(|x| x.idx == p)) {
+                    camera_on(&x.number);
+                    dir_target = Some(x.idx);
+                    dir_since = std::time::Instant::now();
                 }
             }
             // F39 · regia automatica, una volta al secondo: battaglia più vicina, almeno 10 s su ognuna

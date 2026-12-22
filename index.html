@@ -198,8 +198,20 @@
             </div>
           </div>
           <div class="sub" id="ov-diretta">
+            <section class="ov-obs box" id="regia" hidden>
+              <p class="k">Regia</p>
+              <div class="dash">
+                <div id="rg-qr" class="qr"></div>
+                <div>
+                  <p class="small">Scegli quali grafiche vanno in onda e quale auto si vede. In OBS aggiungi una sola sorgente browser, 1920 × 1080: la prima dell'elenco qui sotto.
+                    Il banco si apre sul secondo schermo; per il telefono (stessa Wi-Fi) inquadra il codice.</p>
+                  <p class="small-row"><button type="button" id="rg-open" class="ghost">Apri il banco</button><span>Codice: <b id="rg-code"></b></span></p>
+                  <p id="rg-url" class="url"></p>
+                </div>
+              </div>
+            </section>
             <section class="ov-obs">
-              <p class="small">In OBS aggiungi una <b>sorgente browser</b> per ogni grafica che vuoi, con questo indirizzo e la misura indicata
+              <p class="small">Senza la regia: in OBS aggiungi una <b>sorgente browser</b> per ogni grafica che vuoi, con questo indirizzo e la misura indicata
                 (diretta 1920×1080). Funzionano anche con gli overlay spenti, basta che Rare Pit Wall sia aperto. Seguono l'auto inquadrata in iRacing.</p>
               <label class="row"><input type="checkbox" id="g-director" /> Regia automatica: da spettatore o nel replay, l'inquadratura di iRacing va da sola sulla battaglia più vicina (preferenza al team, almeno 10 s su ognuna)</label>
               <ul id="obs" class="obs-list"></ul>

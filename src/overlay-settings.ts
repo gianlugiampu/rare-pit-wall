@@ -11,6 +11,7 @@ type State = { settings: Settings; edit: boolean; hidden: boolean; kinds: { id: 
 
 // P8.5 · grafiche per la diretta: indirizzo e misura consigliata della sorgente browser (diretta 1920×1080, scala 1.5)
 const OBS: [string, string, string][] = [
+  ["diretta", "Tutte insieme, con la regia", "1920 × 1080"],
   ["torre", "Torre classifica", "360 × 560"],
   ["battaglia", "Battaglia tra due auto", "470 × 170"],
   ["pilota", "Barra del pilota", "1500 × 110"],
@@ -92,6 +93,17 @@ window.addEventListener("keydown", async (e) => {
   }
   renderControls();
 });
+
+/** 35 · Regia per le dirette: codice QR per il telefono e pulsante per il banco */
+async function renderRegia() {
+  const r = IN_APP ? await invoke<{ pc: string; telefono: string; qr: string; codice: string } | null>("regia_info").catch(() => null) : null;
+  $("regia").hidden = !r;
+  if (!r) return;
+  $("rg-qr").innerHTML = r.qr;
+  $("rg-code").textContent = r.codice;
+  $("rg-url").textContent = r.telefono;
+  $("rg-open").onclick = () => openUrl(r.pc);
+}
 
 function renderObs() {
   const ul = $("obs");
@@ -385,8 +397,14 @@ export async function initOverlaySettings() {
   renderList();
   renderDetail();
   renderObs();
+  renderRegia();
   renderControls();
   if (IN_APP) await listen("controls-changed", () => renderControls());
+  // inquadratura automatica accesa o spenta dalla regia
+  if (IN_APP) await listen<boolean>("director-changed", (e) => {
+    st.settings.director = e.payload;
+    $<HTMLInputElement>("g-director").checked = e.payload;
+  });
   // grandezza cambiata trascinando l'angolo dell'overlay (modalità «sposta»)
   if (IN_APP)
     await listen<{ id: string; scale: number }>("ov-scale", (e) => {

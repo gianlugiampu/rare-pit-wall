@@ -7,6 +7,7 @@
   P8.5 · Grafiche per la diretta (bozza v2 approvata da Gianluca il 24/11/2026).
   Una pagina per tutte: la grafica dipende dall'indirizzo, da aggiungere in OBS come «sorgente browser»:
     /obs/torre  /obs/battaglia  /obs/pilota  /obs/guida  /obs/sponsor
+    /obs/diretta  (22/12/2026) tutte insieme in una sorgente 1920×1080, comandate dalla regia (/regia)
   Opzioni nell'indirizzo: ?scala=1.5 (grandezza, 1.5 = diretta 1920×1080), ?righe=10 (torre), ?secondi=8 (sponsor),
   ?soglia=1 (battaglia: secondi di distacco), ?prova (dati di esempio, per sistemare la scena senza iRacing).
   Seguono l'auto inquadrata in iRacing; senza iRacing non si vede niente (tranne lo sponsor).
@@ -63,7 +64,7 @@ b { color: #fff; font-weight: 700; }
 .battaglia .body { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; }
 .battaglia .car { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
 .battaglia .num { width: 28px; text-align: center; font-size: 13px; color: var(--p300); }
-.battaglia .who { font-size: 15px; color: #fff; text-transform: uppercase; }
+.battaglia .who { max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; color: #fff; text-transform: uppercase; }
 .battaglia .who.rare { color: var(--p200); }
 .battaglia .gapbig { display: block; font-size: 24px; line-height: 1; color: #fff; text-align: right; }
 .battaglia .gapbig small { font-size: 14px; }
@@ -76,7 +77,7 @@ b { color: #fff; font-weight: 700; }
 .pilota .logo { position: relative; width: 144px; height: 32px; background: url("/obs/logo.svg") left center / contain no-repeat; }
 .pilota .info { display: flex; align-items: center; gap: 20px; padding: 0 20px; background: rgb(23 16 31 / .95); }
 .pilota .big { font-size: 40px; line-height: 1; color: rgb(150 0 255 / .18); -webkit-text-stroke: 2px rgb(230 199 255 / .85); text-shadow: 0 0 24px rgb(150 0 255 / .45); }
-.pilota .name { display: block; font-size: 20px; color: #fff; text-transform: uppercase; }
+.pilota .name { display: block; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; color: #fff; text-transform: uppercase; }
 .pilota .sub { font-size: 9.5px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--p200); }
 .pilota .kv { font-size: 14px; white-space: nowrap; }
 .pilota .kv span { color: var(--ink400); }
@@ -103,6 +104,27 @@ b { color: #fff; font-weight: 700; }
 .sponsor .dots i.on { background: var(--main); }
 .sponsor .logo { position: relative; height: 62px; }
 .sponsor .logo img { position: absolute; inset: 0 24px 8px; margin: auto; max-width: 200px; max-height: 44px; object-fit: contain; transition: opacity .6s; }
+
+/* Diretta: tutte le grafiche in una sorgente, più attesa, classifica e scritta (bozza approvata il 22/12/2026) */
+.diretta { position: relative; width: 1280px; height: 720px; overflow: hidden; }
+.slot { position: absolute; opacity: 0; translate: 0 10px; transition: opacity .35s, translate .35s, bottom .35s; }
+.slot.on { opacity: 1; translate: 0 0; }
+.slot.tutto { translate: 0 0; }
+.slot.mid { left: 0; right: 0; display: flex; justify-content: center; }
+.titolo { min-width: 420px; max-width: 700px; border-radius: 12px; }
+.titolo .head { height: 26px; padding: 0 16px; }
+.titolo .tx { padding: 12px 16px 14px; font-size: 24px; line-height: 1.15; color: #fff; text-transform: uppercase; overflow-wrap: anywhere; }
+.full { position: relative; width: 1280px; height: 720px; padding: 56px 96px; background: linear-gradient(120deg, #0c0015 0%, #2b0050 60%, #6a00b5 100%); overflow: hidden; }
+.full .lg { position: relative; width: 300px; height: 64px; background: url("/obs/logo.svg") left center / contain no-repeat; }
+.full .h { position: relative; margin-top: 96px; font-size: 64px; line-height: 1.05; color: #fff; text-transform: uppercase; }
+.full .s { position: relative; margin-top: 14px; font-size: 24px; color: var(--p200); }
+.full .cd { position: relative; margin-top: 44px; font-size: 96px; line-height: 1; color: #fff; }
+.full.cl .h { margin-top: 24px; font-size: 38px; }
+.full .lst { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: repeat(8, 50px); gap: 6px 16px; margin-top: 24px; }
+.full .lst div { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 0 18px; border-radius: 8px; background: rgb(0 0 0 / .32); font-size: 21px; color: #fff; }
+.full .lst div.rare { background: var(--main); }
+.full .lst span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.full .lst.due div { font-size: 18px; }
 </style>
 </head>
 <body>
@@ -119,6 +141,13 @@ b { color: #fff; font-weight: 700; }
   const battleMax = Number(q.get("soglia") || 1);
   const zoom = document.getElementById("zoom");
   zoom.style.transform = `scale(${scale})`;
+  // la diretta riempie la sorgente, qualunque misura abbia (disegnata a 1280×720)
+  if (page === "diretta") {
+    const fit = () => (zoom.style.transform = `scale(${innerWidth / 1280})`);
+    zoom.style.padding = "0";
+    addEventListener("resize", fit);
+    fit();
+  }
   const dash = "–";
   const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const surname = (full) => { const p = String(full || "").trim().split(/\s+/); return p.length > 1 ? p.slice(1).join(" ") : p[0] || ""; };
@@ -149,7 +178,7 @@ b { color: #fff; font-weight: 700; }
       if (slow && slow.driversRev !== driversRev) { driversRev = slow.driversRev; await loadDrivers(); }
     } catch { fast = null; }
     render();
-    setTimeout(poll, page === "guida" ? 33 : 100);
+    setTimeout(poll, page === "guida" || (page === "diretta" && reg.on.includes("guida")) ? 33 : 100);
   }
 
   /** Classifica della classe dell'auto inquadrata */
@@ -258,12 +287,12 @@ b { color: #fff; font-weight: 700; }
   }
 
   // ——— Sponsor: loghi della pagina Partner del sito, uno alla volta ———
-  async function sponsor() {
+  async function sponsor(box) {
     let list = [];
     try { list = (await (await fetch(`${SITE}/api/partners`, { cache: "no-store" })).json()).partners || []; } catch {}
-    if (!list.length) { setTimeout(sponsor, 60000); return; }
-    zoom.innerHTML = `<div class="panel sponsor"><div class="top"><span class="kicker">Partner</span><span class="dots">${list.map(() => "<i></i>").join("")}</span></div><div class="logo">${list.map((p) => `<img alt="${esc(p.name)}" src="${esc(p.logo)}" style="opacity:0">`).join("")}</div></div>`;
-    const imgs = [...zoom.querySelectorAll(".logo img")], dots = [...zoom.querySelectorAll(".dots i")];
+    if (!list.length) { setTimeout(() => sponsor(box), 60000); return; }
+    box.innerHTML = `<div class="panel sponsor"><div class="top"><span class="kicker">Partner</span><span class="dots">${list.map(() => "<i></i>").join("")}</span></div><div class="logo">${list.map((p) => `<img alt="${esc(p.name)}" src="${esc(p.logo)}" style="opacity:0">`).join("")}</div></div>`;
+    const imgs = [...box.querySelectorAll(".logo img")], dots = [...box.querySelectorAll(".dots i")];
     let i = -1;
     const next = () => {
       i = (i + 1) % list.length;
@@ -271,13 +300,68 @@ b { color: #fff; font-weight: 700; }
       dots.forEach((d, k) => d.classList.toggle("on", k === i));
     };
     next();
-    setInterval(next, sponsorSec * 1000);
+    const giro = setInterval(next, sponsorSec * 1000);
     // ogni ora si rilegge l'elenco (nuovi partner aggiunti al sito)
-    setTimeout(() => location.reload(), 3600 * 1000);
+    setTimeout(() => { clearInterval(giro); sponsor(box); }, 3600 * 1000);
+  }
+
+  // ——— Diretta: una sorgente sola, comandata dalla regia ———
+  let reg = { on: [], titolo: null, attesa: {} };
+  async function pollRegia() {
+    // se il programma si chiude un momento, restano le grafiche di prima
+    try { reg = await (await fetch("/obs/regia", { cache: "no-store" })).json(); } catch {}
+    setTimeout(pollRegia, 250);
+  }
+  function attesa() {
+    const a = reg.attesa || {};
+    const left = a.inizio ? Math.ceil((a.inizio - Date.now()) / 1000) : null;
+    // oltre un giorno prima il conto alla rovescia non serve
+    const cd = left == null || left > 86400 ? "" : left > 0 ? `<div class="cd d tab">${clock(left)}</div>` : "";
+    const sub = [a.nome, a.pista].filter(Boolean).join(" · ");
+    return `<div class="full"><div class="pattern"></div><div class="lg"></div><div class="h d">${left != null && left <= 0 ? "Ci siamo" : "Si parte tra poco"}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ""}${cd}</div>`;
+  }
+  function classifica() {
+    let list = live() ? standings(focusIdx()) : [];
+    const via = isRace() && (slow.sessionState ?? 4) < 4, fine = isRace() && slow.sessionState >= 5;
+    if (via) list = [...list].sort((a, b) => (start.get(a.i) ?? 999) - (start.get(b.i) ?? 999));
+    const title = !list.length ? "Classifica" : via ? "Griglia di partenza" : fine ? "Risultato della gara" : isRace() ? "Classifica" : SESSION[slow.session] ?? "Classifica";
+    const rows = list.map((c, i) => ({ c, d: drivers.get(c.i), pos: via ? i + 1 : c.cpos || i + 1, i }));
+    // al massimo 16; le auto del team ci sono sempre
+    const extra = rows.slice(16).filter((r) => r.d?.rare);
+    const show = [...rows.slice(0, 16 - extra.length), ...extra].slice(0, 16);
+    const val = (r) => via ? "" : isRace() && !fine ? (r.c.pit ? "PIT" : r.i === 0 ? "Leader" : gapTo(r.c, list[0], list)) : lapTime(r.c.best);
+    return `<div class="full cl"><div class="pattern"></div><div class="lg"></div><div class="h d">${esc(title)}</div><div class="lst tab${show.length > 8 ? " due" : ""}">${show.map((r) =>
+      `<div class="${r.d?.rare ? "rare" : ""}"><span class="d">${r.pos}</span><span>${esc(surname(r.d?.full))}</span><span>${val(r)}</span></div>`).join("")}</div></div>`;
+  }
+  const titolo = () => `<div class="panel titolo"><div class="head"><div class="pattern"></div><div class="stripes"></div><span class="kicker">Rare Project Motorsport</span></div><div class="tx d">${esc(reg.titolo)}</div></div>`;
+
+  const POS = { torre: "left:28px;top:28px", sponsor: "right:28px;top:28px", titolo: "top:28px", battaglia: "right:28px;bottom:28px", guida: "left:28px;bottom:28px", pilota: "bottom:28px", attesa: "inset:0", classifica: "inset:0" };
+  const slots = {};
+  function diretta() {
+    const full = ["attesa", "classifica"].find((k) => reg.on.includes(k));
+    const draw = { torre, battaglia, pilota, guida, titolo, attesa, classifica };
+    for (const k of Object.keys(POS)) {
+      const s = slots[k];
+      const on = k === "titolo" ? !!reg.titolo && !full : full ? k === full : reg.on.includes(k);
+      const html = k === "sponsor" ? s.el.innerHTML : on ? draw[k]() : "";
+      if (on && html && html !== s.html && k !== "sponsor") s.el.innerHTML = s.html = html;
+      s.on = on && !!html;
+      s.el.classList.toggle("on", s.on);
+    }
+    // con la barra del pilota accesa, battaglia e pedali stanno sopra
+    for (const k of ["battaglia", "guida"]) slots[k].el.style.bottom = slots.pilota.on ? "112px" : "28px";
+  }
+  function startDiretta() {
+    zoom.innerHTML = `<div class="diretta">${Object.entries(POS).map(([k, p]) => `<div class="slot${k === "titolo" || k === "pilota" ? " mid" : p === "inset:0" ? " tutto" : ""}" data-k="${k}" style="${p}"></div>`).join("")}</div>`;
+    for (const el of zoom.querySelectorAll(".slot")) slots[el.dataset.k] = { el, html: "", on: false };
+    sponsor(slots.sponsor.el);
+    pollRegia();
+    poll();
   }
 
   let last = "";
   function render() {
+    if (page === "diretta") return diretta();
     const html = { torre, battaglia, pilota, guida }[page]?.() ?? "";
     if (html === last) return;
     last = html;
@@ -299,7 +383,8 @@ b { color: #fff; font-weight: 700; }
     };
   }
 
-  if (page === "sponsor") sponsor();
+  if (page === "sponsor") sponsor(zoom);
+  else if (page === "diretta") startDiretta();
   else poll();
 }
 </script>

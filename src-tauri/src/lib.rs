@@ -20,6 +20,7 @@ mod moments;
 mod overlay;
 mod piani;
 mod radio;
+mod regia;
 mod frasi;
 mod memoria;
 mod compagni;
@@ -2594,7 +2595,7 @@ pub fn run() {
         .manage(shared.clone())
         .invoke_handler(tauri::generate_handler![get_state, pair, unpair, check_pairing, get_engineer, set_engineer, get_beta, set_beta, test_voice, say_phrase, last_session, dash_config_get, dash_config_set, dash_config_default, guide_voice, guide_open, voice_custom_get, voice_custom_add, voice_custom_remove, install_voice, set_live_manual, set_live_auto, get_moments, jump_to_moment, export_clips, clip_status, cancel_clips, open_videos,
             open_race_log, clip_files, send_clip, make_highlight,
-            overlay::overlay_state, overlay::overlay_save, overlay::overlay_edit, overlay::overlay_set_scale, overlay::presets_get, overlay::preset_copy_from, overlay::preset_use, overlay::preset_new, overlay::preset_rename, overlay::preset_fav, overlay::preset_delete, overlay::preset_save, overlay::preset_set_bg, overlay::preset_bg, simhub::simhub_status, simhub::simhub_install_dashboards, simhub::simhub_save_dashboards, layout_share, layouts_team, layout_take, week_ref_share, overlay::sposta_close, overlay::overlay_list, overlay::overlay_toggle, overlay::overlay_snap, overlay::overlay_select, overlay::overlay_context, overlay::overlay_set_item, overlay::popup_close, audio_outputs, overlay::overlay_reset, overlay::overlay_open_settings, overlay::overlay_hello, overlay::overlay_drivers, overlay::overlay_map, overlay::overlay_map_dir, overlay::overlay_say, spotter::spotter_view, spotter::spotter_send, spotter::spotter_open, overlay::overlay_coach_ref, reffile::coach_ref_file, reffile::coach_ref_file_name,
+            regia::regia_info, overlay::overlay_state, overlay::overlay_save, overlay::overlay_edit, overlay::overlay_set_scale, overlay::presets_get, overlay::preset_copy_from, overlay::preset_use, overlay::preset_new, overlay::preset_rename, overlay::preset_fav, overlay::preset_delete, overlay::preset_save, overlay::preset_set_bg, overlay::preset_bg, simhub::simhub_status, simhub::simhub_install_dashboards, simhub::simhub_save_dashboards, layout_share, layouts_team, layout_take, week_ref_share, overlay::sposta_close, overlay::overlay_list, overlay::overlay_toggle, overlay::overlay_snap, overlay::overlay_select, overlay::overlay_context, overlay::overlay_set_item, overlay::popup_close, audio_outputs, overlay::overlay_reset, overlay::overlay_open_settings, overlay::overlay_hello, overlay::overlay_drivers, overlay::overlay_map, overlay::overlay_map_dir, overlay::overlay_say, spotter::spotter_view, spotter::spotter_send, spotter::spotter_open, overlay::overlay_coach_ref, reffile::coach_ref_file, reffile::coach_ref_file_name,
             listen_state, listen_install, listen_set_mic, get_autostart, set_autostart, settings_backup, settings_restore, goal_state, goal_set, train_set, set_commentary, report_error, send_bug,
             controls::controls_state, controls::controls_assign_button, controls::controls_set_key, controls::controls_clear_button, controls::controls_test])
         .setup(move |app| {
@@ -2683,6 +2684,7 @@ pub fn run() {
             if let Some(port) = shared.dash_url.lock().unwrap().as_deref().and_then(|u| u.rsplit(':').next()).and_then(|p| p.parse().ok()) {
                 overlay::set_obs_port(port);
             }
+            regia::init(app.handle());
             start_reader(app.handle().clone(), shared.clone());
             // P8: overlay in gioco, con i tasti rapidi Ctrl+Maiusc+O (mostra/nascondi) e Ctrl+Maiusc+M (sposta/blocca)
             overlay::init(app.handle());

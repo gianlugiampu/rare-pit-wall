@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regia · Rare Pit Wall</title>
+<!--
+  35 · Regia per le dirette (bozza approvata da Gianluca il 22/12/2026: banco e telecomando).
+  Una pagina sola: larga è il banco con l'anteprima, stretta è il telecomando per il telefono.
+  Il codice arriva nell'indirizzo dopo «#» (non viene mandato in rete) e resta salvato su questo dispositivo.
+  ?prova: auto di esempio, per provare i comandi senza iRacing.
+-->
+<style>
+@font-face { font-family: "Good Timing"; src: url("/font.woff2") format("woff2"); font-weight: 700; }
+@font-face { font-family: "Montserrat"; src: url("/obs/montserrat.woff2") format("woff2"); font-weight: 400 700; }
+:root { color-scheme: dark; --main: #9600ff; --p200: #cf94ff; --p300: #b55cff; --p900: #26003f; --ink400: #9d95ad; --line: #2a2236; --card: #17101f; --pb: #3ddc84; --slow: #ffc93c; --grad: linear-gradient(90deg, #0c0015 0%, #2b0050 55%, #5e00a1 100%); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: #0c0015; color: #d6d0de; font: 15px/1.5 Montserrat, "Segoe UI", sans-serif; }
+button, input { font: inherit; color: inherit; } button { cursor: pointer; touch-action: manipulation; }
+:is(button, input):focus-visible { outline: 2px solid var(--p200); outline-offset: 2px; }
+.bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px 16px; padding: 10px 14px; background: var(--grad); font-size: 14px; color: #fff; }
+.bar strong { font-family: "Good Timing", sans-serif; text-transform: uppercase; }
+.bar #obs { margin-left: auto; } .bar #obs::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--slow); } .bar #obs.ok::before { background: var(--pb); }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; max-width: 1500px; margin: 0 auto; padding: 14px; }
+.tv { width: 100%; aspect-ratio: 16/9; overflow: hidden; border-radius: 10px; background: radial-gradient(90% 60% at 50% 105%, #4a4e57 0%, #2a2d34 45%, #14161a 100%); }
+.tv iframe { width: 100%; height: 100%; border: 0; pointer-events: none; display: block; color-scheme: normal; }
+.lab { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: #fff; }
+.sec + .sec, .tv + .sec { margin-top: 18px; }
+.sc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.b { min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 14px; font-weight: 700; line-height: 1.25; color: #fff; }
+.b:hover, .cx:hover { border-color: var(--p300); } .b[aria-pressed=true] { background: var(--main); border-color: var(--main); }
+.tg { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 6px 2px; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; }
+.lab + .tg { border-top: 0; }
+.tg small, .nota { display: block; font-size: 13px; line-height: 1.35; color: var(--ink400); } .nota { margin: 6px 0 0; }
+.sw { flex: none; position: relative; width: 42px; height: 24px; border-radius: 12px; background: #3a3148; } .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; }
+[aria-pressed=true] > .sw { background: var(--main); } [aria-pressed=true] > .sw::after { left: 21px; }
+.cars { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; }
+.cx { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 4px; min-height: 44px; padding: 4px 10px; border: 1px solid var(--line); border-left: 3px solid var(--cls, var(--line)); border-radius: 8px; background: var(--card); text-align: left; font-size: 14px; color: #fff; font-variant-numeric: tabular-nums; }
+.cx i { font-style: normal; font-weight: 700; color: var(--p300); } .cx span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cx em { font-style: normal; font-size: 13px; color: var(--ink400); }
+.cx.rare span { font-weight: 700; color: var(--p200); } .cx[aria-pressed=true] { background: var(--p900); border-color: var(--main); }
+.cars.ferma { opacity: .45; }
+.wr { display: flex; gap: 8px; } .wr input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: #0c0015; font-size: 16px; color: #fff; }
+#entra { max-width: 360px; margin: 12vh auto 0; padding: 16px; } #entra h1 { margin: 0 0 6px; font: 700 22px/1.15 "Good Timing", sans-serif; text-transform: uppercase; color: #fff; } #entra p { margin: 0 0 14px; }
+#err { margin: 0; padding: 8px 14px; background: #4a0d1c; font-size: 14px; color: #fff; }
+/* telecomando */
+@media (max-width: 859px) {
+  main { display: flex; flex-direction: column; gap: 18px; } main > div { display: contents; } .sec, .tv + .sec { margin: 0; }
+  .desk { display: none !important; } .s-sc { order: 1; } .s-cam { order: 2; } .s-gr { order: 3; } .s-ora { order: 4; }
+  .sc { grid-template-columns: 1fr 1fr; } .sc .b { min-height: 58px; font-size: 16px; } .sc .b:last-child { grid-column: 1 / -1; }
+  .cars { display: flex; overflow-x: auto; padding-bottom: 6px; } .cx { flex: 0 0 136px; grid-template-columns: 34px minmax(0, 1fr); min-height: 54px; } .cx em { display: none; }
+  .tg { min-height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<form id="entra" hidden><h1>Regia</h1><p>Scrivi il codice di 4 cifre che vedi in Rare Pit Wall, scheda Overlay, «Per la diretta».</p>
+  <div class="wr"><input id="cod" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="Codice di 4 cifre"><button class="b">Entra</button></div><p class="nota" id="cod-err" role="alert"></p></form>
+<div id="app" hidden>
+  <div class="bar"><strong>Regia</strong><span id="ses"></span><span id="obs"></span></div>
+  <p id="err" role="alert" hidden></p>
+  <main>
+    <div>
+      <div class="tv desk" id="tv"></div>
+      <div class="sec s-cam"><p class="lab">Auto inquadrata</p>
+        <button class="tg" data-t="auto"><span>Scegli da sola<small>va sulla battaglia più vicina, prima quelle del team</small></span><span class="sw"></span></button>
+        <div class="cars" id="cars"></div><p class="nota" id="cam-nota"></p></div>
+    </div>
+    <div>
+      <div class="sec s-sc"><p class="lab">Scene pronte</p><div class="sc" id="sc"></div></div>
+      <div class="sec s-gr"><p class="lab">Grafiche in onda</p>
+        <button class="tg desk" data-t="torre"><span>Torre classifica</span><span class="sw"></span></button>
+        <button class="tg desk" data-t="battaglia"><span>Battaglia<small>solo in gara, con due auto entro un secondo</small></span><span class="sw"></span></button>
+        <button class="tg desk" data-t="pilota"><span>Barra del pilota</span><span class="sw"></span></button>
+        <button class="tg" data-t="guida"><span>Delta e pedali<small>solo se si vede la tua auto</small></span><span class="sw"></span></button>
+        <button class="tg" data-t="sponsor"><span>Sponsor</span><span class="sw"></span></button></div>
+      <form class="sec desk" id="scr"><p class="lab">Scritta in onda</p><div class="wr"><input id="tx" maxlength="60" autocomplete="off" aria-label="Testo della scritta"><button class="b">Manda</button></div><p class="nota">Resta 10 secondi. Non si vede con Attesa e Classifica.</p></form>
+      <div class="sec s-ora"><p class="lab">Ora di inizio</p><div class="wr"><input id="ora" type="time" aria-label="Ora di inizio per il conto alla rovescia"><button class="b" id="cal" type="button">Calendario</button></div><p class="nota" id="ora-nota"></p></div>
+    </div>
+  </main>
+</div>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const DEMO = new URLSearchParams(location.search).has("prova");
+  const SCENE = [["attesa", "Attesa"], ["gara", "Gara"], ["battaglia", "Battaglia"], ["classifica", "Classifica"], ["pulito", "Solo immagine"]];
+  const SESSION = { Practice: "Prove", "Open Qualify": "Qualifica", "Lone Qualify": "Qualifica", Qualify: "Qualifica", Warmup: "Warmup", Race: "Gara" };
+  const store = { get: () => { try { return localStorage.getItem("regia") || ""; } catch { return ""; } }, set: (v) => { try { localStorage.setItem("regia", v); } catch {} } };
+  let code = /^#\d{4}$/.test(location.hash) ? location.hash.slice(1) : store.get();
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  const surname = (full) => { const p = String(full || "").trim().split(/\s+/); return p.length > 1 ? p.slice(1).join(" ") : p[0] || ""; };
+
+  let st = null, dentro = false;
+  // ——— comandi ———
+  async function manda(cmd) {
+    let r;
+    try {
+      r = await fetch("/regia/comando", { method: "POST", headers: { "Content-Type": "application/json", "X-Codice": code }, body: JSON.stringify(cmd) });
+    } catch { errore("Il programma non risponde. Controlla che Rare Pit Wall sia aperto e che il telefono sia sulla stessa Wi-Fi."); return false; }
+    if (r.status === 403 || r.status === 429) { fuori(r.status === 429 ? "Troppi tentativi: aspetta un minuto." : code ? "Codice sbagliato." : ""); return false; }
+    if (!r.ok) { errore("Comando non riuscito, riprova."); return false; }
+    st = await r.json();
+    seq++;
+    errore("");
+    disegna();
+    return true;
+  }
+  function errore(t) { $("err").hidden = !t; if ($("err").textContent !== t) $("err").textContent = t; }
+  function fuori(msg) { dentro = false; $("app").hidden = true; $("entra").hidden = false; $("cod-err").textContent = msg; $("cod").focus(); }
+  async function entra() {
+    if (!(await manda({}))) return;
+    store.set(code);
+    dentro = true;
+    $("entra").hidden = true;
+    $("app").hidden = false;
+    anteprima();
+  }
+  $("entra").addEventListener("submit", (e) => { e.preventDefault(); code = $("cod").value.trim(); $("cod").value = ""; entra(); });
+
+  // l'anteprima è la stessa pagina che va in OBS; sul telefono non si carica
+  const largo = matchMedia("(min-width: 860px)");
+  function anteprima() {
+    const f = $("tv").firstElementChild;
+    if (largo.matches && dentro && !f) $("tv").innerHTML = `<iframe title="Anteprima della diretta" src="/obs/diretta${DEMO ? "?prova" : ""}"></iframe>`;
+    else if (!largo.matches && f) f.remove();
+  }
+  largo.addEventListener("change", anteprima);
+
+  // ——— pagina ———
+  $("sc").innerHTML = SCENE.map(([k, n]) => `<button class="b" data-s="${k}">${n}</button>`).join("");
+  const press = (b, v) => { const t = String(!!v); if (b.getAttribute("aria-pressed") !== t) b.setAttribute("aria-pressed", t); };
+  const testo = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  function disegna() {
+    if (!st) return;
+    document.querySelectorAll("[data-s]").forEach((b) => press(b, st.scena === b.dataset.s));
+    document.querySelectorAll("[data-t]").forEach((b) => press(b, b.dataset.t === "auto" ? st.auto : st.on.includes(b.dataset.t)));
+    testo($("obs"), st.obs ? "OBS collegato" : "OBS non collegato");
+    $("obs").classList.toggle("ok", st.obs);
+    const a = st.attesa, d = a.inizio && new Date(a.inizio);
+    if (d && document.activeElement !== $("ora")) $("ora").value = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    if (!d && document.activeElement !== $("ora")) $("ora").value = "";
+    const quando = d ? d.toLocaleString("it-IT", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "";
+    testo($("ora-nota"), a.aMano ? `Conto alla rovescia fino a ${quando}, scelto da te.` : d ? `Dal calendario: ${[a.nome, a.pista].filter(Boolean).join(", ")}, ${quando}.` : "Nessuna gara pubblica in calendario: scegli l'ora a mano per il conto alla rovescia.");
+    $("cal").hidden = !a.aMano;
+  }
+
+  // ——— auto: un pulsante per auto, aggiornato sul posto (così un tocco non si perde) ———
+  let drivers = new Map(), rev = null, cam = -1, guidi = false, pronto = false;
+  const btn = new Map();
+  function auto(rest, fast) {
+    const slow = rest?.slow, race = slow?.session === "Race";
+    const list = (pronto ? rest?.cars ?? [] : []).filter((c) => drivers.has(c.i)).sort((a, b) => (a.pos > 0 ? a.pos : 999) - (b.pos > 0 ? b.pos : 999));
+    const ci = new Set(list.map((c) => c.i));
+    for (const [i, b] of btn) if (!ci.has(i)) { b.remove(); btn.delete(i); }
+    list.forEach((c, k) => {
+      const d = drivers.get(c.i);
+      let b = btn.get(c.i);
+      if (!b) { b = document.createElement("button"); b.dataset.c = c.i; b.append(document.createElement("i"), document.createElement("span"), document.createElement("em")); btn.set(c.i, b); $("cars").append(b); }
+      b.className = `cx${d.rare ? " rare" : ""}`;
+      if (/^#[0-9a-f]{6}$/i.test(d.classColor || "")) b.style.setProperty("--cls", d.classColor);
+      if (b.style.order !== String(k)) b.style.order = k;
+      const [p, n, g] = b.children;
+      testo(p, c.pos > 0 ? `P${c.pos}` : "–");
+      testo(n, surname(d.full));
+      testo(g, c.pit ? "box" : race && k === 0 ? "primo" : race && c.gap > 0 && c.gap < 600 ? `+${c.gap.toFixed(1)}` : `#${d.number}`);
+      b.disabled = guidi;
+      press(b, c.i === cam);
+    });
+    $("cars").classList.toggle("ferma", guidi);
+    testo($("cam-nota"), !pronto ? "Le auto compaiono con iRacing aperto in una sessione." : guidi ? "Stai guidando: l'inquadratura si cambia da spettatore o nel replay." : "");
+    testo($("ses"), !pronto ? "iRacing non collegato" : `${SESSION[slow?.session] ?? slow?.session ?? ""}${race && slow.lapsTotal ? ` · giro ${Math.max(slow.lap, 0)} di ${slow.lapsTotal}` : ""}`);
+  }
+  let camProva = 5;
+  const N = ["Luca Bianchi", "Pierre Dubois", "Klaus Müller", "Sam Lee", "Marco Rossi", "Anna Ferri", "John Smith", "Rui Costa", "Leo Moreau", "Tom Berg"];
+  function prova() {
+    drivers = new Map(N.map((full, i) => [i, { idx: i, full, number: String(i + 7), rare: i === 5 || i === 8, classColor: "#f5c242" }]));
+    pronto = true; cam = camProva; guidi = false;
+    auto({ slow: { session: "Race", lap: 14, lapsTotal: 20 }, cars: N.map((_, i) => ({ i, pos: i + 1, gap: i * 1.7 })) });
+  }
+
+  // ——— letture ———
+  let seq = 0;
+  async function giro() {
+    if (dentro) {
+      try {
+        const s0 = seq;
+        const s = await (await fetch("/obs/regia", { cache: "no-store" })).json();
+        // una lettura partita prima di un comando non lo annulla
+        if (s0 === seq) { st = s; disegna(); }
+        if (DEMO) prova();
+        else {
+          const d = await (await fetch("/obs/dati", { cache: "no-store" })).json();
+          pronto = !!d.fast?.connected && !!d.rest;
+          cam = d.fast?.cam ?? -1;
+          guidi = pronto && !!d.fast.onTrack;
+          if (pronto && d.rest.slow.driversRev !== rev) {
+            const p = await (await fetch("/obs/piloti", { cache: "no-store" })).json();
+            drivers = new Map(p.list.map((x) => [x.idx, x]));
+            rev = d.rest.slow.driversRev;
+          }
+          auto(d.rest, d.fast);
+        }
+        errore("");
+      } catch { errore("Il programma non risponde. Controlla che Rare Pit Wall sia aperto."); }
+    }
+    setTimeout(giro, 500);
+  }
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-s],[data-t],[data-c]");
+    if (!b) return;
+    const { s, t, c } = b.dataset;
+    if (s) manda({ scena: s });
+    else if (t === "auto") manda({ auto: b.getAttribute("aria-pressed") !== "true" });
+    else if (t) manda({ grafica: t, on: b.getAttribute("aria-pressed") !== "true" });
+    else { camProva = Number(c); manda({ camera: Number(c) }); }
+  });
+  $("scr").addEventListener("submit", async (e) => { e.preventDefault(); if ($("tx").value.trim() && (await manda({ titolo: $("tx").value }))) $("tx").value = ""; });
+  $("ora").addEventListener("change", () => {
+    const [h, m] = $("ora").value.split(":").map(Number);
+    if (!Number.isFinite(h)) return;
+    const d = new Date();
+    d.setHours(h, m, 0, 0);
+    // un'ora già passata da più di mezz'ora è quella di domani
+    if (d.getTime() < Date.now() - 1800e3) d.setDate(d.getDate() + 1);
+    $("ora").blur();
+    manda({ inizio: d.getTime() });
+  });
+  $("cal").addEventListener("click", () => manda({ inizio: null }));
+  entra();
+  giro();
+}
+</script>
+</body>
+</html>

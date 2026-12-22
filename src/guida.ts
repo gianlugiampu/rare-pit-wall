@@ -186,7 +186,7 @@ const PAGES: Page[] = [
       also(["prima-gara", "ov-box", "ov-benzina"]),
   },
   {
-    id: "tab-overlay", group: "Schede", title: "Overlay", words: "overlay attivi accendi grafiche obs diretta streaming leggera notte aspetto sfondo",
+    id: "tab-overlay", group: "Schede", title: "Overlay", words: "overlay attivi accendi grafiche obs diretta regia banco telecomando streaming leggera notte aspetto sfondo",
     body: () =>
       head("Schede", "Overlay", "Le grafiche sopra iRacing: delta, classifica, radar, benzina e tutte le altre. Ognuna ha la sua pagina in questa Guida.") +
       shot("tab-overlay", "La scheda Overlay") +
@@ -196,7 +196,8 @@ const PAGES: Page[] = [
         ["Modalità streaming", "Stratega, Benzina e Box non si vedono nella diretta (tu li vedi)."],
         ["Modalità leggera", "Overlay più leggeri per i PC meno potenti."],
         ["Aspetto e sfondo", "Rare (viola) o neutro (grigio), trasparenza di tutti gli sfondi, modalità notte."],
-        ["Per la diretta (OBS)", "Indirizzi da mettere in OBS come sorgente browser: torre, battaglia e altre grafiche."],
+        ["Per la diretta (OBS)", "Indirizzi da mettere in OBS come sorgente browser: torre, battaglia e altre grafiche. Il primo le contiene tutte e si comanda con la regia."],
+        ["Regia", "In OBS aggiungi una sola sorgente browser, 1920 × 1080, con l'indirizzo «Tutte insieme, con la regia». Poi <b>Apri il banco</b> sul secondo schermo, o inquadra il codice con il telefono (stessa Wi-Fi). Scene pronte: Attesa, Gara, Battaglia, Classifica, Solo immagine. Puoi accendere una grafica alla volta, mandare una scritta di 10 secondi e scegliere l'auto inquadrata (da spettatore o nel replay). L'ora per il conto alla rovescia arriva dal calendario, o la scegli tu. La regia non avvia e non ferma la diretta."],
       ]) +
       also(["ov-sposta", "ov-delta", "ov-classifica"]),
   },

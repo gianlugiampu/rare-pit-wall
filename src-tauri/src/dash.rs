@@ -94,9 +94,15 @@ pub fn start(dash: Arc<Mutex<Dash>>) -> Option<String> {
     }
     let (server, port) = bound?;
     std::thread::spawn(move || {
-        for req in server.incoming_requests() {
+        for mut req in server.incoming_requests() {
             let path = req.url().split('?').next().unwrap_or("/").to_string();
             let header = |k: &str, v: &str| tiny_http::Header::from_bytes(k.as_bytes(), v.as_bytes()).unwrap();
+            // 35: regia per le dirette (pagina, stato e comandi)
+            if let Some(r) = crate::regia::http(&mut req, &path) {
+                let res = tiny_http::Response::from_data(r.body).with_status_code(r.status).with_header(header("Content-Type", r.tipo)).with_header(header("Cache-Control", "no-store"));
+                let _ = req.respond(res);
+                continue;
+            }
             // P8.5: grafiche per la diretta (OBS)
             if let Some((ctype, body)) = crate::overlay::obs_http(&path) {
                 let res = tiny_http::Response::from_data(body).with_header(header("Content-Type", ctype)).with_header(header("Cache-Control", "no-store"));
