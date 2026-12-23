@@ -105,6 +105,9 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.74.1": [
+    "Corretto: in gara la Classifica ordinava per giro migliore. Con l'ultimo aggiornamento di iRacing il programma credeva di essere in prova, anche per l'ingegnere e la storia della gara.",
+  ],
   "0.74.0": [
     "Gara riconosciuta di nuovo: dall'aggiornamento di iRacing dell'8 dicembre il programma scambiava la gara per una prova, quindi la Classifica ordinava per giro migliore invece che per posizione. Corretto; torna a funzionare anche il registro della gara.",
   ],

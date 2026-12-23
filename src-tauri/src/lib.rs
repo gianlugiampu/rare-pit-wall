@@ -755,9 +755,9 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         *SECTORS.lock().unwrap() = overlay::sectors(&yaml);
                         *TRACK_SHORT.lock().unwrap() = irsdk::yaml_value(&yaml, "TrackDisplayShortName", None).filter(|x| !x.is_empty()).unwrap_or_else(|| track.clone());
                         let idx = irsdk::yaml_value(&yaml, "DriverCarIdx", None).unwrap_or_default();
-                        car = irsdk::yaml_value(&yaml, "CarScreenName", Some(&format!("CarIdx: {idx}\n"))).unwrap_or_default();
+                        car = irsdk::driver_value(&yaml, &idx, "CarScreenName").unwrap_or_default();
                         let num = s.get("SessionNum").map(|v| v.as_i32()).unwrap_or(0);
-                        session = irsdk::yaml_value(&yaml, "SessionType", Some(&format!("SessionNum: {num}\n"))).unwrap_or_default();
+                        session = irsdk::session_value(&yaml, num, "SessionType").unwrap_or_default();
                         // diagnosi: se il nome della sessione cambia senza cambiare sessione, si scrive nel registro
                         if session != last_session_name {
                             if !last_session_name.is_empty() {
@@ -792,7 +792,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     let key = format!("{subsession}-{num}");
                     if key != live_key && !subsession.is_empty() {
                         live_key = key;
-                        session = irsdk::yaml_value(&cur_yaml, "SessionType", Some(&format!("SessionNum: {num}\n"))).unwrap_or_default();
+                        session = irsdk::session_value(&cur_yaml, num, "SessionType").unwrap_or_default();
                         tracker.reset();
                         let token = load_config(&app).token;
                         // P6: gara finita (cambio di sessione): si mandano i momenti; nuova gara: si riparte

@@ -1859,6 +1859,8 @@ fn start_reader(app: AppHandle) {
     std::thread::spawn(move || {
         let mut sdk: Option<irsdk::Irsdk> = None;
         let mut info_rev = -1;
+        // la sessione può cambiare qualche istante dopo le informazioni: si rilegge anche allora (23/12/2026)
+        let mut info_num = -1;
         let mut league_bump: i32 = 0;
         let mut slow = Slow::default();
         let mut session_num = -1;
@@ -1999,12 +2001,13 @@ fn start_reader(app: AppHandle) {
                     if league_changed {
                         league_bump += 1;
                     }
-                    if s.session_info_update() != info_rev || league_changed {
+                    let num = s.get("SessionNum").map(|v| v.as_i32()).unwrap_or(0);
+                    if s.session_info_update() != info_rev || num != info_num || league_changed {
                         info_rev = s.session_info_update();
+                        info_num = num;
                         let yaml = s.session_info();
-                        let num = s.get("SessionNum").map(|v| v.as_i32()).unwrap_or(0);
-                        slow.session = irsdk::yaml_value(&yaml, "SessionType", Some(&format!("SessionNum: {num}\n"))).unwrap_or_default();
-                        slow.track_usage = irsdk::yaml_value(&yaml, "SessionTrackRubberState", Some(&format!("SessionNum: {num}\n"))).unwrap_or_default();
+                        slow.session = irsdk::session_value(&yaml, num, "SessionType").unwrap_or_default();
+                        slow.track_usage = irsdk::session_value(&yaml, num, "SessionTrackRubberState").unwrap_or_default();
                         let new_session = *STATE_SESSION.lock().unwrap() != slow.session;
                         *STATE_SESSION.lock().unwrap() = slow.session.clone();
                         if new_session {
@@ -3012,6 +3015,25 @@ mod prova_simhub {
         println!("stato: {s}");
         assert_eq!(s, "Collegato a SimHub");
         std::thread::sleep(Duration::from_secs(20));
+    }
+}
+
+#[cfg(test)]
+mod gara_vera {
+    use super::*;
+
+    /// Silverstone, 23/12/2026: Gianluca primo in pista, il secondo con il giro più veloce. Vale la pista.
+    #[test]
+    fn in_gara_conta_la_pista_non_il_giro_migliore() {
+        let y = "SessionInfo:\n CurrentSessionNum: 2\n Sessions:\n - SessionNum: 0\n   SessionType: Practice\n - SessionNum: 2\n   SessionType: Race\nDriverInfo:\n DriverCarIdx: 0\n";
+        let slow = Slow { session: irsdk::session_value(y, 2, "SessionType").unwrap_or_default(), session_state: 4, me: 0, ..Default::default() };
+        let mut cars = vec![
+            Car { i: 4, pos: 1, cpos: 1, prog: 7.40, best: 61.734, ..Default::default() },
+            Car { i: 0, pos: 2, cpos: 2, prog: 7.45, best: 62.220, ..Default::default() },
+        ];
+        live_order(&mut cars, &crate::timing::Timing::default(), &slow);
+        assert_eq!((cars[1].pos, cars[0].pos), (1, 2));
+        assert_eq!(slow.session, "Race");
     }
 }
 
