@@ -2520,7 +2520,7 @@ async fn check_update(app: AppHandle, shared: Arc<Shared>, manual: bool) {
 /// correzione della versione per tutti, uscita dopo, nascondeva la beta)
 async fn beta_endpoint() -> Option<tauri::Url> {
     let list: serde_json::Value = http()
-        .get("https://api.github.com/repos/gianlugiampu/rare-pit-wall/releases?per_page=10")
+        .get("https://api.github.com/repos/gianlugiampu/rare-pit-wall/releases?per_page=30")
         .header("User-Agent", "rare-pit-wall")
         .header("Accept", "application/vnd.github+json")
         .send()
