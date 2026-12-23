@@ -2776,11 +2776,11 @@ mod pagina_coach {
 #[cfg(test)]
 mod canale_beta {
     #[test]
-    fn prende_la_release_piu_recente_non_in_bozza() {
+    fn prende_la_versione_piu_alta_non_in_bozza() {
         let list = serde_json::json!([
-            { "draft": true, "assets": [{ "name": "latest.json", "browser_download_url": "https://x/bozza/latest.json" }] },
-            { "draft": false, "prerelease": true, "assets": [{ "name": "a.exe", "browser_download_url": "https://x/a.exe" }, { "name": "latest.json", "browser_download_url": "https://x/v0.75.0-beta.1/latest.json" }] },
-            { "draft": false, "assets": [{ "name": "latest.json", "browser_download_url": "https://x/v0.74.0/latest.json" }] }
+            { "draft": true, "tag_name": "v0.76.0", "assets": [{ "name": "latest.json", "browser_download_url": "https://x/bozza/latest.json" }] },
+            { "draft": false, "prerelease": true, "tag_name": "v0.75.0-beta.1", "assets": [{ "name": "a.exe", "browser_download_url": "https://x/a.exe" }, { "name": "latest.json", "browser_download_url": "https://x/v0.75.0-beta.1/latest.json" }] },
+            { "draft": false, "tag_name": "v0.74.0", "assets": [{ "name": "latest.json", "browser_download_url": "https://x/v0.74.0/latest.json" }] }
         ]);
         assert_eq!(super::beta_url(&list).unwrap().as_str(), "https://x/v0.75.0-beta.1/latest.json");
         assert!(super::beta_url(&serde_json::json!([])).is_none());
