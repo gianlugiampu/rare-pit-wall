@@ -43,9 +43,9 @@ impl Tracker {
     /// Rilegge le informazioni della sessione (quando cambiano)
     pub fn on_session_info(&mut self, yaml: &str) {
         self.car_idx = irsdk::yaml_value(yaml, "DriverCarIdx", None).and_then(|v| v.parse().ok()).unwrap_or(0);
-        let after = format!("CarIdx: {}\n", self.car_idx);
-        self.car_number = irsdk::yaml_value(yaml, "CarNumber", Some(&after)).unwrap_or_default();
-        self.car_class = irsdk::yaml_value(yaml, "CarClassShortName", Some(&after)).unwrap_or_default();
+        let me = self.car_idx.to_string();
+        self.car_number = irsdk::driver_value(yaml, &me, "CarNumber").unwrap_or_default();
+        self.car_class = irsdk::driver_value(yaml, &me, "CarClassShortName").unwrap_or_default();
         let max: Option<f32> = irsdk::yaml_value(yaml, "DriverCarFuelMaxLtr", None).and_then(|v| v.parse().ok());
         let pct: f32 = irsdk::yaml_value(yaml, "DriverCarMaxFuelPct", None).and_then(|v| v.parse().ok()).unwrap_or(1.0);
         self.tank_l = max.map(|m| m * pct);

@@ -106,6 +106,7 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
   "0.75.0": [
+    "Corretto: in gara la Classifica ordinava per giro migliore. Con l'ultimo aggiornamento di iRacing il programma credeva di essere in prova, anche per ingegnere, strategia e storia della gara.",
     "Regia per le dirette (scheda Overlay → Per la diretta): una sola sorgente in OBS e scegli tu cosa va in onda, dal secondo schermo o dal telefono. Scene pronte, auto inquadrata, scritta a mano e tre grafiche nuove: attesa con conto alla rovescia, classifica a tutto schermo e scritta.",
     "Strategia dal vivo: in gara due piani di sosta sempre pronti (per esempio una o due soste), ricalcolati a ogni giro. Serena parla solo se l'altro fa guadagnare almeno 3 secondi o una posizione, e decidi tu: «cambia piano», «piano uno», «piano due» o un tasto; «strategia» per sentire il piano. Li vedi in due righe nello Stratega oppure nel nuovo overlay «Strategia» (scheda Overlay). Le soste obbligatorie si scelgono nella scheda Voce.",
     "Ingegnere di pista più realistico (scheda Voce): effetto radio leggero con il click del tasto, carattere a scelta (Calmo e professionale o Secco tipo F1), frasi sempre diverse e ogni tanto il tuo nome.",

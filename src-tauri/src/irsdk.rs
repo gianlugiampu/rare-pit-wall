@@ -292,9 +292,50 @@ pub fn yaml_value(yaml: &str, key: &str, after: Option<&str>) -> Option<String> 
     Some(line.trim_matches('"').to_string())
 }
 
+/// Blocco di un elenco: dalla riga «- {key}: {n}» fino alla voce successiva dello stesso elenco (o alla fine della sezione)
+fn block<'a>(yaml: &'a str, section: &str, key: &str, n: impl std::fmt::Display) -> Option<&'a str> {
+    let at = if yaml.starts_with(section) { 0 } else { yaml.find(&format!("\n{section}"))? + 1 };
+    let sec = &yaml[at..];
+    // la sezione finisce alla prima riga senza rientro
+    let end = sec.match_indices('\n').map(|(i, _)| i + 1).find(|&i| sec[i..].starts_with(|c: char| c.is_ascii_alphabetic())).unwrap_or(sec.len());
+    let sec = &sec[..end];
+    let i = sec.find(&format!("\n - {key}: {n}\n"))? + 1;
+    let rest = &sec[i..];
+    Some(&rest[..rest[1..].find("\n - ").map_or(rest.len(), |e| e + 2)])
+}
+
+/// Valore di una sessione del weekend (es. SessionType della numero 2).
+/// 23/12/2026: iRacing ha aggiunto la riga «CurrentSessionNum: 2» prima dell'elenco. La ricerca di «SessionNum: 2» trovava
+/// quella e leggeva la prima sessione: in gara tutto il programma credeva di essere in prova (Classifica per giro migliore).
+pub fn session_value(yaml: &str, num: i32, key: &str) -> Option<String> {
+    yaml_value(block(yaml, "SessionInfo:", "SessionNum", num)?, key, None)
+}
+
+/// Valore di un'auto dell'elenco piloti (non dei risultati, dove «CarIdx: N» c'è pure)
+pub fn driver_value(yaml: &str, idx: &str, key: &str) -> Option<String> {
+    yaml_value(block(yaml, "DriverInfo:", "CarIdx", idx)?, key, None)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Come il testo vero del 23/12/2026 (build 2026.12.16.02)
+    #[test]
+    fn sessione_con_current_session_num() {
+        let y = "WeekendInfo:\n SubSessionID: 0\nSessionInfo:\n CurrentSessionNum: 2\n Sessions:\n - SessionNum: 0\n   SessionType: Practice\n   ResultsPositions:\n   - Position: 1\n     CarIdx: 1\n - SessionNum: 1\n   SessionType: Open Qualify\n - SessionNum: 2\n   SessionType: Race\n   ResultsFastestLap:\n   - CarIdx: 1\n     FastestLap: 3\nDriverInfo:\n DriverCarIdx: 1\n Drivers:\n - CarIdx: 0\n   CarScreenName: Safety\n   CarNumber: \"0\"\n - CarIdx: 1\n   CarScreenName: Radical SR10\n   CarNumber: \"63\"\nSplitTimeInfo:\n Sectors:\n - SectorNum: 0\n";
+        assert_eq!(session_value(y, 2, "SessionType").as_deref(), Some("Race"));
+        assert_eq!(session_value(y, 1, "SessionType").as_deref(), Some("Open Qualify"));
+        assert_eq!(session_value(y, 0, "SessionType").as_deref(), Some("Practice"));
+        assert_eq!(session_value(y, 3, "SessionType"), None, "mai la sessione di un altro");
+        assert_eq!(session_value(y, 1, "ResultsFastestLap"), None);
+        assert_eq!(session_value(&y.replace(" CurrentSessionNum: 2\n", ""), 2, "SessionType").as_deref(), Some("Race"));
+        assert_eq!(driver_value(y, "1", "CarScreenName").as_deref(), Some("Radical SR10"));
+        assert_eq!(driver_value(y, "1", "CarNumber").as_deref(), Some("63"));
+        assert_eq!(race_session(y), Some((2, false)));
+        let l = legacy_form(&y.replace('\n', "\r\n").replace("Race", "\"Race\""));
+        assert_eq!(session_value(&l, 2, "SessionType").as_deref(), Some("Race"));
+    }
     #[test]
     fn trova_la_gara() {
         let y = "SessionInfo:\n Sessions:\n - SessionNum: 0\n   SessionType: Practice\n   ResultsOfficial: 1\n - SessionNum: 1\n   SessionType: Lone Qualify\n - SessionNum: 2\n   SessionType: Race\n   ResultsPositions:\n   - Position: 1\n   ResultsOfficial: 1\nDriverInfo:\n DriverCarIdx: 3\n";
@@ -309,8 +350,8 @@ mod tests {
         let y = "SessionInfo:\r\n Sessions:\r\n - SessionNum: 0\r\n   SessionType: \"Practice\"\r\n - SessionNum: 1\r\n   SessionType: \"Lone Qualify\"\r\n - SessionNum: 2\r\n   SessionType: \"Race\"\r\nDriverInfo:\r\n Drivers:\r\n - CarIdx: 0\r\n";
         let l = legacy_form(y);
         assert!(!l.contains('\r'));
-        assert_eq!(yaml_value(&l, "SessionType", Some("SessionNum: 2\n")).as_deref(), Some("Race"));
-        assert_eq!(yaml_value(&l, "SessionType", Some("SessionNum: 1\n")).as_deref(), Some("Lone Qualify"));
+        assert_eq!(session_value(&l, 2, "SessionType").as_deref(), Some("Race"));
+        assert_eq!(session_value(&l, 1, "SessionType").as_deref(), Some("Lone Qualify"));
     }
 
     #[test]
