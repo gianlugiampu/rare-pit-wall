@@ -2516,7 +2516,8 @@ async fn check_update(app: AppHandle, shared: Arc<Shared>, manual: bool) {
     }
 }
 
-/// Canale beta: latest.json dell'ultima release non in bozza (versione normale o di prova, la più recente)
+/// Canale beta: latest.json della versione più alta, normale o di prova (23/12/2026: prima era l'ultima uscita, e una
+/// correzione della versione per tutti, uscita dopo, nascondeva la beta)
 async fn beta_endpoint() -> Option<tauri::Url> {
     let list: serde_json::Value = http()
         .get("https://api.github.com/repos/gianlugiampu/rare-pit-wall/releases?per_page=10")
@@ -2532,9 +2533,25 @@ async fn beta_endpoint() -> Option<tauri::Url> {
 }
 
 fn beta_url(list: &serde_json::Value) -> Option<tauri::Url> {
-    let rel = list.as_array()?.iter().find(|r| !r["draft"].as_bool().unwrap_or(true))?;
-    let asset = rel["assets"].as_array()?.iter().find(|a| a["name"] == "latest.json")?;
-    asset["browser_download_url"].as_str()?.parse().ok()
+    let file = |r: &serde_json::Value| r["assets"].as_array()?.iter().find(|a| a["name"] == "latest.json")?["browser_download_url"].as_str().map(str::to_string);
+    list.as_array()?
+        .iter()
+        .filter(|r| !r["draft"].as_bool().unwrap_or(true))
+        .filter_map(|r| Some((version_key(r["tag_name"].as_str()?)?, file(r)?)))
+        .max_by_key(|(v, _)| *v)?
+        .1
+        .parse()
+        .ok()
+}
+
+/// «v0.75.0-beta.16» → (0, 75, 0, 16); la versione definitiva viene dopo tutte le sue beta
+fn version_key(tag: &str) -> Option<(u32, u32, u32, u32)> {
+    let (base, beta) = match tag.trim_start_matches('v').split_once("-beta.") {
+        Some((b, n)) => (b, n.parse().ok()?),
+        None => (tag.trim_start_matches('v'), u32::MAX),
+    };
+    let mut n = base.split('.').map(|x| x.parse().ok());
+    Some((n.next()??, n.next()??, n.next()??, beta))
 }
 
 #[tauri::command]
@@ -2773,6 +2790,18 @@ mod canale_beta {
 #[cfg(test)]
 mod messaggi_preparati {
     use super::*;
+    /// Una correzione per tutti uscita dopo la beta non la nasconde; la versione definitiva sì
+    #[test]
+    fn beta_la_versione_piu_alta() {
+        let rel = |t: &str| serde_json::json!({ "draft": false, "tag_name": t, "assets": [{ "name": "latest.json", "browser_download_url": format!("https://x.it/{t}/latest.json") }] });
+        let pick = |l: Vec<serde_json::Value>| beta_url(&serde_json::Value::Array(l)).unwrap().to_string();
+        assert_eq!(pick(vec![rel("v0.74.1"), rel("v0.75.0-beta.16"), rel("v0.75.0-beta.9")]), "https://x.it/v0.75.0-beta.16/latest.json");
+        assert_eq!(pick(vec![rel("v0.75.0-beta.16"), rel("v0.75.0")]), "https://x.it/v0.75.0/latest.json");
+        let mut vuota = rel("v0.76.0-beta.1");
+        vuota["assets"] = serde_json::json!([]);
+        assert_eq!(pick(vec![vuota, rel("v0.75.0")]), "https://x.it/v0.75.0/latest.json", "release ancora senza file");
+    }
+
     #[test]
     fn al_giro_giusto() {
         *PLANNED.lock().unwrap() = vec![("a".into(), 5, "Gianluca".into(), "gestisci le gomme".into()), ("b".into(), 2, "Box".into(), "vecchio".into()), ("c".into(), 1, "Box".into(), "troppo vecchio".into())];
