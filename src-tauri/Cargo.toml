@@ -1,6 +1,6 @@
 [package]
 name = "rare-pit-wall"
-version = "0.75.0-beta.16"
+version = "0.75.0-beta.17"
 description = "Rare Pit Wall · programma per Windows del team Rare Project Motorsport"
 authors = ["Rare Project Motorsport"]
 edition = "2024"
