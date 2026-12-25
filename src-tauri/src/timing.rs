@@ -39,6 +39,8 @@ struct CarT {
 #[derive(Default)]
 pub struct Timing {
     cars: HashMap<usize, CarT>,
+    /// SessionTime dell'ultima lettura: se torna indietro la gara è ripartita da capo
+    last_t: f64,
 }
 
 /// Una lettura di un'auto
@@ -55,10 +57,16 @@ pub struct Sample {
 impl Timing {
     pub fn reset(&mut self) {
         self.cars.clear();
+        self.last_t = 0.0;
     }
 
     /// Una lettura (`t` = SessionTime). Da chiamare a ogni giro del lettore, per tutte le auto.
     pub fn step(&mut self, t: f64, s: &Sample) {
+        // 25/12/2026: gara rifatta partire (contro l'AI) nella stessa sessione, i giri di prima non valgono più
+        if t < self.last_t - 2.0 {
+            self.cars.clear();
+        }
+        self.last_t = t;
         if s.surf < 0 || s.pct < 0.0 {
             if let Some(c) = self.cars.get_mut(&s.i) {
                 c.prog = None;
@@ -69,13 +77,22 @@ impl Timing {
         if !c.seen {
             c.seen = true;
             c.laps = s.lap.max(0) as i64;
+            // partenza dai box con la piazzola prima del traguardo: iRacing dà già il giro 1, ma non l'ha ancora iniziato
+            if s.lap == 1 && s.pct > 0.8 && (s.pit || s.surf == 1 || s.surf == 2) {
+                c.laps = 0;
+            }
         }
         if c.prog.is_some() {
             if c.prev_pct > 0.9 && s.pct < 0.1 {
                 c.laps += 1;
             } else if c.prev_pct < 0.1 && s.pct > 0.9 {
-                c.laps -= 1;
+                c.laps = (c.laps - 1).max(0);
             }
+        }
+        // 25/12/2026 · griglia a cavallo del traguardo (Zandvoort): chi parte oltre la linea è già nel primo giro, anche se
+        // iRacing gli dà ancora il giro 0; senza questo le prime file risultavano ultime fino a un quinto di giro
+        if s.lap <= 1 && c.laps == 0 && s.pct < 0.2 && !s.pit && s.surf != 1 && s.surf != 2 {
+            c.laps = 1;
         }
         // a metà giro il numero di iRacing è sicuro: ci si riallinea (giri persi durante una disconnessione)
         if (0.2..0.8).contains(&s.pct) && s.lap >= 0 {
@@ -362,5 +379,47 @@ mod registrazione {
             println!("{i:>4} cl{:<5} {:>4} {:>14} {:>16} {:>14.2}", class.get(i).copied().unwrap_or(0), pos[*i], k + 1, r.map(|r| format!("{r:.2}")).unwrap_or("-".into()), d);
         }
         assert!(checked >= 3, "troppo poche auto vicine da confrontare");
+    }
+
+    /// Zandvoort, 23/12/2026: le prime file sono oltre il traguardo, le altre prima; e la gara rifatta partire
+    #[test]
+    fn griglia_a_cavallo_del_traguardo() {
+        let mut tm = Timing::default();
+        let s = |i, lap, pct, surf| Sample { i, lap, pct, surf, pit: surf == 1 };
+        let order = |tm: &Timing| {
+            let mut v: Vec<usize> = vec![0, 1, 2, 3];
+            v.sort_by(|a, b| tm.progress(*b).unwrap().total_cmp(&tm.progress(*a).unwrap()));
+            v
+        };
+        // 0 e 1 oltre la linea, 2 prima della linea, 3 parte dai box (che sono oltre la linea)
+        tm.step(20.0, &s(0, 0, 0.018, 3));
+        tm.step(20.0, &s(1, 0, 0.004, 3));
+        tm.step(20.0, &s(2, 0, 0.996, 3));
+        tm.step(20.0, &s(3, 0, 0.03, 1));
+        assert_eq!(order(&tm), vec![0, 1, 2, 3]);
+        // partiti: la terza passa sul traguardo, iRacing dà il giro 1 a tutte
+        tm.step(25.0, &s(0, 1, 0.046, 3));
+        tm.step(25.0, &s(1, 1, 0.038, 3));
+        tm.step(25.0, &s(2, 1, 0.029, 3));
+        assert_eq!(order(&tm), vec![0, 1, 2, 3]);
+        assert!((tm.progress(2).unwrap() - 1.029).abs() < 1e-6);
+        // secondo giro normale: si conta una volta sola
+        for (t, lap, pct) in [(40.0, 1, 0.5), (60.0, 1, 0.95), (62.0, 2, 0.02)] {
+            tm.step(t, &s(0, lap, pct, 3));
+        }
+        assert!((tm.progress(0).unwrap() - 2.02).abs() < 1e-6);
+        // Mugello: griglia tutta oltre la linea, la prima al 12% del giro; chi parte dai box (prima della linea) è ultimo
+        tm.reset();
+        for (i, lap, pct, surf) in [(0, 0, 0.117, 3), (1, 0, 0.099, 3), (2, 0, 0.03, 3), (3, 1, 0.993, 1)] {
+            tm.step(26.0, &s(i, lap, pct, surf));
+        }
+        assert_eq!(order(&tm), vec![0, 1, 2, 3]);
+        tm.step(40.0, &s(3, 1, 0.02, 3));
+        assert!((tm.progress(3).unwrap() - 1.02).abs() < 1e-6);
+        tm.step(62.0, &s(0, 1, 0.5, 3));
+        // gara rifatta partire: il tempo torna a zero
+        tm.step(0.1, &s(2, 0, 0.996, 3));
+        assert_eq!(tm.progress(0), None);
+        assert!((tm.progress(2).unwrap() - 0.996).abs() < 1e-6);
     }
 }

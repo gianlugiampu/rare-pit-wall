@@ -797,6 +797,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
         // P5: pit wall dal vivo
         let mut tracker = live::Tracker::default();
         let mut wall = overlay::muretto::Field::default();
+        let mut last_t = 0.0f64;
         let mut live_key = String::new();
         // P6: momenti salienti della gara
         let mut detector = moments::Detector::default();
@@ -861,6 +862,14 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     let num = s.get("SessionNum").map(|v| v.as_i32()).unwrap_or(0);
                     let in_race = race_num == Some(num) || session == "Race";
                     let key = format!("{subsession}-{num}");
+                    // 25/12/2026 · gara contro l'AI rifatta partire: stessa sessione ma il tempo torna a zero. Vale come una nuova
+                    let now_t = s.get("SessionTime").map(|v| v.as_f64()).unwrap_or(0.0);
+                    let replay = s.get("IsReplayPlaying").map(|v| v.as_bool()).unwrap_or(false);
+                    if restarted(last_t, now_t, replay) && key == live_key {
+                        live_key.clear();
+                        eng.restart();
+                    }
+                    last_t = now_t;
                     if key != live_key && !subsession.is_empty() {
                         live_key = key;
                         session = irsdk::session_value(&cur_yaml, num, "SessionType").unwrap_or_default();
@@ -939,7 +948,12 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     st.session = session.clone();
                     st.on_track = s.get("IsOnTrack").map(|v| v.as_bool()).unwrap_or(false);
                     st.lap = s.get("Lap").map(|v| v.as_i32()).unwrap_or(0);
-                    st.position = s.get("PlayerCarPosition").map(|v| v.as_i32()).unwrap_or(0);
+                    // 25/12/2026 · in gara posizione, vicini e distacchi sono quelli della Classifica (cronometro sulla pista): quelli
+                    // ufficiali di iRacing cambiano solo sul traguardo, e l'ingegnere parlava con i dati del giro prima
+                    wall.tick(s);
+                    let my_idx = s.get("PlayerCarIdx").map(|v| v.as_i32()).unwrap_or(-1);
+                    let race_now = if my_idx >= 0 { wall.live(s, my_idx as usize, &session) } else { Default::default() };
+                    st.position = if race_now.is_empty() { s.get("PlayerCarPosition").map(|v| v.as_i32()).unwrap_or(0) } else { race_now.pos(my_idx as usize) };
                     st.fuel_l = s.get("FuelLevel").map(|v| v.as_f64() as f32).unwrap_or(0.0);
                     st.incidents = s.get("PlayerCarMyIncidentCount").map(|v| v.as_i32()).unwrap_or(0);
                     st.speed_kmh = s.get("Speed").map(|v| (v.as_f64() * 3.6).round() as i32).unwrap_or(0);
@@ -1013,7 +1027,27 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     let mut field: Vec<(usize, f32)> = vec![];
                     let (mut mate_gap, mut mate_pos, mut mate_num) = (None, 0, String::new());
                     let mut my_f2_all = 0.0f32;
-                    if me >= 0 && st.position > 0 {
+                    if me >= 0 && st.position > 0 && !race_now.is_empty() {
+                        my_f2_all = race_now.get(me as usize).map_or(0.0, |c| c.f2);
+                        for i in (0..64).filter(|i| *i != me as usize) {
+                            let Some(c) = race_now.get(i).filter(|c| c.pos > 0) else { continue };
+                            if let Some((num, _, _, rare)) = overlay::car_brief(i) {
+                                // V2: il compagno più vicino in classifica
+                                if rare && (mate_pos == 0 || (c.pos - st.position).abs() < (mate_pos - st.position).abs()) {
+                                    (mate_gap, mate_pos, mate_num) = (c.gap, c.pos, num.clone());
+                                }
+                                others.push((num, c.pos, c.f2));
+                                field.push((i, c.f2));
+                            }
+                        }
+                        let near = |p: i32| race_now.at(p).map(|(i, c)| (i as i32, c.gap.map(f32::abs).filter(|g| *g < 600.0)));
+                        if let Some(x) = near(st.position - 1) {
+                            (ahead_idx, gap_ahead) = x;
+                        }
+                        if let Some(x) = near(st.position + 1) {
+                            (behind_idx, gap_behind) = x;
+                        }
+                    } else if me >= 0 && st.position > 0 {
                         let my_f2 = s.get_at("CarIdxF2Time", me as usize).map(|v| v.as_f64() as f32).unwrap_or(0.0);
                         for i in 0..64 {
                             let Some(p) = s.get_at("CarIdxPosition", i).map(|v| v.as_i32()) else { break };
@@ -1237,15 +1271,11 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     } else if tick % 10 == 0 {
                         let mut list: Vec<(usize, squadra::Car)> = vec![];
                         for i in 0..64 {
-                            let pos = s.get_at("CarIdxPosition", i).map(|v| v.as_i32()).unwrap_or(0);
                             let pct = s.get_at("CarIdxLapDistPct", i).map(|v| v.as_f64()).unwrap_or(-1.0);
-                            let lap = s.get_at("CarIdxLap", i).map(|v| v.as_i32()).unwrap_or(-1);
-                            if pos <= 0 || pct < 0.0 || lap < 0 {
-                                continue;
-                            }
+                            let Some((pos, prog)) = race_now.get(i).filter(|c| c.pos > 0 && pct >= 0.0).and_then(|c| Some((c.pos, c.prog?))) else { continue };
                             let Some((num, class, _, _)) = overlay::car_brief(i) else { continue };
                             let track = s.get_at("CarIdxTrackSurface", i).map(|v| v.as_i32()).unwrap_or(-1) == 3 && !s.get_at("CarIdxOnPitRoad", i).map(|v| v.as_bool()).unwrap_or(false);
-                            list.push((i, squadra::Car { num, prog: lap as f64 + pct, pace: pit_learn.pace(i).map(|p| p.0), class, class_pos: 0, pos, track }));
+                            list.push((i, squadra::Car { num, prog, pace: pit_learn.pace(i).map(|p| p.0), class, class_pos: 0, pos, track }));
                         }
                         // posizione di classe contata qui: vale anche con le classi della lega
                         list.sort_by_key(|(_, c)| c.pos);
@@ -1268,9 +1298,8 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                             // giri fatti da ogni auto: posizioni e distacchi giusti anche subito dopo una sosta
                             let progs: Vec<Option<f64>> = (0..64)
                                 .map(|i| {
-                                    let pct = s.get_at("CarIdxLapDistPct", i).map(|v| v.as_f64()).filter(|p| *p >= 0.0)?;
-                                    let lap = s.get_at("CarIdxLap", i).map(|v| v.as_i32()).filter(|l| *l >= 0)?;
-                                    (s.get_at("CarIdxPosition", i).map(|v| v.as_i32()).unwrap_or(0) > 0).then_some(lap as f64 + pct)
+                                    s.get_at("CarIdxLapDistPct", i).map(|v| v.as_f64()).filter(|p| *p >= 0.0)?;
+                                    race_now.get(i).filter(|c| c.pos > 0)?.prog
                                 })
                                 .collect();
                             let mine = progs[me as usize];
@@ -1448,6 +1477,19 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     };
                     let settings = shared.engineer.lock().unwrap().clone();
                     eng.update(&tele, &settings);
+                    // 25/12/2026 · nel registro della gara anche le frasi dette, con posizione e distacchi di quel momento
+                    let said = eng.take_spoken();
+                    if session == "Race" && tele.session_state >= 4 && !said.is_empty() {
+                        if let Ok(dir) = app.path().app_config_dir() {
+                            let near = |i: i32, g: Option<f32>| serde_json::json!([i, g.map(|g| (g as f64 * 100.0).round() / 100.0)]);
+                            for (text, waited) in said {
+                                overlay::log_voice(&dir, serde_json::json!({
+                                    "t": (now_t * 10.0).round() / 10.0, "voce": text, "attesa": (waited as f64 * 10.0).round() / 10.0,
+                                    "pos": tele.position, "davanti": near(tele.ahead_idx, tele.gap_ahead), "dietro": near(tele.behind_idx, tele.gap_behind),
+                                }));
+                            }
+                        }
+                    }
                     // scheda Cruscotto: distacchi, giri e tempo che restano, limite incidenti, temperature
                     {
                         let mut d = shared.dash.lock().unwrap();
@@ -1552,10 +1594,6 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     // I11 · gara a squadre e guida un compagno: i suoi dati li manda il suo PC; qui si chiedono solo il piano dei
                     // turni e la sua benzina, ogni 20 secondi (prima chi aspettava scriveva sopra i dati di chi guidava)
                     let waiting = tele.team.as_ref().is_some_and(|x| !x.me);
-                    // 23 · muretto sul telefono: distacchi di tutte le auto
-                    if on && !waiting {
-                        wall.tick(s);
-                    }
                     if waiting {
                         if on && tick % 400 == 0 {
                             live_watch(&app, serde_json::json!({ "watch": true, "manual": manual, "auto": auto, "subsession": subsession.parse::<i64>().unwrap_or(0), "carIdx": tracker.car_idx, "session": session }));
@@ -1563,7 +1601,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     } else if tick % 40 == 0 {
                         if on {
                             let fpl = if fuel_per_lap.is_empty() { None } else { Some(fuel_per_lap.iter().sum::<f32>() / fuel_per_lap.len() as f32) };
-                            let mut data = tracker.snapshot(s, st.position, st.lap, st.fuel_l, fpl, st.incidents, cars);
+                            let mut data = tracker.snapshot(s, st.position, st.lap, st.fuel_l, fpl, st.incidents, cars, &race_now);
                             tracker.clear_trace();
                             let stops = laprec.as_ref().map(|r| r.stops()).unwrap_or_default();
                             data["field"] = wall.snapshot(s, tracker.car_idx.max(0) as usize, &session, &stops);
@@ -1590,7 +1628,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     }
                     // P6: momenti salienti (solo in gara); con la classifica ufficiale si mandano al sito (al massimo ogni 10 s)
                     if in_race {
-                        detector.update(s);
+                        detector.update(s, &race_now);
                         pit_learn.update(s);
                     }
                     // F32 · box automatico: all'entrata in corsia box, in gara, benzina e gomme in iRacing
@@ -2588,6 +2626,11 @@ fn check_update_soon(app: &AppHandle, manual: bool) {
     tauri::async_runtime::spawn(check_update(app.clone(), shared, manual));
 }
 
+/// La stessa gara rifatta partire: il tempo della sessione torna quasi a zero (non nei replay, dove si va avanti e indietro)
+fn restarted(before: f64, now: f64, replay: bool) -> bool {
+    !replay && now < 60.0 && before - now > 5.0
+}
+
 async fn tokio_sleep(d: Duration) {
     let _ = tauri::async_runtime::spawn_blocking(move || std::thread::sleep(d)).await;
 }
@@ -2811,5 +2854,17 @@ mod messaggi_preparati {
         assert!(planned_due(3).is_empty());
         assert_eq!(planned_due(4), vec![("Gianluca".to_string(), "gestisci le gomme".to_string())]);
         assert!(planned_due(5).is_empty(), "già detto");
+    }
+}
+
+#[cfg(test)]
+mod gara_ripartita {
+    #[test]
+    fn solo_se_torna_a_zero() {
+        assert!(super::restarted(396.5, 0.0, false));
+        assert!(super::restarted(108.3, 54.3, false));
+        assert!(!super::restarted(100.0, 100.05, false));
+        assert!(!super::restarted(400.0, 0.0, true), "replay");
+        assert!(!super::restarted(1500.0, 900.0, false));
     }
 }

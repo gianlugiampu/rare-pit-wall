@@ -76,7 +76,7 @@ impl Tracker {
 
     /// Dati da mandare al sito (chiamata ogni 2 secondi)
     #[allow(clippy::too_many_arguments)]
-    pub fn snapshot(&mut self, s: &mut Irsdk, position: i32, lap: i32, fuel_l: f32, fuel_per_lap: Option<f32>, incidents: i32, cars: i32) -> Value {
+    pub fn snapshot(&mut self, s: &mut Irsdk, position: i32, lap: i32, fuel_l: f32, fuel_per_lap: Option<f32>, incidents: i32, cars: i32, race: &crate::overlay::muretto::Live) -> Value {
         let f = |s: &mut Irsdk, k: &str| s.get(k).map(|v| v.as_f64()).unwrap_or(0.0);
         let session_time = f(s, "SessionTime");
         let on_pit = s.get("OnPitRoad").map(|v| v.as_bool()).unwrap_or(false);
@@ -98,7 +98,15 @@ impl Tracker {
         let f2 = |s: &mut Irsdk, i: usize| s.get_at("CarIdxF2Time", i).map(|v| v.as_f64() as f32).unwrap_or(0.0);
         let my_f2 = f2(s, me);
         let (mut ahead, mut behind) = (None, None);
-        if position > 0 {
+        if !race.is_empty() {
+            // in gara gli stessi dati della Classifica (25/12/2026)
+            let mut near = |p: i32| {
+                let (i, c) = race.at(p)?;
+                let last = s.get_at("CarIdxLastLapTime", i).map(|v| v.as_f64() as f32).filter(|x| *x > 0.0);
+                c.gap.map(|g| (self.label(i), g.abs(), last))
+            };
+            (ahead, behind) = (near(position - 1), near(position + 1));
+        } else if position > 0 {
             for i in 0..64 {
                 let Some(p) = s.get_at("CarIdxPosition", i).map(|v| v.as_i32()) else { break };
                 if p == position - 1 || p == position + 1 {
@@ -168,7 +176,7 @@ impl Tracker {
             "lapsTotal": s.get("SessionLapsTotal").map(|v| v.as_i32()).filter(|v| *v > 0 && *v < 32000),
             "timeRemain": if laps_remain.is_some() { None } else { time_remain },
             "position": position,
-            "classPosition": s.get("PlayerCarClassPosition").map(|v| v.as_i32()).filter(|v| *v > 0),
+            "classPosition": race.get(me).map(|c| c.cpos).or_else(|| s.get("PlayerCarClassPosition").map(|v| v.as_i32())).filter(|v| *v > 0),
             "cars": cars,
             "carClass": self.car_class,
             "ahead": car(ahead, trend_a),

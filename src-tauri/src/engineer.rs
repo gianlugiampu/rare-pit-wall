@@ -468,10 +468,19 @@ struct Msg {
     /// pericolo (auto ferma davanti): si dice subito, anche in curva
     urgent: bool,
     at: Instant,
+    /// 25/12/2026 · frase con posizioni o distacchi: si rifà con i dati di adesso quando tocca a lei; None = non vale più
+    fresh: Option<Fresh>,
 }
+
+type Fresh = Box<dyn Fn(&Tele) -> Option<String> + Send>;
 
 pub struct Engineer {
     out: Output,
+    /// frasi dette da scrivere nel registro della gara: testo e secondi di attesa
+    spoken: Vec<(String, f32)>,
+    /// auto davanti e dietro degli ultimi distacchi detti e dell'andamento: se cambiano si riparte
+    prev_near: (i32, i32),
+    hist_near: (i32, i32),
     applied: Option<Settings>,
     queue: VecDeque<Msg>,
     last_end: Instant,
@@ -695,25 +704,70 @@ impl Engineer {
     /// Dice subito una frase (prova della voce dalla finestrella)
     pub fn say_now(&mut self, text: &str) {
         if self.out.speak(text, true, false) {
+            self.spoken.push((text.to_string(), 0.0));
             self.speaking_since = Some(Instant::now());
         }
     }
 
     fn push(&mut self, text: String, important: bool) {
-        let text = crate::frasi::veste(&text, self.secco, &crate::DRIVER_FIRST.lock().unwrap().clone(), important);
-        let text = if self.short || self.secco { short_text(&text) } else { text };
-        if important {
-            self.queue.push_front(Msg { text, important, urgent: false, at: Instant::now() });
+        let text = self.dress(&text, important);
+        self.enqueue(Msg { text, important, urgent: false, at: Instant::now(), fresh: None });
+    }
+
+    /// Carattere e frasi corte
+    fn dress(&self, text: &str, important: bool) -> String {
+        let text = crate::frasi::veste(text, self.secco, &crate::DRIVER_FIRST.lock().unwrap().clone(), important);
+        if self.short || self.secco { short_text(&text) } else { text }
+    }
+
+    fn enqueue(&mut self, m: Msg) {
+        if m.important {
+            self.queue.push_front(m);
         } else {
-            self.queue.push_back(Msg { text, important, urgent: false, at: Instant::now() });
+            self.queue.push_back(m);
         }
+    }
+
+    /// 25/12/2026 · frase con posizioni o distacchi. Tra quando si prepara e quando si dice può passare tempo (curva, duello,
+    /// altre frasi): `fresh` la rifà con i dati di quel momento, e se non vale più (None) non si dice
+    fn push_live(&mut self, t: &Tele, important: bool, fresh: impl Fn(&Tele) -> Option<String> + Send + 'static) {
+        if let Some(text) = fresh(t) {
+            let text = self.dress(&text, important);
+            self.enqueue(Msg { text, important, urgent: false, at: Instant::now(), fresh: Some(Box::new(fresh)) });
+        }
+    }
+
+    /// Prossima frase da dire, con i numeri di adesso: (testo, secondi di attesa)
+    fn next_text(&mut self, t: &Tele) -> Option<(String, f32)> {
+        while let Some(m) = self.queue.pop_front() {
+            let waited = m.at.elapsed().as_secs_f32();
+            match &m.fresh {
+                None => return Some((m.text, waited)),
+                Some(f) => {
+                    if let Some(text) = f(t) {
+                        return Some((self.dress(&text, m.important), waited));
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    /// Frasi dette dall'ultima volta (per il registro della gara)
+    pub fn take_spoken(&mut self) -> Vec<(String, f32)> {
+        std::mem::take(&mut self.spoken)
+    }
+
+    /// La stessa gara è ripartita da capo: si azzera tutto come per una sessione nuova
+    pub fn restart(&mut self) {
+        self.session.clear();
     }
 
     /// Pericolo: davanti a tutto, si dice appena possibile anche fuori dal rettilineo
     fn push_urgent(&mut self, text: String) {
         let text = crate::frasi::veste(&text, self.secco, "", false);
         self.queue.retain(|m| !m.urgent);
-        self.queue.push_front(Msg { text, important: true, urgent: true, at: Instant::now() });
+        self.queue.push_front(Msg { text, important: true, urgent: true, at: Instant::now(), fresh: None });
     }
 
     /// F1 · frase sulla battaglia (curve dove sei più forte tu o lui): si dice appena c'è un po' di respiro
@@ -811,6 +865,14 @@ impl Engineer {
             self.hist_ahead.clear();
             self.hist_behind.clear();
         }
+        // stessa posizione ma un'altra auto davanti o dietro (es. una si è fermata ai box)
+        if t.ahead_idx != self.hist_near.0 {
+            self.hist_ahead.clear();
+        }
+        if t.behind_idx != self.hist_near.1 {
+            self.hist_behind.clear();
+        }
+        self.hist_near = (t.ahead_idx, t.behind_idx);
         let keep = |h: &mut Vec<f32>, g: Option<f32>| match g {
             Some(g) => {
                 h.push(g);
@@ -825,22 +887,24 @@ impl Engineer {
         let n = self.laps_done;
         if let (Some(rate), Some(&gap)) = (closing(&self.hist_behind), self.hist_behind.last()) {
             if n - self.said_behind_lap >= 4 {
-                if let Some(text) = msg_behind(gap, rate, t.laps_remain) {
+                if msg_behind(gap, rate, t.laps_remain).is_some() {
                     self.said_behind_lap = n;
-                    self.push(text, false);
+                    let who = t.behind_idx;
+                    self.push_live(t, false, move |t| msg_behind(t.gap_behind.filter(|_| t.behind_idx == who)?, rate, t.laps_remain));
                 }
             }
         }
         if let (Some(rate), Some(&gap)) = (closing(&self.hist_ahead), self.hist_ahead.last()) {
             if n - self.said_ahead_lap >= 4 {
-                if let Some(text) = msg_ahead(gap, rate, t.laps_remain) {
+                if msg_ahead(gap, rate, t.laps_remain).is_some() {
                     self.said_ahead_lap = n;
-                    self.push(text, false);
+                    let who = t.ahead_idx;
+                    self.push_live(t, false, move |t| msg_ahead(t.gap_ahead.filter(|_| t.ahead_idx == who)?, rate, t.laps_remain));
                 }
             }
         }
         // E9 · chi davanti o dietro sta calando (almeno mezzo secondo più lento dei suoi migliori), una volta ogni 6 giri per auto
-        for (num, pace, where_) in [(&t.ahead_num, t.ahead_pace, "davanti"), (&t.behind_num, t.behind_pace, "dietro")] {
+        for (num, pace, ahead) in [(&t.ahead_num, t.ahead_pace, true), (&t.behind_num, t.behind_pace, false)] {
             let Some((_, Some(drop))) = pace else { continue };
             if drop < 0.5 || num.is_empty() {
                 continue;
@@ -849,7 +913,11 @@ impl Engineer {
             if !recent {
                 self.pace_said.retain(|(n, _)| n != num);
                 self.pace_said.push((num.clone(), self.laps_done));
-                self.push(format!("Il {num} {where_} sta calando: {} più lento dei suoi giri migliori", say_gap(drop)), false);
+                let num = num.clone();
+                self.push_live(t, false, move |t| {
+                    let near = if ahead { &t.ahead_num } else { &t.behind_num };
+                    (*near == num).then(|| format!("Il {num} {} sta calando: {} più lento dei suoi giri migliori", if ahead { "davanti" } else { "dietro" }, say_gap(drop)))
+                });
             }
         }
         // F13 · strategia meteo: chi ha gomme diverse dalle tue va molto più forte (al massimo ogni 3 giri)
@@ -872,9 +940,11 @@ impl Engineer {
         }
         // F29 · ritmo da gestione: buon vantaggio su chi segue e nessuno da prendere davanti (al massimo ogni 5 giri)
         if self.laps_done - self.manage_lap >= 5 {
-            if let Some(text) = manage_text(t, closing(&self.hist_behind)).filter(|_| t.gap_ahead.map_or(true, |g| g > 4.0)) {
+            let rate = closing(&self.hist_behind);
+            let text = move |t: &Tele| manage_text(t, rate).filter(|_| t.gap_ahead.map_or(true, |g| g > 4.0));
+            if text(t).is_some() {
                 self.manage_lap = self.laps_done;
-                self.push(text, false);
+                self.push_live(t, false, text);
             }
         }
         // D7 · risparmio benzina: ogni 5 giri, quando basta risparmiare per evitare la sosta
@@ -894,20 +964,20 @@ impl Engineer {
             if let Some((first, last)) = remain.and_then(|r| strategia_window(lap, r, t.fuel_l, per, tank)) {
                 if lap >= first && lap <= last && self.box_said_lap != lap {
                     self.box_said_lap = lap;
-                    let clear = t.rejoin.as_ref().map(|r| r.ahead.as_ref().map_or(true, |a| a.1 >= 2.0) && r.behind.as_ref().map_or(true, |b| b.1 >= 1.5));
-                    let text = if lap == last {
-                        "Ultimo giro utile per il box".to_string()
+                    if lap == last {
+                        self.push("Ultimo giro utile per il box".into(), true);
                     } else if lap == first {
-                        format!("Si apre la finestra box: puoi fermarti fino al giro {last}")
+                        self.push(format!("Si apre la finestra box: puoi fermarti fino al giro {last}"), false);
                     } else {
-                        match (clear, t.rejoin.as_ref()) {
-                            (Some(true), Some(r)) => format!("Box: questo giro è buono, rientri P{} in aria libera", r.pos),
-                            (Some(false), Some(r)) => format!("Box: se ti fermi ora rientri P{} nel traffico, meglio aspettare", r.pos),
-                            _ => String::new(),
-                        }
-                    };
-                    if !text.is_empty() {
-                        self.push(text, lap == last);
+                        self.push_live(t, false, |t| {
+                            let r = t.rejoin.as_ref()?;
+                            let clear = r.ahead.as_ref().map_or(true, |a| a.1 >= 2.0) && r.behind.as_ref().map_or(true, |b| b.1 >= 1.5);
+                            Some(if clear {
+                                format!("Box: questo giro è buono, rientri P{} in aria libera", r.pos)
+                            } else {
+                                format!("Box: se ti fermi ora rientri P{} nel traffico, meglio aspettare", r.pos)
+                            })
+                        });
                     }
                 }
             }
@@ -916,7 +986,8 @@ impl Engineer {
             if let (Some(rem), Some(gap)) = (t.laps_remain, t.gap_behind) {
                 if (1..=3).contains(&rem) && t.last_lap > 0.0 {
                     self.endgame_said = true;
-                    self.push(msg_endgame(gap, closing(&self.hist_behind).unwrap_or(0.0), rem, t.last_lap), false);
+                    let (rate, last) = (closing(&self.hist_behind).unwrap_or(0.0), t.last_lap);
+                    self.push_live(t, false, move |t| Some(msg_endgame(t.gap_behind.unwrap_or(gap), rate, rem, last)));
                 }
             }
         }
@@ -935,6 +1006,9 @@ impl Engineer {
             out,
             applied,
             queue: VecDeque::new(),
+            spoken: Vec::new(),
+            prev_near: (-1, -1),
+            hist_near: (-1, -1),
             last_end: now,
             speaking_since: None,
             session: String::new(),
@@ -1665,7 +1739,9 @@ impl Engineer {
                 if since.elapsed() >= Duration::from_secs(2) {
                     if let Some(text) = overtake_text(self.ov_pos, t.position, &self.ov_ahead, &self.ov_behind, &t.ahead_num, &t.behind_num) {
                         self.ov_said_lap = true;
-                        self.push(text, false);
+                        // se intanto la posizione è cambiata ancora, non vale più
+                        let now = t.position;
+                        self.push_live(t, false, move |t| (t.position == now).then(|| text.clone()));
                     }
                     self.ov_pos = t.position;
                     self.ov_ahead = t.ahead_num.clone();
@@ -1716,12 +1792,11 @@ impl Engineer {
         // fatto; «Giro migliore!» solo se è il tuo giro pulito più veloce della sessione
         if s.laptime && t.last_lap > 0.0 {
             // in gara, se la posizione è cambiata dall'ultima volta: «…, sei P6»
-            let pos = if race && t.position > 0 && (t.position != self.pos_said || s.info >= 3) {
+            let with_pos = race && t.position > 0 && (t.position != self.pos_said || s.info >= 3);
+            if with_pos {
                 self.pos_said = t.position;
-                format!(", sei P{}", t.position)
-            } else {
-                String::new()
-            };
+            }
+            let lap = move |base: String| move |t: &Tele| Some(if with_pos && t.position > 0 { format!("{base}, sei P{}", t.position) } else { base.clone() });
             let pb = clean && (self.best_clean == 0.0 || t.last_lap < self.best_clean - 0.0005);
             // record di sempre su questa pista e auto (dal sito): vale più del migliore della sessione
             let alltime = crate::coach::alltime_time().map(|a| if self.record_beaten > 0.0 { a.min(self.record_beaten) } else { a });
@@ -1733,25 +1808,25 @@ impl Engineer {
                 self.record_beaten = t.last_lap;
                 let name = crate::DRIVER_FIRST.lock().unwrap().clone();
                 let who = if name.is_empty() { String::new() } else { format!(", {name}") };
-                self.push(format!("Nuovo record personale{who}! {}{}", say_time(t.last_lap), pos), true);
+                self.push_live(t, true, lap(format!("Nuovo record personale{who}! {}", say_time(t.last_lap))));
             } else if pb && n > 1 {
-                self.push(format!("Giro migliore! {}{}", say_time(t.last_lap), pos), false);
+                self.push_live(t, false, lap(format!("Giro migliore! {}", say_time(t.last_lap))));
             } else if !clean && !pit {
                 // giro con un'uscita (richiesta di Gianluca del 2/12/2026): si sa subito che non conta
                 // I2: quanto è costato l'errore rispetto al tuo migliore pulito della sessione
                 let lost = if self.best_clean > 0.0 && t.last_lap - self.best_clean >= 0.5 { format!(", persi {}", say_gap(t.last_lap - self.best_clean)) } else { String::new() };
-                self.push(format!("{}, giro non valido{lost}{}", say_time(t.last_lap), pos), false);
+                self.push_live(t, false, lap(format!("{}, giro non valido{lost}", say_time(t.last_lap))));
             } else if s.info <= 1 {
                 // poche informazioni: il giro normale non si dice, solo la posizione se è cambiata
-                if !pos.is_empty() {
-                    self.push(format!("Sei P{}", t.position), false);
+                if with_pos {
+                    self.push_live(t, false, |t| (t.position > 0).then(|| format!("Sei P{}", t.position)));
                 }
             } else if s.info >= 3 && clean && !pit && self.best_clean > 0.0 {
                 // tante informazioni: anche quanto manca al tuo migliore
                 let d = t.last_lap - self.best_clean;
-                self.push(format!("{}, {} dal migliore{}", say_time(t.last_lap), say_gap(d), pos), false);
+                self.push_live(t, false, lap(format!("{}, {} dal migliore", say_time(t.last_lap), say_gap(d))));
             } else {
-                self.push(format!("{}{}", say_time(t.last_lap), pos), false);
+                self.push_live(t, false, lap(say_time(t.last_lap)));
             }
         }
         // ultimi 3 giri (idea 11, 3/12/2026): chi hai davanti e quanto recuperare a giro per prenderlo
@@ -1762,12 +1837,13 @@ impl Engineer {
             });
             if rem == Some(3) {
                 self.last3_said = true;
-                let text = match t.gap_ahead {
-                    Some(g) if g / 3.0 <= 1.0 => format!("Ultimi 3 giri: davanti a {}, ce la fai se recuperi {} a giro", say_gap(g), say_gap(g / 3.0)),
-                    _ if t.position > 0 => format!("Ultimi 3 giri: sei P{}, porta a casa la posizione", t.position),
-                    _ => "Ultimi 3 giri".to_string(),
-                };
-                self.push(text, true);
+                self.push_live(t, true, |t| {
+                    Some(match t.gap_ahead {
+                        Some(g) if g / 3.0 <= 1.0 => format!("Ultimi 3 giri: davanti a {}, ce la fai se recuperi {} a giro", say_gap(g), say_gap(g / 3.0)),
+                        _ if t.position > 0 => format!("Ultimi 3 giri: sei P{}, porta a casa la posizione", t.position),
+                        _ => "Ultimi 3 giri".to_string(),
+                    })
+                });
             }
         }
         // I7 · dove è più veloce chi lotta con te: ogni 4 giri, se è vicino (davanti entro 3 s, dietro entro 1,5 s)
@@ -1779,7 +1855,8 @@ impl Engineer {
                     _ => None,
                 };
                 if let Some(text) = text.filter(|x| !x.contains("stesso passo")) {
-                    self.push(text, false);
+                    let near = (t.ahead_idx, t.behind_idx);
+                    self.push_live(t, false, move |t| ((t.ahead_idx, t.behind_idx) == near).then(|| text.clone()));
                 }
             }
         }
@@ -1870,7 +1947,8 @@ impl Engineer {
         let mut first = false;
         if t.lap_completed == 1 && self.start_pos > 0 && t.position > 0 {
             first = true;
-            self.push(first_lap_text(self.start_pos, t), true);
+            let start = self.start_pos;
+            self.push_live(t, true, move |t| Some(first_lap_text(start, t)));
         }
         // I8 · al giro 5 il passo di oggi contro il tuo migliore in gara su questa pista
         if !self.memory_said && t.lap_completed >= 5 && self.best_clean > 0.0 {
@@ -1882,15 +1960,8 @@ impl Engineer {
         // Posizioni guadagnate o perse nel giro
         let named = (std::mem::take(&mut self.ov_said_lap) && (self.prev_pos - t.position).abs() == 1) || first;
         if s.race && s.info >= 2 && !named && self.prev_pos > 0 && t.position > 0 && t.position != self.prev_pos {
-            let diff = self.prev_pos - t.position;
-            let k = diff.abs();
-            let text = match (diff > 0, k == 1) {
-                (true, true) => "Guadagnata una posizione".to_string(),
-                (true, false) => format!("Guadagnate {k} posizioni"),
-                (false, true) => "Persa una posizione".to_string(),
-                (false, false) => format!("Perse {k} posizioni"),
-            };
-            self.push(format!("{text}, sei in posizione {}", t.position), false);
+            let prev = self.prev_pos;
+            self.push_live(t, false, move |t| moved_text(prev, t.position));
         }
         if t.position > 0 {
             self.prev_pos = t.position;
@@ -1913,25 +1984,16 @@ impl Engineer {
                     self.lapping_said = l.laps_down;
                     self.push(text, true);
                 } else if s.gaps && s.info >= 2 && n % 10 == 0 && l.num != t.ahead_num {
-                    self.push(crate::squadra::leader_text(t, false), false);
+                    self.push_live(t, false, |t| t.leader.is_some().then(|| crate::squadra::leader_text(t, false)));
                 }
             }
         }
         // Distacchi ogni 3 giri (sfasati di un giro rispetto ai tempi); con poche informazioni ogni 5, con tante a ogni giro
         let gap_every = match s.info { 0 | 1 => 5, 2 => 3, _ => 1 };
         if s.gaps && n > 1 && (gap_every == 1 || n % gap_every == 1) {
-            let mut parts = Vec::new();
-            if let Some(a) = t.gap_ahead {
-                let trend = self.prev_gap_ahead.map(|p| p - a).filter(|d| d.abs() >= 0.2);
-                parts.push(format!("Davanti a {}{}", say_gap(a), trend.map(|d| format!(", {} {}", if d > 0.0 { "recuperi" } else { "perdi" }, say_gap(d.abs()))).unwrap_or_default()));
-            }
-            if let Some(b) = t.gap_behind {
-                let trend = self.prev_gap_behind.map(|p| b - p).filter(|d| d.abs() >= 0.2);
-                parts.push(format!("dietro a {}{}", say_gap(b), trend.map(|d| format!(", {} {}", if d > 0.0 { "guadagni" } else { "si avvicina di" }, say_gap(d.abs()))).unwrap_or_default()));
-            }
-            if !parts.is_empty() {
-                self.push(parts.join("; "), false);
-            }
+            let (near, pa, pb) = (self.prev_near, self.prev_gap_ahead, self.prev_gap_behind);
+            self.push_live(t, false, move |t| gaps_text(t, near, pa, pb));
+            self.prev_near = (t.ahead_idx, t.behind_idx);
             self.prev_gap_ahead = t.gap_ahead;
             self.prev_gap_behind = t.gap_behind;
         }
@@ -2092,19 +2154,49 @@ impl Engineer {
             }
         }
         let next = if urgent {
-            self.queue.pop_front().map(|m| m.text)
+            self.next_text(t)
         } else {
             match self.out.radio.pop_front() {
-                Some((text, _)) => Some(text),
-                None => self.queue.pop_front().map(|m| m.text),
+                Some((text, at)) => Some((text, at.elapsed().as_secs_f32())),
+                None => self.next_text(t),
             }
         };
-        if let Some(text) = next {
+        if let Some((text, waited)) = next {
             self.out.speak(&text, false, urgent);
+            self.spoken.push((text, waited));
             self.speaking_since = Some(Instant::now());
             self.last_end = Instant::now();
         }
     }
+}
+
+/// Distacchi da chi è davanti e dietro. L'andamento si dice solo se le auto sono le stesse dell'altra volta (`near`)
+fn gaps_text(t: &Tele, near: (i32, i32), prev_ahead: Option<f32>, prev_behind: Option<f32>) -> Option<String> {
+    let mut parts = Vec::new();
+    if let Some(a) = t.gap_ahead {
+        let trend = prev_ahead.filter(|_| near.0 == t.ahead_idx).map(|p| p - a).filter(|d| d.abs() >= 0.2);
+        parts.push(format!("Davanti a {}{}", say_gap(a), trend.map(|d| format!(", {} {}", if d > 0.0 { "recuperi" } else { "perdi" }, say_gap(d.abs()))).unwrap_or_default()));
+    }
+    if let Some(b) = t.gap_behind {
+        let trend = prev_behind.filter(|_| near.1 == t.behind_idx).map(|p| b - p).filter(|d| d.abs() >= 0.2);
+        parts.push(format!("dietro a {}{}", say_gap(b), trend.map(|d| format!(", {} {}", if d > 0.0 { "guadagni" } else { "si avvicina di" }, say_gap(d.abs()))).unwrap_or_default()));
+    }
+    (!parts.is_empty()).then(|| parts.join("; "))
+}
+
+/// Posizioni guadagnate o perse dal giro prima (None se nel frattempo si è tornati dov'era)
+fn moved_text(prev: i32, now: i32) -> Option<String> {
+    if now <= 0 || prev == now {
+        return None;
+    }
+    let k = (prev - now).abs();
+    let text = match (prev > now, k == 1) {
+        (true, true) => "Guadagnata una posizione".to_string(),
+        (true, false) => format!("Guadagnate {k} posizioni"),
+        (false, true) => "Persa una posizione".to_string(),
+        (false, false) => format!("Perse {k} posizioni"),
+    };
+    Some(format!("{text}, sei in posizione {now}"))
 }
 
 /// 7 (22/12/2026) · saluto di fine gara: vittoria, podio, rimonta, gara storta
@@ -2477,6 +2569,44 @@ fn overtake_text(old_pos: i32, new_pos: i32, old_ahead: &str, old_behind: &str, 
         Some(format!("Ti ha passato il {old_behind}, sei P{new_pos}"))
     } else {
         None
+    }
+}
+
+#[cfg(test)]
+mod numeri_freschi {
+    use super::*;
+
+    fn eng() -> Engineer {
+        Engineer::new_with(Output { tts: None, piper: None, dir: PathBuf::new(), serena: false, volume: 0.8, radio: VecDeque::new(), last: String::new() }, None)
+    }
+
+    /// 25/12/2026, Gianluca: «a volte mi dà posizioni e distacchi del giro prima»
+    #[test]
+    fn i_numeri_sono_di_quando_parla() {
+        let mut e = eng();
+        let mut t = Tele { session: "Race".into(), position: 5, ahead_idx: 3, behind_idx: 8, gap_ahead: Some(2.0), gap_behind: Some(1.5), ..Default::default() };
+        // preparata a 2 secondi, detta quando sono 1 e 2
+        e.push_live(&t, false, |t| gaps_text(t, (3, 8), Some(2.4), None));
+        t.gap_ahead = Some(1.2);
+        assert_eq!(e.next_text(&t).unwrap().0, "Davanti a 1 e 2, recuperi 1 e 2; dietro a 1 e 5");
+        // un'altra auto davanti: il distacco sì, l'andamento no
+        e.push_live(&t, false, |t| gaps_text(t, (3, 8), Some(2.4), None));
+        t.ahead_idx = 9;
+        assert_eq!(e.next_text(&t).unwrap().0, "Davanti a 1 e 2; dietro a 1 e 5");
+    }
+
+    #[test]
+    fn la_frase_che_non_vale_piu_non_si_dice() {
+        let mut e = eng();
+        let mut t = Tele { session: "Race".into(), position: 4, ..Default::default() };
+        e.push_live(&t, false, |t| moved_text(5, t.position));
+        e.push("Frase dopo".into(), false);
+        // ripassato: è di nuovo P5
+        t.position = 5;
+        assert_eq!(e.next_text(&t).unwrap().0, "Frase dopo");
+        assert!(e.next_text(&t).is_none());
+        assert_eq!(moved_text(5, 3).as_deref(), Some("Guadagnate 2 posizioni, sei in posizione 3"));
+        assert_eq!(moved_text(1, 2).as_deref(), Some("Persa una posizione, sei in posizione 2"));
     }
 }
 

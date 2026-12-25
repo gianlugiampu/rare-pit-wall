@@ -55,12 +55,12 @@ impl Field {
         }
     }
 
-    /// Per il sito, ogni 2 secondi. `stops`: soste fatte da ogni auto (dalla storia della gara)
-    pub fn snapshot(&self, s: &mut irsdk::Irsdk, me: usize, session: &str, stops: &HashMap<usize, usize>) -> Value {
-        let list = DRIVERS.lock().unwrap().list.clone();
+    /// Le auto con posizione e distacchi come in Classifica (25/12/2026: li usa anche l'ingegnere)
+    fn cars(&self, s: &mut irsdk::Irsdk, me: usize, session: &str) -> (Vec<Car>, i32) {
+        let idxs: Vec<usize> = DRIVERS.lock().unwrap().list.iter().map(|d| d.idx).collect();
         let results = RESULTS.lock().unwrap().clone();
         let mut cars = vec![];
-        for i in list.iter().map(|d| d.idx) {
+        for i in idxs {
             let gi = |s: &mut irsdk::Irsdk, k: &str, no: i32| s.get_at(k, i).map(|v| v.as_i32()).unwrap_or(no);
             let gf = |s: &mut irsdk::Irsdk, k: &str| s.get_at(k, i).map(|v| v.as_f64() as f32).unwrap_or(0.0);
             let (r_best, r_last, r_pos) = results.get(&i).copied().unwrap_or((0.0, 0.0, 0));
@@ -72,6 +72,7 @@ impl Field {
                 cpos: gi(s, "CarIdxClassPosition", 0),
                 lap: gi(s, "CarIdxLap", 0),
                 lapc: gi(s, "CarIdxLapCompleted", 0),
+                f2: gf(s, "CarIdxF2Time"),
                 last,
                 dirty,
                 best: if best > 0.0 && r_best > 0.0 { best.min(r_best) } else { best.max(r_best) },
@@ -83,7 +84,76 @@ impl Field {
         }
         let state = s.get("SessionState").map(|v| v.as_i32()).unwrap_or(0);
         live_order(&mut cars, &self.timing, &Slow { session: session.into(), session_state: state, me: me as i32, ..Default::default() });
+        (cars, state)
+    }
+
+    /// Per il sito, ogni 2 secondi. `stops`: soste fatte da ogni auto (dalla storia della gara)
+    pub fn snapshot(&self, s: &mut irsdk::Irsdk, me: usize, session: &str, stops: &HashMap<usize, usize>) -> Value {
+        let list = DRIVERS.lock().unwrap().list.clone();
+        let (cars, state) = self.cars(s, me, session);
         field_json(&list, &cars, me, session == "Race" && state >= 4, stops)
+    }
+
+    /// 25/12/2026 · in gara, posizioni e distacchi per l'ingegnere, il muretto e i momenti: gli stessi della Classifica.
+    /// Fuori dalla gara è vuoto (lì valgono i dati ufficiali di iRacing).
+    pub fn live(&self, s: &mut irsdk::Irsdk, me: usize, session: &str) -> Live {
+        if session != "Race" {
+            return Live::default();
+        }
+        let (cars, _) = self.cars(s, me, session);
+        Live::from_cars(&cars, me, |a, b| self.timing.gap(a, b))
+    }
+}
+
+/// Una fotografia della gara vista da `me`
+#[derive(Default, Clone)]
+pub struct Live {
+    cars: HashMap<usize, LiveCar>,
+}
+
+#[derive(Default, Clone, Copy, PartialEq, Debug)]
+pub struct LiveCar {
+    pub pos: i32,
+    pub cpos: i32,
+    /// giri fatti + punto del giro; None = mai vista in pista
+    pub prog: Option<f64>,
+    /// secondi dal primo
+    pub f2: f32,
+    /// secondi da te: positivo = è davanti, negativo = è dietro
+    pub gap: Option<f32>,
+}
+
+impl Live {
+    pub(super) fn from_cars(cars: &[Car], me: usize, gap: impl Fn(usize, usize) -> Option<f32>) -> Live {
+        let my_pos = cars.iter().find(|c| c.i == me).map_or(0, |c| c.pos);
+        let one = |c: &Car| {
+            let g = match (c.pos, my_pos) {
+                _ if c.i == me => Some(0.0),
+                (p, m) if p <= 0 || m <= 0 => None,
+                (p, m) if p < m => gap(c.i, me),
+                _ => gap(me, c.i).map(|g| -g),
+            };
+            (c.i, LiveCar { pos: c.pos, cpos: c.cpos, prog: (c.prog >= 0.0).then_some(c.prog), f2: c.f2, gap: g })
+        };
+        Live { cars: cars.iter().map(one).collect() }
+    }
+
+    pub fn get(&self, i: usize) -> Option<LiveCar> {
+        self.cars.get(&i).copied()
+    }
+
+    /// posizione dell'auto (0 = non si sa)
+    pub fn pos(&self, i: usize) -> i32 {
+        self.get(i).map_or(0, |c| c.pos)
+    }
+
+    /// l'auto in posizione `p`, con il distacco da te
+    pub fn at(&self, p: i32) -> Option<(usize, LiveCar)> {
+        self.cars.iter().find(|(_, c)| p > 0 && c.pos == p).map(|(i, c)| (*i, *c))
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.cars.is_empty()
     }
 }
 

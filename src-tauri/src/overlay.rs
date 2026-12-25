@@ -1453,6 +1453,18 @@ impl LapClock {
     }
 }
 
+/// Scrivono nel registro due parti del programma (Classifica e ingegnere): una alla volta
+static LOG_FILE: Mutex<()> = Mutex::new(());
+
+/// Una frase dell'ingegnere nel registro della gara, se il registro c'è già
+pub fn log_voice(dir: &std::path::Path, line: serde_json::Value) {
+    use std::io::Write;
+    let _one = LOG_FILE.lock().unwrap();
+    if let Ok(mut f) = std::fs::OpenOptions::new().append(true).open(dir.join("registro-gara.jsonl")) {
+        let _ = f.write_all(format!("{line}\n").as_bytes());
+    }
+}
+
 /// Registro della gara (12/12/2026, Classifica con posizioni strane in gara): ogni 5 secondi, in
 /// `registro-gara.jsonl` nella cartella del programma, l'ordine del programma accanto a quello di iRacing.
 /// Una gara per file: all'inizio di una nuova gara il registro di prima diventa `registro-gara-precedente.jsonl`.
@@ -1470,6 +1482,7 @@ impl RaceLog {
         if !new_race && t - self.last_t < 5.0 && t >= self.last_t {
             return;
         }
+        let _one = LOG_FILE.lock().unwrap();
         let mut head = String::new();
         if new_race {
             self.session = Some(session);
@@ -1490,7 +1503,7 @@ impl RaceLog {
         let line = serde_json::json!({ "t": (t * 10.0).round() / 10.0, "io": me, "stato": state, "auto": rows }).to_string();
         let _ = std::fs::create_dir_all(dir);
         if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
-            let _ = write!(f, "{head}{line}\n");
+            let _ = f.write_all(format!("{head}{line}\n").as_bytes());
         }
     }
 }
@@ -3186,6 +3199,31 @@ mod gara_vera {
         live_order(&mut cars, &crate::timing::Timing::default(), &slow);
         assert_eq!((cars[1].pos, cars[0].pos), (1, 2));
         assert_eq!(slow.session, "Race");
+    }
+
+    /// 25/12/2026: l'ingegnere riceve posizione, vicini e distacchi della Classifica, non quelli ufficiali
+    #[test]
+    fn ingegnere_come_la_classifica() {
+        let mut tm = crate::timing::Timing::default();
+        // tre auto a 60 secondi al giro; iRacing dà ancora l'ordine di prima (4, 0, 9), in pista è 0, 4, 9
+        let prog = |i: usize, t: f64| t / 60.0 + match i { 0 => 0.05, 4 => 0.03, _ => 0.0 };
+        for k in 60..1200 {
+            let t = k as f64 * 0.1;
+            for i in [0usize, 4, 9] {
+                let p = prog(i, t);
+                tm.step(t, &crate::timing::Sample { i, lap: p.floor() as i32, pct: p.fract() as f32, surf: 3, pit: false });
+            }
+        }
+        let mut cars: Vec<Car> = [(4, 1), (0, 2), (9, 3)].iter().map(|&(i, pos)| Car { i, pos, cpos: pos, prog: tm.progress(i).unwrap(), ..Default::default() }).collect();
+        live_order(&mut cars, &tm, &Slow { session: "Race".into(), session_state: 4, me: 4, ..Default::default() });
+        let l = muretto::Live::from_cars(&cars, 4, |a, b| tm.gap(a, b));
+        assert_eq!((l.pos(0), l.pos(4), l.pos(9)), (1, 2, 3));
+        let (a, b) = (l.at(1).unwrap(), l.at(3).unwrap());
+        assert_eq!((a.0, b.0), (0, 9));
+        // 0,02 di giro = 1,2 s davanti; 0,03 = 1,8 s dietro
+        assert!((a.1.gap.unwrap() - 1.2).abs() < 0.06, "{:?}", a);
+        assert!((b.1.gap.unwrap() + 1.8).abs() < 0.06, "{:?}", b);
+        assert!(muretto::Live::default().at(0).is_none());
     }
 }
 

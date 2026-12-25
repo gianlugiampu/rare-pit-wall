@@ -186,7 +186,8 @@ impl Detector {
     }
 
     /// Da chiamare a ogni lettura (20 volte al secondo) durante una sessione di gara
-    pub fn update(&mut self, s: &mut Irsdk) {
+    /// `race`: posizioni dal vivo, come in Classifica (quelle ufficiali al via non ci sono ancora e poi arrivano in ritardo)
+    pub fn update(&mut self, s: &mut Irsdk, race: &crate::overlay::muretto::Live) {
         let f = |s: &mut Irsdk, k: &str| s.get(k).map(|v| v.as_f64()).unwrap_or(0.0);
         let t = f(s, "SessionTime");
         let state = s.get("SessionState").map(|v| v.as_i32()).unwrap_or(0);
@@ -216,7 +217,7 @@ impl Detector {
         if state == 4 && !self.started {
             self.started = true;
             for &i in &self.team.clone() {
-                let p = geti(s, "CarIdxPosition", i);
+                let p = if race.is_empty() { geti(s, "CarIdxPosition", i) } else { race.pos(i) };
                 if p > 0 {
                     self.start_pos.insert(i, p);
                 }
@@ -292,7 +293,7 @@ impl Detector {
             if done > prev && done >= 1 {
                 let last = getf(s, "CarIdxLastLapTime", a);
                 if done == 1 {
-                    if let (Some(&sp), p) = (self.start_pos.get(&a), geti(s, "CarIdxPosition", a)) {
+                    if let (Some(&sp), p) = (self.start_pos.get(&a), if race.is_empty() { geti(s, "CarIdxPosition", a) } else { race.pos(a) }) {
                         if p > 0 {
                             let d = sp - p;
                             let txt = match d {
