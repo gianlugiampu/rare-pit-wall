@@ -1,0 +1,164 @@
+// S1 (29/12/2026, bozza approvata da Gianluca) · Scheda «Assetto»: il diario di cosa fa l'auto.
+// Dove (mappa con le curve del Coach), quando, cosa e quanto. I dati e il salvataggio sono in src-tauri/src/assetto.rs.
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+
+type Said = { problem: string; phase: string; place: string; corner: number; strength: number };
+type Note = { id: string; said: Said; pct: number | null; lap: number; sent: boolean };
+type Corner = { s: number; a: number; e: number };
+type State = {
+  session: string; track: string; car: string; runLaps: number; temp: number | null; fixed: boolean | null; bias: number | null;
+  corners: Corner[]; points: [number, number][]; notes: Note[]; setup: [string, string][]; box: boolean; paired: boolean; keys: string[];
+};
+
+const PROBLEMS: [string, string][] = [["under", "Sottosterza"], ["over", "Sovrasterza"], ["brake", "Instabile in frenata"], ["traction", "Poca trazione"], ["bottom", "Tocca il fondo"], ["kerb", "Salta sui cordoli"]];
+const PHASES: [string, string][] = [["entry", "In ingresso"], ["mid", "A centro curva"], ["exit", "In uscita"]];
+const STRENGTH: [string, string][] = [["1", "Poco"], ["2", "Abbastanza"], ["3", "Tanto"]];
+const PLACES: Record<string, string> = { all: "Dappertutto", slow: "Curve lente", fast: "Curve veloci", one: "Una curva" };
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+const low = (list: [string, string][], k: string) => (list.find(([x]) => x === k)?.[1] ?? "").toLowerCase();
+
+let st: State | null = null;
+let drawn = "";
+const pick: Said = { problem: "under", phase: "exit", place: "all", corner: 0, strength: 2 };
+
+/** «Curva 5: sottosterza in uscita, abbastanza» */
+const text = (x: Said) =>
+  `${x.place === "corner" ? `Curva ${x.corner}` : PLACES[x.place] ?? ""}: ${low(PROBLEMS, x.problem)}${x.phase && x.problem !== "brake" ? ` ${low(PHASES, x.phase)}` : ""}${x.strength ? `, ${low(STRENGTH, String(x.strength))}` : ""}`;
+
+/** Mappa: pista, tratto della curva scelta e numeri fuori dalla linea */
+function map(s: State): string {
+  const n = s.points.length;
+  const num = (k: number) => `data-c="${k}" class="${pick.place === "corner" && pick.corner === k ? "on" : ""} ${s.notes.some((x) => x.said.place === "corner" && x.said.corner === k) ? "has" : ""}"`;
+  if (!s.corners.length) return `<p class="small">Le curve compaiono dopo il primo giro pulito.</p>`;
+  if (n < 50) return `<div class="as-nums">${s.corners.map((_, i) => `<button type="button" ${num(i + 1)}>${i + 1}</button>`).join("")}</div>`;
+  const xs = s.points.map((p) => p[0]), ys = s.points.map((p) => -p[1]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+  const k = Math.min(1000 / w, 620 / h);
+  const P = xs.map((x, i): [number, number] => [(x - x0) * k, (ys[i] - y0) * k]);
+  const line = (a: number, b: number) => {
+    const out: string[] = [];
+    for (let i = a; i <= b; i++) out.push(P[((i % n) + n) % n].map((v) => v.toFixed(1)).join(","));
+    return out.join(" ");
+  };
+  // numeri dalla parte esterna della curva; quelli troppo vicini si allontanano
+  const R = 27, d = Math.max(3, Math.round(n * 0.012));
+  const at = s.corners.map((c) => {
+    const i = Math.round(c.a * (n - 1)), p = P[i], a = P[(i - d + n) % n], b = P[(i + d) % n];
+    let mx = (a[0] + b[0]) / 2 - p[0], my = (a[1] + b[1]) / 2 - p[1];
+    let l = Math.hypot(mx, my);
+    if (l < 0.5) [mx, my, l] = [a[1] - b[1], b[0] - a[0], Math.hypot(a[1] - b[1], b[0] - a[0]) || 1];
+    return [p[0] - (mx / l) * 46, p[1] - (my / l) * 46];
+  });
+  for (let r = 0; r < 30; r++)
+    for (let i = 0; i < at.length; i++)
+      for (let j = i + 1; j < at.length; j++) {
+        const dx = at[j][0] - at[i][0], dy = at[j][1] - at[i][1], l = Math.hypot(dx, dy) || 1, push = (2 * R + 4 - l) / 2;
+        if (push > 0) {
+          at[i][0] -= (dx / l) * push; at[i][1] -= (dy / l) * push;
+          at[j][0] += (dx / l) * push; at[j][1] += (dy / l) * push;
+        }
+      }
+  const bx = [...P, ...at], pad = R + 6;
+  const vx = Math.min(...bx.map((p) => p[0])) - pad, vy = Math.min(...bx.map((p) => p[1])) - pad;
+  const vw = Math.max(...bx.map((p) => p[0])) + pad - vx, vh = Math.max(...bx.map((p) => p[1])) + pad - vy;
+  const c = pick.place === "corner" ? s.corners[pick.corner - 1] : null;
+  const hot = c ? line(Math.round(c.s * (n - 1)), Math.round(c.e * (n - 1))) : pick.place === "all" ? line(0, n) : "";
+  return `<svg class="as-map" viewBox="${[vx, vy, vw, vh].map((v) => v.toFixed(0)).join(" ")}" role="group" aria-label="Mappa della pista, scegli una curva">
+    <polyline class="t" points="${line(0, n)}"/>${hot ? `<polyline class="hot" points="${hot}"/>` : ""}
+    ${at.map(([x, y], i) => `<g ${num(i + 1)} tabindex="0" role="button" aria-label="Curva ${i + 1}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${R}"/><text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${i + 1}</text></g>`).join("")}</svg>`;
+}
+
+const buttons = (list: [string, string][], attr: string, sel: string, off = false) =>
+  list.map(([k, t]) => `<button type="button" data-${attr}="${k}" class="${k === sel ? "on" : ""}" aria-pressed="${k === sel}" ${off ? "disabled" : ""}>${t}</button>`).join("");
+
+function draw() {
+  if (!st) return;
+  const s = st;
+  const key = JSON.stringify([s, pick]);
+  if (key === drawn) return; // niente di nuovo: non si tocca la pagina (resta il punto scelto con la tastiera)
+  drawn = key;
+  const none = !s.track;
+  $("as-none").hidden = !none;
+  $("as-body").hidden = none;
+  $<HTMLInputElement>("as-box").checked = s.box;
+  const free = s.keys.filter(Boolean).length;
+  $("as-keys").textContent = free === 3 ? `Tasti: su ${s.keys[0]}, giù ${s.keys[1]}, conferma ${s.keys[2]}.` : "Per rispondere dal volante assegna i tre tasti «Assetto ai box» in Voce → Comandi rapidi.";
+  if (none) return;
+  $("as-info").innerHTML =
+    `<span><b>${esc(s.car)}</b> · ${esc(s.track)}</span><span>Ultima uscita: <b>${s.runLaps} gir${s.runLaps === 1 ? "o" : "i"}</b></span>` +
+    (s.temp ? `<span>Pista <b>${Math.round(s.temp)}°</b></span>` : "") +
+    (s.fixed == null ? "" : s.fixed ? `<span class="as-fix">Setup fisso</span>` : `<span class="as-free">Setup libero</span>`);
+  $("as-warn").hidden = !s.fixed;
+  $("as-warn").innerHTML = `<b>Qui l'assetto è bloccato.</b> Il commento si salva lo stesso e serve a conoscere l'auto.${s.bias ? ` In macchina puoi cambiare solo la ripartizione dei freni, adesso al ${s.bias.toFixed(1).replace(".", ",")}%.` : ""}`;
+  if (pick.place === "corner" && !s.corners[pick.corner - 1]) pick.place = "all";
+  // il punto scelto con la tastiera resta dov'era
+  const f = document.activeElement as HTMLElement | null, had = f?.closest("#as-body") ? Object.entries(f.dataset)[0] : null;
+  $("as-mapbox").innerHTML = map(s);
+  $("as-places").innerHTML = buttons([["all", "Dappertutto"], ["slow", "Curve lente"], ["fast", "Curve veloci"]], "place", pick.place);
+  $("as-phase").innerHTML = buttons(PHASES, "phase", pick.problem === "brake" ? "" : pick.phase, pick.problem === "brake");
+  $("as-prob").innerHTML = buttons(PROBLEMS, "prob", pick.problem);
+  $("as-force").innerHTML = buttons(STRENGTH, "force", String(pick.strength));
+  $("as-sum").textContent = text(pick);
+  $("as-list").innerHTML =
+    s.notes
+      .map((x) => `<div class="as-it"><b>${esc(text(x.said))}</b><small>Dopo il giro ${x.lap}${x.said.strength ? ` · <span class="as-dots">${"●".repeat(x.said.strength)}</span>` : ""}${x.sent ? "" : " · da mandare al sito"}</small><button type="button" class="ghost" data-del="${x.id}">Togli</button></div>`)
+      .join("") || `<p class="small">Ancora nessun commento.</p>`;
+  $("as-setup").innerHTML = s.setup.length ? `Setup di questi giri: ${s.setup.map(([k, v]) => `${k} <b>${esc(v)}</b>`).join(", ")}. Il programma lo legge da solo.` : "";
+  if (had) $("as-body").querySelector<HTMLElement>(`[data-${had[0]}="${had[1]}"]`)?.focus();
+}
+
+async function refresh() {
+  st = await invoke<State>("assetto_state").catch(() => st);
+  draw();
+}
+
+export function initAssetto() {
+  const pane = $("pane-assetto");
+  const act = (t: HTMLElement) => {
+    const b = t.closest<HTMLElement>("[data-c],[data-place],[data-phase],[data-prob],[data-force],[data-del]");
+    if (!b) return;
+    const d = b.dataset;
+    if (d.c) [pick.place, pick.corner] = ["corner", Number(d.c)];
+    else if (d.place) [pick.place, pick.corner] = [d.place, 0];
+    else if (d.phase) pick.phase = d.phase;
+    else if (d.prob) pick.problem = d.prob;
+    else if (d.force) pick.strength = Number(d.force);
+    else if (d.del) invoke("assetto_remove", { id: d.del }).then(refresh);
+    draw();
+  };
+  pane.addEventListener("click", (e) => act(e.target as HTMLElement));
+  pane.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && (e.target as Element).closest("g[data-c]")) {
+      e.preventDefault();
+      act(e.target as HTMLElement);
+    }
+  });
+  $("as-save").addEventListener("click", async () => {
+    const msg = $("as-msg");
+    try {
+      await invoke("assetto_add", { said: { ...pick, phase: pick.problem === "brake" ? "" : pick.phase } });
+      msg.className = "msg ok";
+      msg.textContent = "Salvato nel diario.";
+    } catch (e) {
+      msg.className = "msg err";
+      msg.textContent = String(e);
+    }
+    setTimeout(() => (msg.textContent = ""), 4000);
+    refresh();
+  });
+  $<HTMLInputElement>("as-box").addEventListener("change", async (e) => {
+    const on = (e.target as HTMLInputElement).checked;
+    await invoke("overlay_toggle", { id: "assetto", on });
+    await refresh();
+    // acceso, ma l'interruttore generale degli overlay è spento: qui si dice dove accenderlo
+    $("as-off").hidden = !on || !!st?.box;
+  });
+  listen("assetto-changed", refresh).catch(() => {});
+  document.querySelector('.tab[data-tab="assetto"]')?.addEventListener("click", refresh);
+  // con la scheda aperta i dati si aggiornano da soli
+  setInterval(() => pane.classList.contains("sel") && !document.hidden && refresh(), 2000);
+  refresh();
+}

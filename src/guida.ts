@@ -66,6 +66,7 @@ const OV: Record<string, { tip?: string; also?: string[]; note?: string }> = {
   testa: { tip: "In gara guarda il settore verde verso chi ti precede: è lì che puoi preparare il sorpasso.", also: ["ov-relative"] },
   incontro: { tip: "Serve il cronometro del programma: i calcoli partono dopo un giro. Le curve sono quelle del Coach; senza riferimento dice i metri dal traguardo.", also: ["ov-arriva", "ov-relative"] },
   sosta: { tip: "Il «meglio» è quello della sessione: la prima sosta diventa il riferimento. Serena dice lo stesso a voce (scheda Voce → Ingresso e uscita box).", also: ["ov-aibox"] },
+  assetto: { tip: "Assegna tre tasti del volante ad «Assetto ai box: su, giù, conferma» in Voce → Comandi rapidi. Se non rispondi non succede niente.", also: ["tab-assetto", "serena-tasti"], note: "In gara non compare." },
   segui: { tip: "Assegna un tasto a «Spotter: View» nella scheda Comandi. Se inquadri un compagno da iRacing, gli overlay lo seguono da soli.", also: ["muretto", "ov-benzina"] },
   giroveloce: { tip: "Con «Solo Rare» compare solo quando tu o un compagno fate il giro più veloce.", also: ["ov-classifica"] },
   pedali: { tip: "Utile in allenamento per vedere se freni a fondo o se dai gas troppo presto in uscita.", also: ["ov-tracce"] },
@@ -257,6 +258,27 @@ const PAGES: Page[] = [
         ["Comandi", "Tasti del volante e comandi a voce: hanno le loro pagine."],
       ]) +
       also(["serena-comandi", "serena-tasti", "serena-coach", "serena-spotter"]),
+  },
+  {
+    id: "tab-assetto", group: "Schede", title: "Assetto (diario)", words: "assetto setup sottosterzo sovrasterzo commento diario molle ali barre box curva bilanciamento",
+    body: () =>
+      head("Schede", "Assetto (diario)", "Racconta cosa fa l'auto. I commenti di tutti, messi insieme, dicono cosa cambiare nel setup.") +
+      steps("Come si usa", [
+        "Fai almeno un <b>giro pulito</b>: da quello il programma riconosce le curve.",
+        "Scheda <b>Assetto</b> → tocca la curva, scegli quando, cosa fa e quanto, poi <b>Salva nel diario</b>.",
+        "Puoi farlo anche dopo la sessione, con iRacing chiuso: vale per l'ultima pista e l'ultimo setup usati.",
+      ]) +
+      kv("Tre modi per dirlo", [
+        ["Nella scheda", "Con la mappa della pista. I numeri seguono le frenate, come nel Coach: non sono quelli ufficiali delle curve."],
+        ["A voce", "Con il tasto per parlare: «curva 5, sottosterza in uscita», «sovrasterza dappertutto, tanto», «cancella l'ultimo commento». Serena ripete quello che ha capito."],
+        ["Ai box", "Con il riquadro «Com'è l'auto?» sopra iRacing: si accende dalla scheda Assetto e si risponde con tre tasti del volante."],
+      ]) +
+      kv("Cosa sapere", [
+        ["Il setup", "Il programma lo legge da solo. Se cambi qualcosa ai box, il commento resta legato al setup con cui hai girato."],
+        ["Setup fisso", "Il commento si salva lo stesso: serve a conoscere l'auto."],
+        ["Senza internet", "I commenti restano sul PC e partono da soli appena il sito risponde."],
+      ]) +
+      also(["ov-assetto", "serena-comandi", "tab-voce"]),
   },
   {
     id: "muretto", group: "Schede", title: "Modalità spotter e muretto", words: "spotter spettatore view compagno seguire telecamera muretto finestra secondo schermo benzina messaggi",

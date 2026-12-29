@@ -3,6 +3,7 @@
 //! si abbina all'account del pilota con un codice preso dal Profilo dell'area piloti.
 
 mod allenamento;
+mod assetto;
 mod ascolto;
 mod clips;
 pub mod coach;
@@ -806,6 +807,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
         let mut moments_sent_at: Option<std::time::Instant> = None;
         // giri di tutte le sessioni per Analisi
         let mut laprec: Option<laprec::LapRec> = None;
+        let mut diario = assetto::Watch::default();
         // P12: pista e auto per cui si è già chiesto il giro del compagno al sito
         let mut mate_asked = String::new();
         loop {
@@ -845,6 +847,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                         inc_limit = irsdk::yaml_value(&yaml, "IncidentLimit", None).and_then(|v| v.parse().ok());
                         fast_limit = irsdk::yaml_value(&yaml, "FastRepairsLimit", None).and_then(|v| v.parse().ok());
                         team_now = squadra::driver_now(&yaml);
+                        assetto::on_info(&yaml, &track, &car);
                         tracker.on_session_info(&yaml);
                         let team_ids = shared.team_ids.lock().unwrap().clone();
                         detector.on_session_info(&yaml, &team_ids, tracker.car_idx.max(0) as usize);
@@ -916,6 +919,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                             fetch_reference(&app, r.ref_key());
                         }
                     }
+                    diario.tick(&app, s, &session);
                     if let Some(r) = laprec.as_mut() {
                         r.tick(s);
                         if let Some(body) = r.take_body(false) {
@@ -1756,6 +1760,7 @@ fn start_reader(app: AppHandle, shared: Arc<Shared>) {
                     send_moments(&app, shared.clone(), detector.race.clone(), true);
                 }
                 live_key.clear();
+                diario.closed(&app);
                 if let Some(mut r) = laprec.take() {
                     if let Some(body) = r.take_body(true) {
                         send_session(&app, body);
@@ -2653,7 +2658,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shared.clone())
-        .invoke_handler(tauri::generate_handler![get_state, pair, unpair, check_pairing, get_engineer, set_engineer, get_beta, set_beta, test_voice, say_phrase, last_session, dash_config_get, dash_config_set, dash_config_default, guide_voice, guide_open, voice_custom_get, voice_custom_add, voice_custom_remove, install_voice, set_live_manual, set_live_auto, get_moments, jump_to_moment, export_clips, clip_status, cancel_clips, open_videos,
+        .invoke_handler(tauri::generate_handler![assetto::assetto_state, assetto::assetto_add, assetto::assetto_remove, get_state, pair, unpair, check_pairing, get_engineer, set_engineer, get_beta, set_beta, test_voice, say_phrase, last_session, dash_config_get, dash_config_set, dash_config_default, guide_voice, guide_open, voice_custom_get, voice_custom_add, voice_custom_remove, install_voice, set_live_manual, set_live_auto, get_moments, jump_to_moment, export_clips, clip_status, cancel_clips, open_videos,
             open_race_log, clip_files, send_clip, make_highlight,
             regia::regia_info, overlay::overlay_state, overlay::overlay_save, overlay::overlay_edit, overlay::overlay_set_scale, overlay::presets_get, overlay::preset_copy_from, overlay::preset_use, overlay::preset_new, overlay::preset_rename, overlay::preset_fav, overlay::preset_delete, overlay::preset_save, overlay::preset_set_bg, overlay::preset_bg, simhub::simhub_status, simhub::simhub_install_dashboards, simhub::simhub_save_dashboards, layout_share, layouts_team, layout_take, week_ref_share, overlay::sposta_close, overlay::overlay_list, overlay::overlay_toggle, overlay::overlay_snap, overlay::overlay_select, overlay::overlay_context, overlay::overlay_set_item, overlay::popup_close, audio_outputs, overlay::overlay_reset, overlay::overlay_open_settings, overlay::overlay_hello, overlay::overlay_drivers, overlay::overlay_map, overlay::overlay_map_dir, overlay::overlay_say, spotter::spotter_view, spotter::spotter_send, spotter::spotter_open, overlay::overlay_coach_ref, reffile::coach_ref_file, reffile::coach_ref_file_name,
             listen_state, listen_install, listen_set_mic, get_autostart, set_autostart, settings_backup, settings_restore, goal_state, goal_set, train_set, set_commentary, report_error, send_bug,
@@ -2713,6 +2718,8 @@ pub fn run() {
             install_crash_log(app.handle());
             // impostazioni dal sito: controllo ogni minuto
             settings_watch(app.handle().clone());
+            // S1: diario dell'assetto
+            assetto::init(app.handle());
             // P9: comandi a voce (Vosk, scaricato la prima volta nella cartella della voce)
             ascolto::init(voice_dir(app.handle()), load_config(app.handle()).mic);
             load_custom_phrases(app.handle());

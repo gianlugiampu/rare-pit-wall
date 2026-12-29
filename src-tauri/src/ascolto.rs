@@ -287,12 +287,16 @@ pub const FRASI: &[(&str, &str)] = &[
     ("parla con calma", "set_calmo"),
     ("parlami anche in curva", "set_sempre"),
     ("parlami sui rettilinei", "set_rettilinei"),
+    // S1 (29/12/2026): diario dell'assetto (i commenti veri li legge assetto::parse)
+    ("cancella l'ultimo commento", "ass_cancella"),
+    ("cancella il commento", "ass_cancella"),
 ];
 
 /// 32 (22/12/2026) · comandi detti liberamente: parole chiave cercate nella lettura libera, quando la frase non è una di
 /// quelle in elenco. Vince la prima regola che va bene, quindi prima le più precise. Ogni pezzo deve esserci («a|b» = uno
 /// dei due); si confronta l'inizio della parola, con il punto la parola intera; «!» davanti = non deve esserci.
 const CHIAVI: &[(&str, &[&str])] = &[
+    ("ass_cancella", &["cancell|elimin|togli", "comment"]),
     ("silenzio", &["zitt|silenzio"]),
     ("silenzio", &["basta|smetti|non.", "parlare|parlarmi"]),
     ("ripeti", &["ripet"]),
@@ -619,7 +623,7 @@ fn worker() -> Option<Sender<Cmd>> {
                         let (text, action) = engine.as_ref().map(|e| e.understand(&audio)).unwrap_or_default();
                         match action {
                             Some(a) => {
-                                *LAST.lock().unwrap() = format!("«{text}» → {a}");
+                                *LAST.lock().unwrap() = format!("«{text}» → {}", if a.starts_with("nota:") { "commento sull'assetto" } else { &a });
                                 if let Some(app) = crate::APP.get() {
                                     crate::controls::run(app, &a);
                                 }
@@ -723,6 +727,8 @@ pub struct Engine {
     free: RecFree,
     find: FindWord,
     grammar: CString,
+    /// S1: parole dei commenti sull'assetto
+    notes: CString,
 }
 // il modello si usa da un solo thread alla volta (quello dell'ascolto)
 unsafe impl Send for Engine {}
@@ -762,7 +768,12 @@ impl Engine {
             }
             words.push("[unk]");
             let grammar = CString::new(serde_json::to_string(&words).unwrap_or_default()).unwrap_or_default();
-            Ok(Engine { _lib: lib, model, rec_new, rec_free_text, accept, fin, free, find, grammar })
+            // solo le parole che il modello conosce
+            let mut words: Vec<String> = crate::assetto::grammar();
+            words.retain(|f| f.split_whitespace().all(|w| CString::new(w).map(|c| find(model, c.as_ptr()) >= 0).unwrap_or(false)));
+            words.push("[unk]".into());
+            let notes = CString::new(serde_json::to_string(&words).unwrap_or_default()).unwrap_or_default();
+            Ok(Engine { _lib: lib, model, rec_new, rec_free_text, accept, fin, free, find, grammar, notes })
         }
     }
 
@@ -778,6 +789,13 @@ impl Engine {
             return (text, Some(a));
         }
         let free = self.recognize_free(audio);
+        // S1: commento sull'assetto: si rilegge con le sole parole dei commenti, più preciso su curva e problema
+        if crate::assetto::hint(&free) {
+            let t = self.recognize_with(audio, &self.notes);
+            if let Some(t) = [t, free.clone()].into_iter().find(|t| crate::assetto::parse(t).is_some()) {
+                return (t.clone(), Some(format!("nota:{t}")));
+            }
+        }
         let action = action_of(&free).or_else(|| keywords(&free));
         (if free.is_empty() { text } else { free }, action)
     }
@@ -800,8 +818,11 @@ impl Engine {
 
     /// Testo riconosciuto (una delle frasi, o vuoto)
     pub fn recognize(&self, audio: &[i16]) -> String {
+        self.recognize_with(audio, &self.grammar)
+    }
+    fn recognize_with(&self, audio: &[i16], grammar: &CStr) -> String {
         unsafe {
-            let rec = (self.rec_new)(self.model, RATE as c_float, self.grammar.as_ptr());
+            let rec = (self.rec_new)(self.model, RATE as c_float, grammar.as_ptr());
             if rec.is_null() {
                 return String::new();
             }
@@ -896,6 +917,38 @@ mod tests {
             }
         }
         println!("TOT {ok} giuste su {n}, {wrong} comandi sbagliati");
+    }
+
+    /// S1 · prova vera dei commenti sull'assetto: PROVA_DIR con «frasi.tsv» (testo atteso o «!azione», frase) e «NN-voce.wav»
+    #[test]
+    #[ignore]
+    fn commenti_assetto() {
+        let e = Engine::load(&PathBuf::from(std::env::var("VOSK_DIR").unwrap())).unwrap();
+        let dir = PathBuf::from(std::env::var("PROVA_DIR").unwrap());
+        let list = std::fs::read_to_string(dir.join("frasi.tsv")).unwrap();
+        let rows: Vec<&str> = list.lines().collect();
+        let (mut ok, mut n) = (0, 0);
+        let mut files: Vec<PathBuf> = std::fs::read_dir(&dir).unwrap().filter_map(|f| f.ok()).map(|f| f.path()).filter(|p| p.extension().is_some_and(|x| x == "wav")).collect();
+        files.sort();
+        for f in files {
+            let name = f.file_stem().unwrap().to_string_lossy().to_string();
+            let (want, phrase) = rows[name[..2].parse::<usize>().unwrap() - 1].split_once('\t').unwrap();
+            let wav = std::fs::read(&f).unwrap();
+            let at = wav.windows(4).position(|w| w == b"data").unwrap() + 8;
+            let pcm: Vec<i16> = wav[at..].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
+            let (text, a) = e.understand(&pcm);
+            let got = match a.as_deref() {
+                Some(x) if x.starts_with("nota:") => crate::assetto::parse(&x[5..]).map(|s| s.text()).unwrap_or_default(),
+                Some(x) => format!("!{x}"),
+                None => "-".into(),
+            };
+            n += 1;
+            ok += (got == want) as i32;
+            if got != want {
+                println!("ERR {name}: «{phrase}» sentito «{text}» → {got} · libero «{}»", e.recognize_free(&pcm));
+            }
+        }
+        println!("TOT {ok} giuste su {n}");
     }
 
     /// Prova manuale: Vosk scrive «Ignoring word missing in vocabulary» per le parole che il modello non conosce

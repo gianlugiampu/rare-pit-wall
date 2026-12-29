@@ -532,6 +532,12 @@ export const DEFS: Record<string, Def> = {
       { key: "secs", label: "Per quanto", options: [["4", "4 secondi"], ["6", "6 secondi"], ["10", "10 secondi"]], def: "6" },
     ],
   },
+  assetto: {
+    name: "Com'è l'auto?",
+    desc: "Compare quando sei fermo ai box in prova o qualifica, dopo almeno un giro: cosa fa l'auto, quando e dove. Si risponde con tre tasti del volante e sparisce quando riparti. I commenti finiscono nella scheda Assetto.",
+    fields: [{ key: "keys", label: "Mostra i tasti da usare", def: true }],
+    defOn: false,
+  },
   segui: {
     name: "Spotter: chi segui",
     desc: "Compare solo quando segui un compagno da spettatore: nome, posizione e numero. Con il tasto View (scheda Comandi) passi al compagno successivo.",

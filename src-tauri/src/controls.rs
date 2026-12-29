@@ -60,6 +60,11 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("muretto", "Spotter: apri la finestra da muretto"),
     ("davanti", "Chiedi: chi ho davanti"),
     ("dietro", "Chiedi: chi ho dietro"),
+    // S1 (29/12/2026): riquadro ai box «Com'è l'auto?»
+    ("ass_su", "Assetto ai box: su"),
+    ("ass_giu", "Assetto ai box: giù"),
+    ("ass_ok", "Assetto ai box: conferma"),
+    ("ass_cancella", "Assetto: cancella l'ultimo commento"),
 ];
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -200,6 +205,10 @@ pub fn run(app: &AppHandle, action: &str) {
             *crate::engineer::QUIET.lock().unwrap() = None;
             crate::say_text(&crate::frasi::ricevuto("Torno a parlare"));
         }
+        // S1: diario dell'assetto
+        "ass_su" | "ass_giu" | "ass_ok" => crate::assetto::key(app, action),
+        "ass_cancella" => crate::assetto::undo(app),
+        a if a.starts_with("nota:") => crate::assetto::from_voice(app, &a[5..]),
         // I9: impostazioni a voce
         a if a.starts_with("set_") => {
             if let Some(t) = crate::voice_setting(app, a) {

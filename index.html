@@ -41,6 +41,9 @@
         <button type="button" class="tab" data-tab="voce">
           <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>Voce
         </button>
+        <button type="button" class="tab" data-tab="assetto">
+          <svg viewBox="0 0 24 24"><path d="M5 4v6M5 14v6M12 4v10M12 18v2M19 4v2M19 10v10" /><circle cx="5" cy="12" r="2" /><circle cx="12" cy="16" r="2" /><circle cx="19" cy="8" r="2" /></svg>Assetto
+        </button>
         <button type="button" class="tab" data-tab="cruscotto">
           <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M8 14a4 4 0 0 1 8 0" /><path d="M12 14l2-2" /></svg>Cruscotto
         </button>
@@ -358,6 +361,40 @@
         </section>
 
         <!-- REPLAY -->
+        <section class="pane" id="pane-assetto">
+          <h2 class="d">Assetto</h2>
+          <p class="small">Di' cosa fa l'auto: il commento resta legato al setup con cui hai girato e arriva sul sito, pagina Setup.</p>
+          <p id="as-none" class="box" hidden>Entra in una sessione di iRacing: qui compaiono la pista, le curve e il setup.</p>
+          <div id="as-body" hidden>
+            <div class="as-info" id="as-info"></div>
+            <div class="as-warn" id="as-warn" hidden></div>
+            <div class="as-cols">
+              <div>
+                <div class="as-lab">Dove</div>
+                <div id="as-mapbox"></div>
+                <div class="as-g3" id="as-places"></div>
+                <p class="small">I numeri seguono le frenate, come nel Coach: non sono quelli ufficiali delle curve.</p>
+              </div>
+              <div>
+                <div class="as-lab">Quando</div><div class="as-g3" id="as-phase"></div>
+                <div class="as-lab">Cosa fa</div><div class="as-g2" id="as-prob"></div>
+                <div class="as-lab">Quanto</div><div class="as-g3" id="as-force"></div>
+                <div class="as-sum" id="as-sum" aria-live="polite"></div>
+                <button type="button" id="as-save" class="wide as-save">Salva nel diario</button>
+                <p id="as-msg" class="msg" role="status"></p>
+              </div>
+            </div>
+            <div class="as-lab">Commenti di questa sessione</div>
+            <div id="as-list"></div>
+            <p class="small" id="as-setup"></p>
+          </div>
+          <div class="box">
+            <label class="live-row"><span>Riquadro ai box, sopra iRacing</span><input type="checkbox" id="as-box" class="switch" /></label>
+            <p class="small">Compare quando sei fermo ai box in prova o qualifica e sparisce quando riparti. <span id="as-keys"></span></p>
+            <p class="small" id="as-off" hidden>Gli overlay sono spenti: accendili nella scheda Overlay.</p>
+            <p class="small">A voce, con il tasto per parlare: «curva 5, sottosterza in uscita», «sovrasterza dappertutto, tanto», «cancella l'ultimo commento».</p>
+          </div>
+        </section>
         <section class="pane" id="pane-replay">
           <h2 class="d">Replay</h2>
           <p class="small">I momenti dell'ultima gara (o quelli che segni tu in prova e qualifica), per rivederli nel replay di iRacing e farne clip.</p>

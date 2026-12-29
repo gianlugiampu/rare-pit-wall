@@ -402,6 +402,7 @@ impl LapRec {
                             let better = self.best_tel.as_ref().map(|b| last * 1000.0 < b.1).unwrap_or(true);
                             if better {
                                 if let Some(data) = data {
+                                    crate::assetto::on_best_lap(&data);
                                     *crate::coach::REF_MINE.lock().unwrap() = crate::coach::Lap::from_json(&data);
                                     self.best_tel = Some((n, last * 1000.0, data));
                                     // il setup con cui hai fatto questo giro (dallo YAML di iRacing)

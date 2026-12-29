@@ -1070,6 +1070,33 @@ function buildSegui(it: Item): View {
   };
 }
 
+// ——— S1 (29/12/2026): commenti sull'assetto ai box, una domanda alla volta ———
+type BoxQ = { show: boolean; q: string; step: string; opts: string[]; sel: number; many: boolean; keys: string[] };
+let boxQ: BoxQ | null = null;
+const demoBoxQ: BoxQ = { show: true, q: "Cosa fa?", step: "1 di 3", opts: ["Sottosterza", "Sovrasterza", "Instabile in frenata", "Poca trazione", "Tocca il fondo", "Salta sui cordoli"], sel: 0, many: false, keys: ["tasto 3", "tasto 4", "tasto 5"] };
+function buildAssetto(it: Item): View {
+  const el = document.createElement("div");
+  el.className = "panel assetto";
+  el.hidden = true;
+  let last: BoxQ | null = null;
+  return {
+    el,
+    update() {
+      const b = cfg.edit || !IN_APP ? demoBoxQ : boxQ;
+      if (b === last) return;
+      last = b;
+      el.hidden = !b?.show;
+      if (!b?.show) return;
+      const [su, giu, ok] = b.keys;
+      const keys = su && giu && ok ? `Su: ${esc(su)} · Giù: ${esc(giu)} · Conferma: ${esc(ok)}` : "Assegna i tre tasti in Rare Pit Wall, scheda Voce → Comandi rapidi, oppure dillo a voce";
+      el.innerHTML = `${headHtml("Com'è l'auto?")}<div class="as-in"><p class="as-q">${esc(b.q)}</p><div class="as-o${b.many ? " many" : ""}">${b.opts
+        .map((t, i) => `<span class="${i === b.sel ? "on" : ""}">${esc(t)}</span>`)
+        .join("")}</div>${opt(it, "assetto", "keys") ? `<p class="as-k">${keys}</p>` : ""}</div>`;
+      (el.querySelector(".r") as HTMLElement).textContent = b.step;
+    },
+  };
+}
+
 // ——— Box del pit wall (P8.4): compare solo quando arriva un messaggio ———
 let boxMsg: { author: string; text: string; at: number } | null = null;
 function buildBox(it: Item): View {
@@ -2583,7 +2610,7 @@ function buildIncidenti(it: Item): View {
 }
 
 const BUILDERS: Record<string, (it: Item) => View> = {
-  segui: buildSegui, delta: buildDelta, sessione: buildSessione, benzina: buildBenzina, pedali: buildPedali,
+  segui: buildSegui, assetto: buildAssetto, delta: buildDelta, sessione: buildSessione, benzina: buildBenzina, pedali: buildPedali,
   relative: carView(buildRelative), classifica: carView(buildClassifica),
   radar: buildRadar, box: buildBox, stratega: buildStratega, strategia: buildStrategia, bandiere: buildBandiere,
   frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar, tempi: buildTempi, benzinamini: buildBenzinaMini, countdown: buildCountdown, cartello: buildCartello,
@@ -2805,6 +2832,7 @@ async function start() {
     id = hello.id;
     side = hello.side;
     await listen<{ author: string; text: string }>("ov-box", (e) => (boxMsg = { ...e.payload, at: Date.now() }));
+    await listen<BoxQ>("ov-assetto", (e) => (boxQ = e.payload));
     await listen<Strat>("ov-stratega", (e) => (strat = e.payload));
     // B2: comando rapido «Azzera il picco della Forza G»
     await listen("ov-gpeak", () => gPeakReset++);

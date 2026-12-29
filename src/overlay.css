@@ -660,3 +660,13 @@ body.vis-hide { visibility: hidden; }
 .sg-b { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; }
 .sg-b b { display: block; font-size: 16px; }
 .kbd { border: 1px solid var(--purple-300); border-radius: 4px; padding: 1px 6px; font-size: 11px; font-weight: 700; color: #fff; }
+
+/* S1 (29/12/2026) · «Com'è l'auto?» ai box */
+.assetto { width: 360px; }
+.as-in { padding: 10px; }
+.as-q { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: #fff; }
+.as-o { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.as-o.many { grid-template-columns: repeat(6, 1fr); text-align: center; }
+.as-o span { padding: 8px; border-radius: 6px; border: 1px solid rgb(255 255 255 / .16); background: rgb(255 255 255 / .05); font-size: 13px; font-weight: 700; color: #fff; }
+.as-o span.on { background: var(--rare-main, #9600ff); border-color: #fff; }
+.as-k { margin: 8px 0 0; font-size: 11px; color: var(--purple-200); }

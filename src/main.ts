@@ -5,6 +5,7 @@ import { initOverlaySettings } from "./overlay-settings";
 import { pickBest, renderHighlight } from "./highlight";
 import { initCruscotto } from "./cruscotto";
 import { initGuida } from "./guida";
+import { initAssetto } from "./assetto";
 
 const SITE = "https://rareprojectmotorsport.com";
 
@@ -106,6 +107,7 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
   "0.75.0": [
+    "Nuova scheda Assetto: tocca la curva, di' cosa fa l'auto (sottosterza, sovrasterza, tocca il fondo…) e salva. Il commento resta legato al setup con cui hai girato e arriva sul sito, pagina Setup. Anche a voce («curva 5, sottosterza in uscita») o dal nuovo riquadro ai box «Com'è l'auto?», con tre tasti del volante.",
     "Ingegnere: in gara usa le stesse posizioni e gli stessi distacchi della Classifica, aggiornati nel momento in cui parla. Prima a volte erano quelli del giro precedente.",
     "Classifica: posizioni giuste anche nei primi secondi di gara, quando la griglia è a cavallo del traguardo o si parte dai box, e quando fai ripartire una gara contro l'AI.",
     "Corretto: in gara la Classifica ordinava per giro migliore. Con l'ultimo aggiornamento di iRacing il programma credeva di essere in prova, anche per ingegnere, strategia e storia della gara.",
@@ -391,6 +393,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   // Cruscotto sul telefono: QR code dell'indirizzo sulla rete di casa (SVG generato dal programma)
   initCruscotto(st.dashUrl);
   initGuida();
+  initAssetto();
   if (st.dashUrl && st.dashQr) {
     $("dash").hidden = false;
     $("dash-off").hidden = true;

@@ -90,6 +90,8 @@ pub const KINDS: &[Kind] = &[
     Kind { on: false, ..kind("testa", "Testa a testa", (320.0, 150.0), (0.84, 0.3)) },
     // C5 (11/12/2026): ingresso, corsia e uscita della sosta confrontati con il tuo meglio
     Kind { on: false, ..kind("sosta", "Ingresso e uscita box", (340.0, 170.0), (0.5, 0.3)) },
+    // S1 (29/12/2026): commenti sull'assetto quando sei fermo ai box (bozza approvata), spento di base
+    Kind { on: false, ..kind("assetto", "Com'è l'auto?", (360.0, 230.0), (0.5, 0.6)) },
     // C6 (11/12/2026): in quale curva ti prende la classe più veloce, o prendi un doppiato
     Kind { on: false, ..kind("incontro", "Dove ti raggiungono", (360.0, 90.0), (0.5, 0.84)) },
     // P8.4: box del pit wall (spento di base, compare solo quando arriva un messaggio) e radar a luci
@@ -459,7 +461,7 @@ fn camera_on(number: &str) {
 fn camera_on(_number: &str) {}
 
 /// F11 · overlay con informazioni del team, nascosti alla diretta in modalità streaming
-const STREAM_HIDE: &[&str] = &["stratega", "strategia", "benzina", "box"];
+const STREAM_HIDE: &[&str] = &["stratega", "strategia", "benzina", "box", "assetto"];
 
 impl Settings {
     fn item(&self, id: &str) -> Item {
@@ -650,7 +652,7 @@ pub fn sync(app: &AppHandle) {
     let _ = app.emit_filter("ov-config", config_payload(&settings, edit), is_overlay_target);
 }
 
-fn is_overlay_target(t: &EventTarget) -> bool {
+pub fn is_overlay_target(t: &EventTarget) -> bool {
     match t {
         EventTarget::WebviewWindow { label } | EventTarget::Webview { label } | EventTarget::Window { label } => {
             label.starts_with("ov-") || label == SETTINGS_LABEL || label == "main"
@@ -1010,6 +1012,15 @@ pub fn overlay_list() -> Vec<serde_json::Value> {
             serde_json::json!({ "id": id, "name": name, "on": st.settings.item(id).on })
         })
         .collect()
+}
+
+/// S1 · overlay acceso (con l'interruttore generale) e finestra aperta adesso
+pub fn item_on(id: &str) -> bool {
+    let st = STATE.lock().unwrap();
+    st.settings.enabled && st.settings.item(id).on
+}
+pub fn is_open(app: &AppHandle, id: &str) -> bool {
+    app.get_webview_window(&label(id)).is_some()
 }
 
 /// «Sposta» (0.56): accende o spegne un overlay; la finestra si apre (o chiude) subito

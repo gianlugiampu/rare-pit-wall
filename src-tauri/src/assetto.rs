@@ -1,0 +1,899 @@
+//! S1 (29/12/2026) · Diario dell'assetto (bozza approvata da Gianluca: scheda «Assetto» e riquadro ai box).
+//! Il pilota dice cosa fa l'auto (dove, quando, cosa, quanto) dalla scheda, dal riquadro «Com'è l'auto?» o a voce.
+//! Ogni commento resta legato al setup con cui ha girato (letto da iRacing) e a pista, auto e giro.
+//! I commenti si salvano sul PC e vanno al sito appena possibile: senza internet restano in coda.
+//! Le curve seguono le frenate del Coach (non i numeri ufficiali): con il numero si salva anche il punto del giro.
+
+use crate::irsdk;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+use tauri::{AppHandle, Emitter, Manager};
+
+/// (chiave, parole) di cosa fa l'auto
+const PROBLEMS: [(&str, &str); 6] =
+    [("under", "Sottosterza"), ("over", "Sovrasterza"), ("brake", "Instabile in frenata"), ("traction", "Poca trazione"), ("bottom", "Tocca il fondo"), ("kerb", "Salta sui cordoli")];
+const PHASES: [(&str, &str); 3] = [("entry", "In ingresso"), ("mid", "A centro curva"), ("exit", "In uscita")];
+const STRENGTH: [&str; 4] = ["", "poco", "abbastanza", "tanto"];
+/// commenti tenuti sul PC
+const KEEP: usize = 400;
+
+fn words(list: &[(&str, &str)], key: &str) -> String {
+    list.iter().find(|(k, _)| *k == key).map(|(_, w)| w.to_lowercase()).unwrap_or_default()
+}
+
+/// Cosa ha detto il pilota
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Said {
+    pub problem: String,
+    /// vuoto se non detto (o se il problema è la frenata)
+    pub phase: String,
+    /// "corner" (con numero), "all", "slow", "fast", "one" (una curva, senza dire quale)
+    pub place: String,
+    pub corner: i32,
+    /// 1 poco, 2 abbastanza, 3 tanto; 0 = non detto
+    pub strength: u8,
+}
+
+impl Said {
+    fn valid(&self) -> bool {
+        PROBLEMS.iter().any(|(k, _)| *k == self.problem)
+            && (self.phase.is_empty() || PHASES.iter().any(|(k, _)| *k == self.phase))
+            && match self.place.as_str() {
+                "corner" => (1..=60).contains(&self.corner),
+                "all" | "slow" | "fast" | "one" => true,
+                _ => false,
+            }
+            && self.strength <= 3
+    }
+
+    fn place_words(&self) -> String {
+        match self.place.as_str() {
+            "corner" => format!("curva {}", self.corner),
+            "slow" => "nelle curve lente".into(),
+            "fast" => "nelle curve veloci".into(),
+            "one" => "in una curva".into(),
+            _ => "dappertutto".into(),
+        }
+    }
+
+    /// «curva 5, sottosterza in uscita, tanto» · «sovrasterza dappertutto, tanto»
+    pub fn text(&self) -> String {
+        let mut what = words(&PROBLEMS, &self.problem);
+        if !self.phase.is_empty() {
+            what = format!("{what} {}", words(&PHASES, &self.phase));
+        }
+        let base = if self.place == "corner" { format!("{}, {what}", self.place_words()) } else { format!("{what} {}", self.place_words()) };
+        match self.strength {
+            0 => base,
+            q => format!("{base}, {}", STRENGTH[q.min(3) as usize]),
+        }
+    }
+}
+
+/// Un commento salvato
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Note {
+    pub id: String,
+    /// secondi dal 1970
+    pub at: u64,
+    pub session: String,
+    pub session_type: String,
+    pub track_id: i64,
+    pub car_id: i64,
+    pub track: String,
+    pub car: String,
+    #[serde(flatten)]
+    pub said: Said,
+    /// punto del giro della curva (0–1)
+    pub pct: Option<f64>,
+    /// giri completati quando l'ha detto
+    pub lap: i32,
+    pub track_temp: Option<f32>,
+    pub fixed: Option<bool>,
+    /// "scheda" | "box" | "voce"
+    pub source: String,
+    /// impronta del setup di quei giri (i valori sono in Store.setups)
+    pub setup: String,
+    pub sent: bool,
+    pub deleted: bool,
+}
+
+/// Una curva della mappa: numero = posizione nell'elenco
+#[derive(Serialize, Deserialize, Clone, Default)]
+pub struct Corner {
+    /// inizio, punto più lento e fine, in frazioni di giro
+    pub s: f64,
+    pub a: f64,
+    pub e: f64,
+}
+
+/// Dove e con cosa si sta girando (resta anche dopo aver chiuso iRacing, per commentare a fine uscita)
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Ctx {
+    pub session: String,
+    pub session_type: String,
+    pub track_id: i64,
+    pub car_id: i64,
+    pub track: String,
+    pub car: String,
+    pub fixed: Option<bool>,
+    pub track_temp: Option<f32>,
+    pub bias: Option<f32>,
+    pub lap: i32,
+    pub run_laps: i32,
+    pub corners: Vec<Corner>,
+    pub points: Vec<[f32; 2]>,
+    /// setup montato adesso e setup con cui si è girato l'ultima volta
+    pub setup_now: BTreeMap<String, String>,
+    pub setup_run: BTreeMap<String, String>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(default)]
+struct Store {
+    notes: Vec<Note>,
+    setups: BTreeMap<String, BTreeMap<String, String>>,
+    ctx: Ctx,
+}
+
+impl Store {
+    fn add(&mut self, said: Said, source: &str, at: u64, id: String) -> Option<Note> {
+        if !said.valid() || self.ctx.track_id == 0 {
+            return None;
+        }
+        let mut said = said;
+        if said.problem == "brake" {
+            said.phase.clear(); // la fase è già nella frase
+        }
+        let c = &self.ctx;
+        let setup = if c.setup_run.is_empty() { &c.setup_now } else { &c.setup_run };
+        let hash = if setup.is_empty() { String::new() } else { print(setup) };
+        let pct = (said.place == "corner").then(|| c.corners.get(said.corner as usize - 1).map(|z| z.a)).flatten();
+        let n = Note {
+            id,
+            at,
+            session: c.session.clone(),
+            session_type: c.session_type.clone(),
+            track_id: c.track_id,
+            car_id: c.car_id,
+            track: c.track.clone(),
+            car: c.car.clone(),
+            said,
+            pct,
+            lap: c.lap,
+            track_temp: c.track_temp,
+            fixed: c.fixed,
+            source: source.into(),
+            setup: hash.clone(),
+            sent: false,
+            deleted: false,
+        };
+        if !hash.is_empty() {
+            let values = setup.clone();
+            self.setups.entry(hash).or_insert(values);
+        }
+        self.notes.push(n.clone());
+        self.prune();
+        Some(n)
+    }
+
+    /// Si tolgono i più vecchi già sul sito; poi i setup che non servono più
+    fn prune(&mut self) {
+        while self.notes.len() > KEEP {
+            let i = self.notes.iter().position(|n| n.sent).unwrap_or(0);
+            self.notes.remove(i);
+        }
+        let used: std::collections::HashSet<&String> = self.notes.iter().map(|n| &n.setup).collect();
+        self.setups.retain(|k, _| used.contains(k));
+    }
+
+    fn last_id(&self) -> Option<String> {
+        self.notes.iter().rev().find(|n| !n.deleted && n.session == self.ctx.session).map(|n| n.id.clone())
+    }
+}
+
+/// Impronta dei valori (FNV-1a a 64 bit: uguale a ogni avvio del programma)
+fn print(v: &BTreeMap<String, String>) -> String {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in v.iter().flat_map(|(k, x)| k.bytes().chain([1]).chain(x.bytes()).chain([2])) {
+        h = (h ^ b as u64).wrapping_mul(0x100_0000_01b3);
+    }
+    format!("{h:016x}")
+}
+
+static STORE: Mutex<Option<Store>> = Mutex::new(None);
+static FILE: Mutex<Option<PathBuf>> = Mutex::new(None);
+
+fn with<T>(f: impl FnOnce(&mut Store) -> T) -> T {
+    f(STORE.lock().unwrap().get_or_insert_with(Store::default))
+}
+
+fn save() {
+    let Some(p) = FILE.lock().unwrap().clone() else { return };
+    let text = with(|s| serde_json::to_string(s).unwrap_or_default());
+    // prima un file a parte, poi si scambia: se il PC si spegne a metà i commenti non si perdono
+    let tmp = p.with_extension("tmp");
+    if std::fs::write(&tmp, text).is_ok() {
+        let _ = std::fs::rename(&tmp, &p);
+    }
+}
+
+pub fn init(app: &AppHandle) {
+    let Ok(dir) = app.path().app_config_dir() else { return };
+    let _ = std::fs::create_dir_all(&dir);
+    let p = dir.join("assetto.json");
+    let old: Option<Store> = std::fs::read_to_string(&p).ok().and_then(|t| serde_json::from_str(&t).ok());
+    *STORE.lock().unwrap() = Some(old.unwrap_or_default());
+    *FILE.lock().unwrap() = Some(p);
+    // i commenti rimasti in coda si riprovano all'avvio e ogni 5 minuti
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(30));
+        loop {
+            send(&app);
+            std::thread::sleep(Duration::from_secs(300));
+        }
+    });
+}
+
+// ——— Invio al sito ———
+
+/// Manda i commenti nuovi e quelli tolti (un invio alla volta)
+fn send(app: &AppHandle) {
+    static BUSY: AtomicBool = AtomicBool::new(false);
+    let Some(token) = crate::load_config(app).token else { return };
+    if BUSY.swap(true, Ordering::SeqCst) {
+        return; // chi sta mandando ricontrolla alla fine
+    }
+    tauri::async_runtime::spawn(async move {
+        loop {
+            let (notes, remove) = with(|s| {
+                let notes: Vec<serde_json::Value> = s
+                    .notes
+                    .iter()
+                    .filter(|n| !n.sent && !n.deleted)
+                    .take(40)
+                    .map(|n| {
+                        let mut v = serde_json::to_value(n).unwrap_or_default();
+                        v["setup"] = serde_json::to_value(s.setups.get(&n.setup)).unwrap_or_default();
+                        v
+                    })
+                    .collect();
+                let remove: Vec<String> = s.notes.iter().filter(|n| n.deleted).take(100).map(|n| n.id.clone()).collect();
+                (notes, remove)
+            });
+            if notes.is_empty() && remove.is_empty() {
+                break;
+            }
+            let ids: Vec<String> = notes.iter().filter_map(|n| n["id"].as_str().map(String::from)).collect();
+            let res = crate::http()
+                .post(format!("{}/api/pitwall/setup-notes", crate::SITE))
+                .bearer_auth(token.clone())
+                .timeout(Duration::from_secs(20))
+                .json(&serde_json::json!({ "notes": notes, "remove": remove }))
+                .send()
+                .await;
+            // sito non raggiungibile o non ancora aggiornato: restano in coda
+            if !res.map(|r| r.status().is_success()).unwrap_or(false) {
+                break;
+            }
+            with(|s| {
+                for n in s.notes.iter_mut().filter(|n| ids.contains(&n.id)) {
+                    n.sent = true;
+                }
+                s.notes.retain(|n| !remove.contains(&n.id));
+            });
+            save();
+        }
+        BUSY.store(false, Ordering::SeqCst);
+    });
+}
+
+fn changed(app: &AppHandle) {
+    save();
+    let _ = app.emit("assetto-changed", ());
+    send(app);
+}
+
+fn add(app: &AppHandle, said: Said, source: &str) -> Option<Note> {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
+    let n = with(|s| s.add(said, source, now.as_secs(), format!("{:x}", now.as_nanos())))?;
+    changed(app);
+    Some(n)
+}
+
+fn remove(app: &AppHandle, id: &str) -> bool {
+    // si tiene finché il sito non conferma di averlo tolto
+    let hit = with(|s| s.notes.iter_mut().find(|n| n.id == id && !n.deleted).map(|n| n.deleted = true).is_some());
+    if hit {
+        changed(app);
+    }
+    hit
+}
+
+// ——— Dati da iRacing ———
+
+/// Informazioni della sessione cambiate (anche a ogni modifica del setup)
+pub fn on_info(yaml: &str, track: &str, car: &str) {
+    let idx = irsdk::yaml_value(yaml, "DriverCarIdx", None).unwrap_or_default();
+    let num = |v: Option<String>| v.and_then(|x| x.parse::<i64>().ok()).unwrap_or(0);
+    let track_id = num(irsdk::yaml_value(yaml, "TrackID", None));
+    let car_id = num(irsdk::driver_value(yaml, &idx, "CarID"));
+    let fixed = irsdk::yaml_value(yaml, "IsFixedSetup", None).map(|v| v.trim() == "1");
+    let setup = crate::laprec::setup_values(yaml);
+    with(|s| {
+        let c = &mut s.ctx;
+        if c.track_id != track_id || c.car_id != car_id {
+            c.corners.clear();
+            c.points.clear();
+            c.setup_run.clear();
+        }
+        (c.track_id, c.car_id, c.fixed) = (track_id, car_id, fixed);
+        c.track = track.to_string();
+        c.car = car.to_string();
+        if !setup.is_empty() {
+            c.setup_now = setup;
+        }
+    });
+}
+
+/// Giro pulito più veloce: la forma della pista, dagli stessi punti usati per le curve
+pub fn on_best_lap(data: &serde_json::Value) {
+    let arr = |k: &str| -> Vec<f64> { data[k].as_array().map(|a| a.iter().filter_map(|x| x.as_f64()).collect()).unwrap_or_default() };
+    let pts = project(&arr("lat"), &arr("lon"));
+    if !pts.is_empty() {
+        with(|s| s.ctx.points = pts);
+    }
+}
+
+/// Coordinate → punti in metri dal primo
+fn project(lat: &[f64], lon: &[f64]) -> Vec<[f32; 2]> {
+    if lat.len() != lon.len() || lat.len() < 50 {
+        return vec![];
+    }
+    let k = lat[0].to_radians().cos();
+    lat.iter().zip(lon).map(|(a, o)| [((o - lon[0]) * k * 111_320.0) as f32, ((a - lat[0]) * 110_540.0) as f32]).collect()
+}
+
+/// Curve del riferimento del Coach
+fn plan_corners() -> Vec<Corner> {
+    let Some(p) = crate::coach::current_plan() else { return vec![] };
+    let last = (p.lap.n - 1) as f64;
+    p.zones
+        .iter()
+        .map(|z| {
+            let (s, e) = ((z.s * last) as usize, ((z.e * last) as usize).min(p.lap.n - 1));
+            let a = (s..=e).min_by(|a, b| p.lap.spd[*a].total_cmp(&p.lap.spd[*b])).unwrap_or(s);
+            Corner { s: z.s, a: a as f64 / last, e: z.e }
+        })
+        .collect()
+}
+
+#[derive(Default)]
+pub struct Watch {
+    session: String,
+    /// giri completati all'uscita dai box
+    run_from: Option<i32>,
+    stopped: Option<Instant>,
+    slow: Option<Instant>,
+    was_pit: bool,
+    shown: bool,
+    sent_box: Option<Instant>,
+}
+
+impl Watch {
+    /// Una lettura (20 volte al secondo)
+    pub fn tick(&mut self, app: &AppHandle, s: &mut irsdk::Irsdk, session_type: &str) {
+        let on_track = s.get("IsOnTrack").map(|v| v.as_bool()).unwrap_or(false);
+        let pit = s.get("OnPitRoad").map(|v| v.as_bool()).unwrap_or(false);
+        let speed = s.get("Speed").map(|v| v.as_f64()).unwrap_or(0.0);
+        let lap = s.get("LapCompleted").map(|v| v.as_i32()).unwrap_or(0).max(0);
+        // due volte al secondo i dati lenti
+        if self.slow.map(|t| t.elapsed() > Duration::from_millis(500)).unwrap_or(true) {
+            self.slow = Some(Instant::now());
+            let key = crate::coach::CUR_SESSION.lock().unwrap().clone();
+            if key != self.session {
+                self.session = key.clone();
+                self.run_from = None;
+                BOX.lock().unwrap().reset();
+                with(|st| {
+                    st.ctx.session = key;
+                    st.ctx.run_laps = 0;
+                    st.ctx.setup_run.clear();
+                });
+                save();
+            }
+            let temp = s.get("TrackTempCrew").or_else(|| s.get("TrackTemp")).map(|v| v.as_f64() as f32);
+            let bias = s.get("dcBrakeBias").map(|v| v.as_f64() as f32).filter(|b| *b > 0.0);
+            let corners = plan_corners();
+            with(|st| {
+                let c = &mut st.ctx;
+                c.session_type = session_type.to_string();
+                c.lap = lap;
+                (c.track_temp, c.bias) = (temp, bias);
+                if !corners.is_empty() {
+                    c.corners = corners;
+                }
+                if on_track && !pit && c.setup_run != c.setup_now {
+                    c.setup_run = c.setup_now.clone();
+                }
+            });
+        }
+        if on_track {
+            if !pit && (self.was_pit || self.run_from.is_none() || self.run_from > Some(lap)) {
+                self.run_from = Some(lap); // uscita dai box: comincia una nuova uscita
+                BOX.lock().unwrap().reset();
+            }
+            if pit && !self.was_pit {
+                save(); // rientro: i dati dell'uscita restano anche se il programma si chiude
+            }
+            self.was_pit = pit;
+            let run = self.run_from.map(|f| lap - f).unwrap_or(0);
+            with(|st| st.ctx.run_laps = run);
+        }
+        let still = on_track && pit && speed < 0.5;
+        if !still {
+            self.stopped = None;
+        } else if self.stopped.is_none() {
+            self.stopped = Some(Instant::now());
+        }
+        // in gara il riquadro non compare: durante una sosta si guarda altro
+        let run = with(|st| st.ctx.run_laps);
+        let show = self.stopped.map(|t| t.elapsed() > Duration::from_millis(1500)).unwrap_or(false) && run >= 1 && session_type != "Race";
+        BOX_ON.store(show, Ordering::SeqCst);
+        let again = show && self.sent_box.map(|t| t.elapsed() > Duration::from_secs(1)).unwrap_or(true);
+        if show != self.shown || again {
+            self.shown = show;
+            self.sent_box = Some(Instant::now());
+            emit_box(app);
+        }
+    }
+
+    /// iRacing chiuso: il riquadro sparisce, i commenti si possono ancora dare dalla scheda
+    pub fn closed(&mut self, app: &AppHandle) {
+        if !self.session.is_empty() {
+            *self = Watch::default();
+            BOX_ON.store(false, Ordering::SeqCst);
+            emit_box(app);
+            save();
+        }
+    }
+}
+
+// ——— Riquadro ai box «Com'è l'auto?» ———
+
+static BOX_ON: AtomicBool = AtomicBool::new(false);
+static BOX: Mutex<BoxQ> = Mutex::new(BoxQ::new());
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Step {
+    What,
+    When,
+    Where,
+    Which,
+    Done,
+}
+
+struct BoxQ {
+    step: Step,
+    sel: usize,
+    problem: usize,
+    phase: Option<usize>,
+    text: String,
+}
+
+impl BoxQ {
+    const fn new() -> BoxQ {
+        BoxQ { step: Step::What, sel: 0, problem: 0, phase: None, text: String::new() }
+    }
+    fn reset(&mut self) {
+        *self = BoxQ::new();
+    }
+    fn options(&self, corners: usize) -> Vec<String> {
+        match self.step {
+            Step::What => PROBLEMS.iter().map(|p| p.1.to_string()).collect(),
+            Step::When => PHASES.iter().map(|p| p.1.to_string()).collect(),
+            Step::Where => ["Curve lente", "Curve veloci", "Dappertutto", "Solo una curva"].map(String::from).to_vec(),
+            Step::Which => (1..=corners).map(|n| n.to_string()).collect(),
+            Step::Done => vec!["Un altro commento".into()],
+        }
+    }
+    fn shift(&mut self, d: i32, corners: usize) {
+        let n = self.options(corners).len().max(1) as i32;
+        self.sel = (self.sel as i32 + d).rem_euclid(n) as usize;
+    }
+    /// Conferma: va avanti; alla fine restituisce il commento
+    fn confirm(&mut self, corners: usize) -> Option<Said> {
+        let i = self.sel;
+        self.sel = 0;
+        let place = match self.step {
+            Step::What => {
+                self.problem = i.min(5);
+                self.phase = None;
+                self.step = if PROBLEMS[self.problem].0 == "brake" { Step::Where } else { Step::When };
+                return None;
+            }
+            Step::When => {
+                self.phase = Some(i.min(2));
+                self.step = Step::Where;
+                return None;
+            }
+            Step::Where if i == 3 && corners > 0 => {
+                self.step = Step::Which;
+                return None;
+            }
+            Step::Where => (["slow", "fast", "all", "one"][i.min(3)], 0),
+            Step::Which => ("corner", i as i32 + 1),
+            Step::Done => {
+                self.reset();
+                return None;
+            }
+        };
+        let said = Said {
+            problem: PROBLEMS[self.problem].0.into(),
+            phase: self.phase.map(|p| PHASES[p].0.to_string()).unwrap_or_default(),
+            place: place.0.into(),
+            corner: place.1,
+            strength: 0,
+        };
+        self.step = Step::Done;
+        self.text = format!("Segnato: {}.", said.text());
+        Some(said)
+    }
+    fn json(&self, corners: usize) -> serde_json::Value {
+        let brake = self.step != Step::What && PROBLEMS[self.problem].0 == "brake";
+        let (q, n) = match self.step {
+            Step::What => ("Cosa fa?", "1 di 3"),
+            Step::When => ("Quando?", "2 di 3"),
+            Step::Where => ("Dove?", if brake { "2 di 2" } else { "3 di 3" }),
+            Step::Which => ("Quale curva?", if brake { "2 di 2" } else { "3 di 3" }),
+            Step::Done => (self.text.as_str(), "Fatto"),
+        };
+        serde_json::json!({ "q": q, "step": n, "opts": self.options(corners), "sel": self.sel, "many": self.step == Step::Which })
+    }
+}
+
+fn emit_box(app: &AppHandle) {
+    let corners = with(|s| s.ctx.corners.len());
+    let mut v = BOX.lock().unwrap().json(corners);
+    v["show"] = BOX_ON.load(Ordering::SeqCst).into();
+    v["keys"] = ["ass_su", "ass_giu", "ass_ok"].map(crate::controls::bound).to_vec().into();
+    let _ = app.emit_filter("ov-assetto", v, crate::overlay::is_overlay_target);
+}
+
+/// Tasti del volante: su, giù, conferma (solo con il riquadro sullo schermo)
+pub fn key(app: &AppHandle, action: &str) {
+    if !BOX_ON.load(Ordering::SeqCst) || !crate::overlay::is_open(app, "assetto") {
+        return;
+    }
+    let corners = with(|s| s.ctx.corners.len());
+    let done = {
+        let mut b = BOX.lock().unwrap();
+        match action {
+            "ass_su" => b.shift(-1, corners),
+            "ass_giu" => b.shift(1, corners),
+            _ => {}
+        }
+        if action == "ass_ok" { b.confirm(corners) } else { None }
+    };
+    if let Some(said) = done {
+        add(app, said, "box");
+    }
+    emit_box(app);
+}
+
+// ——— A voce ———
+
+const NUMBERS: [&str; 20] = [
+    "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci", "undici", "dodici", "tredici", "quattordici", "quindici", "sedici", "diciassette", "diciotto", "diciannove", "venti",
+];
+const ORDINALS: [&str; 10] = ["prima", "seconda", "terza", "quarta", "quinta", "sesta", "settima", "ottava", "nona", "decima"];
+
+fn number(w: &str) -> Option<i32> {
+    if let Some(i) = NUMBERS.iter().position(|n| *n == w) {
+        return Some(i as i32 + 1);
+    }
+    // ventuno, ventidue, ventitré… trenta
+    let units = |r: &str| NUMBERS[..9].iter().position(|n| *n == r.replace('é', "e")).map(|i| i as i32 + 1);
+    match w {
+        "ventuno" => Some(21),
+        "ventotto" => Some(28),
+        "trenta" => Some(30),
+        _ => w.strip_prefix("venti").and_then(units).map(|u| 20 + u),
+    }
+}
+
+/// Parole che il riconoscimento usa per i commenti (il modello conosce «sottosterzo», non «sottosterza»)
+pub fn grammar() -> Vec<String> {
+    let mut v: Vec<String> = [
+        "sottosterzo", "sovrasterzo", "sotto sterza", "sovra sterza", "instabile in frenata", "poca trazione", "tocca il fondo", "salta sui cordoli", "in ingresso", "in entrata", "a centro curva", "in uscita",
+        "dappertutto", "nelle curve lente", "nelle curve veloci", "poco", "abbastanza", "tanto", "molto",
+    ]
+    .map(String::from)
+    .to_vec();
+    v.extend(NUMBERS.iter().map(|n| format!("curva {n}")));
+    v.extend(ORDINALS.iter().map(|n| format!("{n} curva")));
+    v
+}
+
+/// La frase potrebbe essere un commento? (allora si rilegge l'audio con le parole dei commenti)
+pub fn hint(text: &str) -> bool {
+    // «sottosterza» detta in fretta diventa «sotto stessa», «sotto senza»…
+    const SIGNS: [&str; 11] = ["sterz", "instabil", "trazion", "cordol", "fondo", "sotto s", "sovra", "sopra s", "dappertutto", "curve lente", "curve veloci"];
+    let w: Vec<&str> = text.split_whitespace().collect();
+    !question(text) && (SIGNS.iter().any(|x| text.contains(x)) || w.windows(2).any(|p| p[0] == "curva" && number(p[1]).is_some()))
+}
+
+fn question(text: &str) -> bool {
+    ["dove", "perché", "quanto", "quando", "come", "cosa"].contains(&text.split_whitespace().next().unwrap_or(""))
+}
+
+/// «curva cinque sottosterzo in uscita tanto» → commento. Serve sempre cosa fa l'auto; senza il dove vale dappertutto
+pub fn parse(text: &str) -> Option<Said> {
+    if question(text) {
+        return None;
+    }
+    let t = text.replace('\'', " ");
+    let w: Vec<&str> = t.split_whitespace().collect();
+    let has = |p: &str| t.contains(p);
+    let problem = if has("sottosterz") || has("sotto sterz") {
+        "under"
+    } else if has("sovrasterz") || has("sovra sterz") || has("sopra sterz") {
+        "over"
+    } else if has("instabil") && has("frena") {
+        "brake"
+    } else if has("trazion") {
+        "traction"
+    } else if has("tocca") && (has("fondo") || has("terra")) {
+        "bottom"
+    } else if has("cordol") && (has("salt") || has("rimbalz")) {
+        "kerb"
+    } else {
+        return None;
+    };
+    let corner = w.windows(2).find_map(|p| {
+        if p[0] == "curva" {
+            number(p[1])
+        } else if p[1] == "curva" {
+            ORDINALS.iter().position(|o| *o == p[0]).map(|i| i as i32 + 1)
+        } else {
+            None
+        }
+    });
+    // «venti due» detto in due parole
+    let corner = corner.map(|c| {
+        let next = w.iter().position(|x| *x == "curva").and_then(|i| w.get(i + 2)).and_then(|x| number(x)).filter(|n| *n < 10);
+        if c == 20 { c + next.unwrap_or(0) } else { c }
+    });
+    let phase = if problem == "brake" {
+        ""
+    } else if has("ingresso") || has("entrata") || has("inserimento") {
+        "entry"
+    } else if has("centro") || has("metà") || has("percorrenza") {
+        "mid"
+    } else if has("uscita") {
+        "exit"
+    } else {
+        ""
+    };
+    let place = if corner.is_some() {
+        "corner"
+    } else if has("lente") {
+        "slow"
+    } else if has("veloci") {
+        "fast"
+    } else {
+        "all"
+    };
+    let strength = if w.contains(&"poco") {
+        1
+    } else if w.contains(&"abbastanza") {
+        2
+    } else if w.contains(&"tanto") || w.contains(&"molto") {
+        3
+    } else {
+        0
+    };
+    Some(Said { problem: problem.into(), phase: phase.into(), place: place.into(), corner: corner.unwrap_or(0), strength })
+}
+
+/// Commento detto al microfono: si salva e si ripete quello che si è capito
+pub fn from_voice(app: &AppHandle, text: &str) {
+    let answer = match parse(text) {
+        Some(said) => match add(app, said, "voce") {
+            Some(n) => format!("Segnato: {}.", n.said.text()),
+            None => "Il commento lo segno quando sei in una sessione".into(),
+        },
+        None => "Non ho capito".into(),
+    };
+    crate::say_text(&answer);
+}
+
+pub fn undo(app: &AppHandle) {
+    let ok = with(|s| s.last_id()).map(|id| remove(app, &id)).unwrap_or(false);
+    crate::say_text(if ok { "Cancellato." } else { "Non c'è nessun commento da cancellare" });
+}
+
+// ——— Scheda «Assetto» ———
+
+/// Le voci del setup che si guardano per prime: (nome, valore)
+fn summary(v: &BTreeMap<String, String>) -> Vec<(&'static str, String)> {
+    let clean = |x: &str| x.replace("Â°", "°").replace(" deg", "°").replace("clicks", "clic").replace('.', ",");
+    let find = |last: &[&str], path: &str| {
+        v.iter().find(|(k, _)| k.contains(path) && last.contains(&k.rsplit(" > ").next().unwrap_or(""))).map(|(_, x)| clean(x))
+    };
+    const ARB: &[&str] = &["ArbBlade", "ArbBlades", "ArbSetting", "AntiRollBar"];
+    let mut out = vec![];
+    let mut put = |n, x: Option<String>| {
+        if let Some(x) = x {
+            out.push((n, x));
+        }
+    };
+    put("ala anteriore", find(&["FrontMainplaneAngle", "FrontWingAngle", "FrontWingSetting", "FrontFlapAngle"], ""));
+    put("ala posteriore", find(&["RearWingAngle", "RearWingSetting", "WingSetting", "WingAngle"], ""));
+    put("barra anteriore", find(ARB, "> Front >"));
+    put("barra posteriore", find(ARB, "> Rear >"));
+    put("molle anteriori", find(&["SpringRate"], "LeftFront"));
+    put("molle posteriori", find(&["SpringRate"], "LeftRear"));
+    put("freni", find(&["BrakePressureBias", "BrakeBias"], ""));
+    out
+}
+
+#[tauri::command]
+pub fn assetto_state(app: AppHandle) -> serde_json::Value {
+    let on = crate::overlay::item_on("assetto");
+    let paired = crate::load_config(&app).token.is_some();
+    with(|s| {
+        let c = &s.ctx;
+        let setup = if c.setup_run.is_empty() { &c.setup_now } else { &c.setup_run };
+        let notes: Vec<serde_json::Value> = s
+            .notes
+            .iter()
+            .rev()
+            .filter(|n| !n.deleted && n.session == c.session)
+            .map(|n| serde_json::json!({ "id": n.id, "said": n.said, "pct": n.pct, "lap": n.lap, "sent": n.sent }))
+            .collect();
+        serde_json::json!({
+            "session": c.session, "track": c.track, "car": c.car, "runLaps": c.run_laps, "temp": c.track_temp, "fixed": c.fixed, "bias": c.bias,
+            "corners": c.corners, "points": c.points, "notes": notes, "setup": summary(setup), "box": on, "paired": paired,
+            "keys": (["ass_su", "ass_giu", "ass_ok"].map(crate::controls::bound)),
+        })
+    })
+}
+
+#[tauri::command]
+pub fn assetto_add(app: AppHandle, said: Said) -> Result<(), String> {
+    add(&app, said, "scheda").map(|_| ()).ok_or_else(|| "Il commento si salva dopo essere entrati in una sessione di iRacing.".into())
+}
+
+#[tauri::command]
+pub fn assetto_remove(app: AppHandle, id: String) {
+    remove(&app, &id);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn said(problem: &str, phase: &str, place: &str, corner: i32, strength: u8) -> Said {
+        Said { problem: problem.into(), phase: phase.into(), place: place.into(), corner, strength }
+    }
+
+    #[test]
+    fn frasi_a_voce() {
+        for (t, want, back) in [
+            ("curva cinque sottosterzo in uscita", said("under", "exit", "corner", 5, 0), "curva 5, sottosterza in uscita"),
+            ("sovrasterzo dappertutto tanto", said("over", "", "all", 0, 3), "sovrasterza dappertutto, tanto"),
+            ("sotto sterza a centro curva nelle curve lente", said("under", "mid", "slow", 0, 0), "sottosterza a centro curva nelle curve lente"),
+            ("prima curva instabile in frenata poco", said("brake", "", "corner", 1, 1), "curva 1, instabile in frenata, poco"),
+            ("curva venti due tocca il fondo", said("bottom", "", "corner", 22, 0), "curva 22, tocca il fondo"),
+            ("curva ventitré poca trazione in uscita", said("traction", "exit", "corner", 23, 0), "curva 23, poca trazione in uscita"),
+            ("salta sui cordoli", said("kerb", "", "all", 0, 0), "salta sui cordoli dappertutto"),
+        ] {
+            let got = parse(t).unwrap_or_else(|| panic!("{t}"));
+            assert_eq!(got, want, "{t}");
+            assert!(got.valid());
+            assert_eq!(got.text(), back);
+        }
+        for t in ["dove sottosterzo", "quanta benzina ho", "curva cinque", "tocca a me", "come vado in uscita"] {
+            assert_eq!(parse(t), None, "{t}");
+        }
+    }
+
+    #[test]
+    fn riquadro_ai_box() {
+        let mut b = BoxQ::new();
+        assert_eq!(b.options(9).len(), 6);
+        b.shift(-1, 9);
+        assert_eq!(b.sel, 5);
+        b.shift(1, 9);
+        assert!(b.confirm(9).is_none()); // sottosterza
+        b.shift(2, 9);
+        assert!(b.confirm(9).is_none()); // in uscita
+        b.shift(3, 9);
+        assert!(b.confirm(9).is_none()); // solo una curva → quale
+        assert_eq!((b.step, b.options(9).len()), (Step::Which, 9));
+        b.shift(4, 9);
+        assert_eq!(b.confirm(9), Some(said("under", "exit", "corner", 5, 0)));
+        assert_eq!(b.text, "Segnato: curva 5, sottosterza in uscita.");
+        assert!(b.confirm(9).is_none()); // un altro commento
+        // in frenata non si chiede quando; senza curve conosciute non si chiede quale
+        b.shift(2, 0);
+        b.confirm(0);
+        assert_eq!(b.step, Step::Where);
+        b.shift(3, 0);
+        assert_eq!(b.confirm(0), Some(said("brake", "", "one", 0, 0)));
+    }
+
+    fn store() -> Store {
+        let mut s = Store::default();
+        s.ctx.session = "sub-1".into();
+        s.ctx.track_id = 168;
+        s.ctx.corners = vec![Corner { s: 0.1, a: 0.12, e: 0.15 }];
+        s.ctx.setup_run = [("Chassis > Rear > ArbBlade".to_string(), "3".to_string())].into();
+        // setup già cambiato ai box: il commento vale per quello con cui ha girato
+        s.ctx.setup_now = [("Chassis > Rear > ArbBlade".to_string(), "2".to_string())].into();
+        s
+    }
+
+    #[test]
+    fn commento_legato_al_setup_dei_giri() {
+        let mut s = store();
+        let n = s.add(said("under", "exit", "corner", 1, 2), "scheda", 1, "a".into()).unwrap();
+        assert_eq!(n.pct, Some(0.12));
+        assert_eq!(s.setups[&n.setup]["Chassis > Rear > ArbBlade"], "3");
+        // curva oltre quelle conosciute: si salva senza il punto
+        assert_eq!(s.add(said("under", "", "corner", 9, 0), "voce", 2, "b".into()).unwrap().pct, None);
+        assert_eq!(s.last_id().as_deref(), Some("b"));
+        s.notes[1].deleted = true;
+        assert_eq!(s.last_id().as_deref(), Some("a"));
+        assert!(s.add(said("boh", "", "all", 0, 0), "scheda", 3, "c".into()).is_none());
+        s.ctx.track_id = 0;
+        assert!(s.add(said("under", "", "all", 0, 0), "scheda", 3, "c".into()).is_none());
+    }
+
+    #[test]
+    fn restano_quelli_da_mandare() {
+        let mut s = store();
+        for i in 0..KEEP + 10 {
+            s.add(said("under", "", "all", 0, 0), "scheda", i as u64, format!("{i}"));
+            s.notes.last_mut().unwrap().sent = i % 2 == 0;
+        }
+        assert!(s.notes.len() <= KEEP);
+        assert_eq!(s.notes[0].id, "1"); // il primo non mandato c'è ancora
+        assert_eq!(s.setups.len(), 1);
+        // il file si rilegge uguale
+        let back: Store = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
+        assert_eq!(back.notes.len(), s.notes.len());
+        assert_eq!(back.notes[0].said, s.notes[0].said);
+    }
+
+    #[test]
+    fn voci_del_setup() {
+        let v: BTreeMap<String, String> = [
+            ("TiresAero > Aero > FrontMainplaneAngle", "2 deg"), ("TiresAero > Aero > RearWingAngle", "10Â°"), ("Chassis > Front > ArbBlade", "5"), ("Chassis > Rear > ArbBlade", "3"),
+            ("Chassis > LeftFront > SpringRate", "106 N/mm"), ("Chassis > LeftRear > SpringRate", "124 N/mm"), ("Chassis > Front > BrakePressureBias", "58.0%"),
+        ].map(|(a, b)| (a.to_string(), b.to_string())).into();
+        let s = summary(&v);
+        assert_eq!(s.len(), 7);
+        assert_eq!(s[0], ("ala anteriore", "2°".to_string()));
+        assert_eq!(s[1].1, "10°");
+        assert_eq!(s[3], ("barra posteriore", "3".to_string()));
+    }
+
+    #[test]
+    fn forma_della_pista() {
+        let lat: Vec<f64> = (0..100).map(|i| 45.0 + i as f64 * 1e-5).collect();
+        let p = project(&lat, &vec![9.0; 100]);
+        assert_eq!(p[0], [0.0, 0.0]);
+        assert!((p[99][1] - 109.4).abs() < 0.5);
+        assert!(project(&lat, &[]).is_empty());
+    }
+}
