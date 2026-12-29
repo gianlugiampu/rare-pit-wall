@@ -278,6 +278,7 @@ const PAGES: Page[] = [
         ["Cosa serve", "Almeno 3 giri puliti: senza uscite, senza box e di passo simile. Con 5 o più, i primi due non contano perché le gomme sono fredde."],
         ["Cosa guarda", "Sottosterzo e sovrasterzo curva per curva, bloccaggi, pattinamento, altezza da terra, temperature e pressioni delle gomme."],
         ["I tuoi commenti", "Accanto a ogni commento: verde se si vede in almeno metà dei giri, giallo se si vede in parte, grigio se non si vede. Se capita solo in alcuni giri può essere la guida e non l'assetto."],
+        ["I file", "La telemetria occupa circa 80 MB ogni 20 minuti. «Tieni i riassunti e cancella i file» libera lo spazio in una volta; «Cancella da solo i file già letti» lo fa dopo ogni uscita. I file cancellati non si recuperano: non usarlo se li apri con altri programmi."],
         ["Cosa non fa", "Non consiglia ancora cosa cambiare nel setup e non controlla i salti sui cordoli."],
       ]) +
       kv("Cosa sapere", [

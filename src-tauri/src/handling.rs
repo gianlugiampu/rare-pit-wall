@@ -4,8 +4,8 @@
 //! è **sovrasterzo** (il posteriore scappa). Si dice in quale curva e in quale parte (ingresso, centro, uscita), con un
 //! consiglio; se succede quasi ogni giro nella stessa curva, avvisa che può essere l'assetto.
 //!
-//! Il rapporto «rotazione / (velocità × sterzo)» cambia da auto ad auto (rapporto dello sterzo, passo): per questo si
-//! tara da solo su ogni giro, prendendo la mediana dei punti in cui l'auto è tranquilla (poca forza laterale).
+//! Quanto sterzo serve cambia da auto ad auto e con la velocità: si tara da solo sui punti tranquilli della sessione
+//! (`steer_model`, dal 29/12/2026 lo stesso della diagnosi S2, provato sulle telemetrie vere).
 
 use std::collections::VecDeque;
 use std::sync::Mutex;
@@ -47,11 +47,12 @@ pub struct Event {
 }
 
 /// sotto questa velocità (m/s) non si guarda: tornanti lentissimi e box confondono il calcolo
-const MIN_V: f64 = 15.0;
-/// sterzo minimo (rad al volante) per dire che stai curvando
-const MIN_STEER: f64 = 0.06;
+const MIN_V: f64 = 12.0;
+/// sterzo in più o in meno del previsto (in proporzione) perché conti
+pub const UNDER: f64 = 0.4;
+pub const OVER: f64 = 0.4;
 /// quanto deve durare perché conti (secondi)
-const MIN_DUR: f64 = 0.25;
+const MIN_DUR: f64 = 0.3;
 
 fn phase_of(p: &Pt) -> Phase {
     if p.brk > 0.05 {
@@ -63,22 +64,46 @@ fn phase_of(p: &Pt) -> Phase {
     }
 }
 
+/// Quanto sterzo serve all'auto per girare: `steer = a·curvatura + b·accelerazione laterale` (modello lineare), tarato
+/// sui punti tranquilli dell'uscita. Al limite, più sterzo del previsto = sottosterzo, meno = sovrasterzo.
+/// Prima si guardava solo rotazione / (velocità × sterzo): senza la velocità, nelle curve lente usciva quasi sempre sovrasterzo.
+pub fn steer_model(pts: impl Iterator<Item = (f64, f64, f64)>) -> Option<(f64, f64)> {
+    let (mut kk, mut kg, mut gg, mut ks, mut gs, mut ss, mut n) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0);
+    for (v, yaw, steer) in pts {
+        // pesi simili ai due termini: curvatura in 1/100 m, accelerazione in g
+        let (k, g) = (yaw / v * 100.0, v * yaw / 9.81);
+        kk += k * k;
+        kg += k * g;
+        gg += g * g;
+        ks += k * steer;
+        gs += g * steer;
+        ss += steer * steer;
+        n += 1;
+    }
+    let det = kk * gg - kg * kg;
+    if n < 200 || det.abs() < 1e-9 {
+        return None;
+    }
+    let (a, b) = ((ks * gg - gs * kg) / det, (gs * kk - ks * kg) / det);
+    // taratura poco affidabile (poche curve diverse, tante salite): meglio non dire niente sull'equilibrio
+    let fit = (a * ks + b * gs) / ss.max(1e-9);
+    (a > 0.0 && b > -0.1 * a && b < 0.6 * a && fit > 0.85).then_some((a, b))
+}
+
+/// Più (o meno) sterzo del previsto, in proporzione: 0,3 = il 30% in più
+pub fn excess((a, b): (f64, f64), v: f64, yaw: f64, steer: f64) -> f64 {
+    let want = a * yaw / v * 100.0 + b * v * yaw / 9.81;
+    let sign = if yaw >= 0.0 { 1.0 } else { -1.0 };
+    (steer - want) * sign / (want * sign).max(0.08)
+}
+
+/// Punto tranquillo, buono per la taratura: (velocità, rotazione, sterzo)
+pub fn calm(p: &Pt) -> Option<(f64, f64, f64)> {
+    (p.v > MIN_V && p.brk < 0.05 && (0.2..0.9).contains(&p.lat_g.abs())).then_some((p.v, p.yaw, p.steer))
+}
+
 /// Le curve del giro in cui l'auto ha sottosterzato o sovrasterzato. `zones`: (inizio, fine) delle curve del Coach.
-pub fn analyze(pts: &[Pt], zones: &[(f64, f64)]) -> Vec<Event> {
-    // taratura: rapporto rotazione / (velocità × sterzo) dove l'auto è tranquilla
-    let mut ks: Vec<f64> = pts
-        .iter()
-        .filter(|p| p.v > MIN_V && p.steer.abs() > MIN_STEER && p.lat_g.abs() > 0.15 && p.lat_g.abs() < 0.7)
-        .map(|p| p.yaw / (p.v * p.steer))
-        .collect();
-    if ks.len() < 30 {
-        return vec![];
-    }
-    ks.sort_by(|a, b| a.total_cmp(b));
-    let base = ks[ks.len() / 2];
-    if base.abs() < 1e-6 {
-        return vec![];
-    }
+pub fn analyze(pts: &[Pt], zones: &[(f64, f64)], model: (f64, f64)) -> Vec<Event> {
     let mut out: Vec<Event> = vec![];
     for (zi, &(s, e)) in zones.iter().enumerate() {
         let inz: Vec<&Pt> = pts.iter().filter(|p| if s <= e { p.pct >= s && p.pct <= e } else { p.pct >= s || p.pct <= e }).collect();
@@ -94,19 +119,13 @@ pub fn analyze(pts: &[Pt], zones: &[(f64, f64)]) -> Vec<Event> {
             }
         };
         for p in inz {
-            let kind = if p.v < MIN_V || p.steer.abs() < MIN_STEER {
+            let kind = if p.v < MIN_V || p.lat_g.abs() < 0.9 {
                 None
             } else {
-                let r = p.yaw / (p.v * p.steer) / base;
-                // controsterzo: l'auto gira dalla parte opposta allo sterzo
-                if r < -0.2 && p.yaw.abs() > 0.08 {
-                    Some(Kind::Over)
-                } else if r > 1.6 && p.lat_g.abs() > 0.5 {
-                    Some(Kind::Over)
-                } else if r < 0.6 && r >= 0.0 && p.lat_g.abs() > 0.8 {
-                    Some(Kind::Under)
-                } else {
-                    None
+                match excess(model, p.v, p.yaw, p.steer) {
+                    e if e > UNDER => Some(Kind::Under),
+                    e if e < -OVER => Some(Kind::Over),
+                    _ => None,
                 }
             };
             match (kind, run) {
@@ -228,12 +247,12 @@ mod tests {
 
     #[test]
     fn niente_se_va_tutto_bene() {
-        assert!(analyze(&giro(1.0, false), &[(0.4, 0.6)]).is_empty());
+        assert!(analyze(&giro(1.0, false), &[(0.4, 0.6)], (0.2, 0.0)).is_empty());
     }
 
     #[test]
     fn sottosterzo() {
-        let e = analyze(&giro(0.4, false), &[(0.4, 0.6)]);
+        let e = analyze(&giro(0.4, false), &[(0.4, 0.6)], (0.2, 0.0));
         assert_eq!(e.len(), 1);
         assert_eq!(e[0].kind, Kind::Under);
         assert_eq!(e[0].n, 1);
@@ -241,7 +260,7 @@ mod tests {
 
     #[test]
     fn controsterzo_e_sovrasterzo() {
-        let e = analyze(&giro(1.0, true), &[(0.4, 0.6)]);
+        let e = analyze(&giro(1.0, true), &[(0.4, 0.6)], (0.2, 0.0));
         assert_eq!(e.len(), 1);
         assert_eq!(e[0].kind, Kind::Over);
         assert_eq!(e[0].phase, Phase::Exit);

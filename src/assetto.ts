@@ -7,7 +7,7 @@ type Said = { problem: string; phase: string; place: string; corner: number; str
 type Note = { id: string; said: Said; pct: number | null; lap: number; sent: boolean; seen?: [string, string] | null };
 type Tyre = { out: number; mid: number; inn: number; press: number };
 type Run = { at: number; laps: number; best: number; temp: number; wet: boolean; tyres: Tyre[]; items: { level: string; title: string; text: string }[] };
-type Diag = { auto: boolean; recording: boolean; msg: string; run: Run | null };
+type Diag = { auto: boolean; clean: boolean; job: [number, number] | null; jobEnd: string; recording: boolean; msg: string; run: Run | null };
 type Corner = { s: number; a: number; e: number };
 type State = {
   session: string; track: string; car: string; runLaps: number; temp: number | null; fixed: boolean | null; bias: number | null;
@@ -88,6 +88,23 @@ function diag(d: Diag): string {
     ${r.tyres.some((t) => t.mid > 0) ? `<table class="as-ty"><caption>Gomme quando lavorano: temperatura in superficie e pressione a caldo</caption><thead><tr><th></th><th>Esterno</th><th>Centro</th><th>Interno</th><th>Pressione</th></tr></thead><tbody>${r.tyres.map((t, i) => `<tr><th>${wheel[i]}</th><td>${Math.round(t.out)}°</td><td>${Math.round(t.mid)}°</td><td>${Math.round(t.inn)}°</td><td>${Math.round(t.press)} kPa</td></tr>`).join("")}</tbody></table>` : ""}`;
 }
 
+/** File di telemetria sul PC: quanti sono, quanto pesano, a che punto è la pulizia */
+let filesAt = "";
+async function files(d: Diag) {
+  $<HTMLInputElement>("as-clean").checked = d.clean;
+  const btn = $<HTMLButtonElement>("as-sweep");
+  $("as-job").textContent = d.job ? `Leggo i file: ${d.job[0]} di ${d.job[1]}. Puoi continuare a usare il programma.` : d.jobEnd;
+  btn.disabled = !!d.job;
+  // si ricontano solo quando può essere cambiato qualcosa
+  const key = `${d.run?.at}|${d.clean}|${d.jobEnd}|${!!d.job}`;
+  if (d.job || key === filesAt) return;
+  filesAt = key;
+  const f = await invoke<{ count: number; size: string }>("diagnosi_files");
+  $("as-files").innerHTML = f.count ? `Adesso sul PC: <b>${f.count} file, ${f.size}</b>` : "Nessun file di telemetria da cancellare.";
+  btn.hidden = !f.count;
+  btn.dataset.what = f.count === 1 ? `1 file (${f.size})` : `${f.count} file (${f.size})`;
+}
+
 const buttons = (list: [string, string][], attr: string, sel: string, off = false) =>
   list.map(([k, t]) => `<button type="button" data-${attr}="${k}" class="${k === sel ? "on" : ""}" aria-pressed="${k === sel}" ${off ? "disabled" : ""}>${t}</button>`).join("");
 
@@ -102,6 +119,7 @@ function draw() {
   $("as-body").hidden = none;
   $<HTMLInputElement>("as-box").checked = s.box;
   $<HTMLInputElement>("as-auto").checked = s.diag.auto;
+  files(s.diag).catch(() => {});
   const free = s.keys.filter(Boolean).length;
   $("as-keys").textContent = free === 3 ? `Tasti: su ${s.keys[0]}, giù ${s.keys[1]}, conferma ${s.keys[2]}.` : "Per rispondere dal volante assegna i tre tasti «Assetto ai box» in Voce → Comandi rapidi.";
   if (none) return;
@@ -178,6 +196,21 @@ export function initAssetto() {
   $<HTMLInputElement>("as-auto").addEventListener("change", async (e) => {
     await invoke("diagnosi_auto", { on: (e.target as HTMLInputElement).checked });
     refresh();
+  });
+  $<HTMLInputElement>("as-clean").addEventListener("change", async (e) => {
+    const box = e.target as HTMLInputElement;
+    if (box.checked && !confirm("Da adesso il programma cancella per sempre i file di telemetria che ha già letto, un minuto dopo la fine dell'uscita. Con altri programmi non potrai più aprirli. Va bene?")) box.checked = false;
+    await invoke("diagnosi_clean", { on: box.checked });
+    refresh();
+  });
+  $("as-sweep").addEventListener("click", async () => {
+    if (!confirm(`Il programma legge ${$("as-sweep").dataset.what}, tiene il riassunto di ogni uscita e poi cancella i file per sempre (non vanno nel cestino). Delle uscite con meno di 3 giri puliti non resta niente. Continuare?`)) return;
+    try {
+      await invoke("diagnosi_sweep");
+      refresh();
+    } catch (err) {
+      $("as-job").textContent = String(err);
+    }
   });
   listen("assetto-changed", refresh).catch(() => {});
   document.querySelector('.tab[data-tab="assetto"]')?.addEventListener("click", refresh);

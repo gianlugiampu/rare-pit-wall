@@ -124,6 +124,8 @@ pub struct LapRec {
     /// telemetria della tua auto nel giro in corso (20 campioni al secondo) e posizione stimata se iRacing non dà Lat/Lon
     my_samples: Vec<Sample>,
     my_xy: (f64, f64),
+    /// punti tranquilli dei giri fatti, per tarare sottosterzo e sovrasterzo
+    my_calm: Vec<(f64, f64, f64)>,
     my_cust: i64,
     /// giro appena finito: (campioni, numero del giro)
     my_lap_samples: Option<Vec<Sample>>,
@@ -438,7 +440,12 @@ impl LapRec {
             .iter()
             .map(|p| crate::handling::Pt { pct: p.pct, t: p.t, v: p.spd, thr: p.thr, brk: p.brk, steer: p.str_, yaw: p.yaw, lat_g: p.lat_g })
             .collect();
-        let evs = crate::handling::analyze(&pts, &zones);
+        self.my_calm.extend(pts.iter().filter_map(crate::handling::calm));
+        let old = self.my_calm.len().saturating_sub(6000);
+        self.my_calm.drain(..old);
+        // taratura non ancora affidabile: meglio non dire niente
+        let Some(model) = crate::handling::steer_model(self.my_calm.iter().copied()) else { return };
+        let evs = crate::handling::analyze(&pts, &zones, model);
         let key = format!("{}-{}", self.key, plan.rev);
         let mut h = crate::handling::HISTORY.lock().unwrap();
         let Some(text) = h.get_or_insert_with(Default::default).push(&key, evs, crate::handling::ONLY_REPEATED.load(Relaxed)) else { return };

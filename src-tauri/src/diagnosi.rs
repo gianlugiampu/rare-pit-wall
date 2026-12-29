@@ -2,6 +2,7 @@
 //! Dai giri puliti si guardano gomme, altezze, bloccaggi, pattinamento ed equilibrio curva per curva; poi si confronta
 //! con i commenti del pilota: «si vede», «si vede in parte», «non si vede». Qui non si consigliano modifiche (S3).
 
+use crate::handling::{excess, steer_model, OVER, UNDER};
 use crate::ibt::{self, LapAt, Tel};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -20,9 +21,6 @@ const LOCK: f32 = 0.70;
 const SPIN: f32 = 1.12;
 /// altezza media dell'asse (m) sotto cui il fondo è a rischio
 const LOW: f32 = 0.002;
-/// sterzo in più o in meno del previsto perché conti
-const UNDER: f64 = 0.4;
-const OVER: f64 = 0.4;
 
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
 #[serde(rename_all = "camelCase", default)]
@@ -70,47 +68,26 @@ pub struct Diag {
     /// ant. sinistra, ant. destra, post. sinistra, post. destra
     pub tyres: Vec<Tyre>,
     /// altezza minima vera (0,5% dei punti più bassi) davanti e dietro, in mm
+    #[serde(deserialize_with = "maybe_nan")]
     pub low_mm: [f32; 2],
     /// secondi per giro sotto il limite, davanti e dietro
     pub low_s: [f64; 2],
     /// l'equilibrio (sotto e sovrasterzo) è stato calcolato
     pub balance: bool,
     pub zones: Vec<Zone>,
-    /// impronta del setup con cui ha girato
+    /// impronta del setup con cui ha girato, e i suoi valori (il file si può cancellare: qui resta tutto quello che serve)
     pub setup: String,
+    pub values: std::collections::BTreeMap<String, String>,
+    pub track: String,
+    /// grandezza del file letto: se è cambiata il file non si cancella
+    pub size: u64,
+    pub sent: bool,
 }
 
-/// Quanto sterzo serve all'auto per girare: `steer = a·curvatura + b·accelerazione laterale` (modello lineare), tarato
-/// sui punti tranquilli dell'uscita. Al limite, più sterzo del previsto = sottosterzo, meno = sovrasterzo.
-/// Il metodo del Coach dal vivo (`handling`) non tiene conto della velocità: nelle curve lente vedrebbe sempre sovrasterzo.
-fn steer_model(pts: impl Iterator<Item = (f64, f64, f64)>) -> Option<(f64, f64)> {
-    let (mut kk, mut kg, mut gg, mut ks, mut gs, mut ss, mut n) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0);
-    for (v, yaw, steer) in pts {
-        // pesi simili ai due termini: curvatura in 1/100 m, accelerazione in g
-        let (k, g) = (yaw / v * 100.0, v * yaw / 9.81);
-        kk += k * k;
-        kg += k * g;
-        gg += g * g;
-        ks += k * steer;
-        gs += g * steer;
-        ss += steer * steer;
-        n += 1;
-    }
-    let det = kk * gg - kg * kg;
-    if n < 200 || det.abs() < 1e-9 {
-        return None;
-    }
-    let (a, b) = ((ks * gg - gs * kg) / det, (gs * kk - ks * kg) / det);
-    // taratura poco affidabile (poche curve diverse, tante salite): meglio non dire niente sull'equilibrio
-    let fit = (a * ks + b * gs) / ss.max(1e-9);
-    (a > 0.0 && b > -0.1 * a && b < 0.6 * a && fit > 0.85).then_some((a, b))
-}
-
-/// Più (o meno) sterzo del previsto, in proporzione: 0,3 = il 30% in più
-fn excess((a, b): (f64, f64), v: f64, yaw: f64, steer: f64) -> f64 {
-    let want = a * yaw / v * 100.0 + b * v * yaw / 9.81;
-    let sign = if yaw >= 0.0 { 1.0 } else { -1.0 };
-    (steer - want) * sign / (want * sign).max(0.08)
+/// Nel JSON un numero che non c'è diventa «null»: si rilegge come NaN invece di perdere tutto l'archivio
+fn maybe_nan<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[f32; 2], D::Error> {
+    let v = <[Option<f32>; 2]>::deserialize(d)?;
+    Ok(v.map(|x| x.unwrap_or(f32::NAN)))
 }
 
 /// Giro a 500 punti per trovare le curve come fa il Coach
@@ -470,13 +447,15 @@ impl Diag {
 // ——— Dopo ogni uscita ———
 
 /// uscite tenute (servono anche per il confronto tra due setup, S4)
-const KEEP: usize = 30;
+const KEEP: usize = 600;
 
 #[derive(Serialize, Deserialize, Default)]
 #[serde(default)]
 struct Store {
     /// il programma accende da solo la registrazione di iRacing
     auto: bool,
+    /// cancella da solo i file già letti
+    clean: bool,
     runs: Vec<Diag>,
 }
 
@@ -486,31 +465,50 @@ static FILE: Mutex<Option<PathBuf>> = Mutex::new(None);
 static MSG: Mutex<(i64, String)> = Mutex::new((0, String::new()));
 /// iRacing sta registrando
 static RECORDING: AtomicBool = AtomicBool::new(false);
+/// iRacing è aperto
+static OPEN: AtomicBool = AtomicBool::new(false);
+/// lettura di tutta la cartella: (fatti, totale) e com'è finita
+static JOB: Mutex<Option<(usize, usize)>> = Mutex::new(None);
+static JOB_END: Mutex<String> = Mutex::new(String::new());
 
 fn with<T>(f: impl FnOnce(&mut Store) -> T) -> T {
     f(STORE.lock().unwrap().get_or_insert_with(Store::default))
 }
 
-fn save() {
-    let Some(p) = FILE.lock().unwrap().clone() else { return };
+/// true solo se i riassunti sono davvero sul disco (prima di cancellare un file si controlla questo)
+fn save() -> bool {
+    let Some(p) = FILE.lock().unwrap().clone() else { return false };
     let text = with(|s| serde_json::to_string(s).unwrap_or_default());
     let tmp = p.with_extension("tmp");
-    if std::fs::write(&tmp, text).is_ok() {
-        let _ = std::fs::rename(&tmp, &p);
-    }
+    !text.is_empty() && std::fs::write(&tmp, text).is_ok() && std::fs::rename(&tmp, &p).is_ok()
 }
 
 pub fn init(app: &AppHandle) {
     let Ok(dir) = app.path().app_config_dir() else { return };
     let p = dir.join("diagnosi.json");
-    *STORE.lock().unwrap() = std::fs::read_to_string(&p).ok().and_then(|t| serde_json::from_str(&t).ok());
+    if let Ok(t) = std::fs::read_to_string(&p) {
+        match serde_json::from_str(&t) {
+            Ok(s) => *STORE.lock().unwrap() = Some(s),
+            // non si legge: si mette da parte invece di scriverci sopra
+            Err(_) => drop(std::fs::rename(&p, dir.join("diagnosi-vecchia.json"))),
+        }
+    }
     *FILE.lock().unwrap() = Some(p);
     let app = app.clone();
     std::thread::spawn(move || {
         let mut seen: Option<(PathBuf, u64)> = None;
         let mut done: Option<(PathBuf, u64)> = None;
-        loop {
+        for k in 0u32.. {
             std::thread::sleep(Duration::from_secs(5));
+            if k % 60 == 6 {
+                send(&app);
+            }
+            if JOB.lock().unwrap().is_some() {
+                continue;
+            }
+            if k % 12 == 11 {
+                clean_read(&app);
+            }
             // il file più recente, solo quando iRacing ha finito di scriverlo
             let now = newest();
             if now.is_some() && now == seen && now != done {
@@ -535,29 +533,211 @@ fn newest() -> Option<(PathBuf, u64)> {
     (age < Duration::from_secs(86400) && age > Duration::from_secs(4)).then_some((p, len))
 }
 
-fn read_run(app: &AppHandle, p: &Path) {
-    let Some(t) = ibt::read(p) else { return };
+/// Legge un file e ne fa il riassunto. None = file che non si legge; Err = uscita senza abbastanza giri puliti
+fn summary(p: &Path) -> Option<Result<Diag, (i64, (i64, i64), String)>> {
+    let size = std::fs::metadata(p).ok()?.len();
+    let t = ibt::read(p)?;
     let yaml = crate::irsdk::legacy_form(&t.yaml);
-    let (track, car) = crate::assetto::ids(&yaml);
-    if crate::assetto::current() != (track, car) {
-        return; // un'altra pista o un'altra auto rispetto alla scheda
-    }
-    match analyze(&t) {
-        Ok(mut d) => {
-            (d.track_id, d.car_id) = (track, car);
-            d.file = p.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
-            d.setup = crate::assetto::print(&crate::laprec::setup_values(&yaml));
-            with(|s| {
-                s.runs.retain(|r| r.file != d.file);
-                s.runs.push(d);
-                let n = s.runs.len().saturating_sub(KEEP);
-                s.runs.drain(..n);
-            });
+    let mut d = match analyze(&t) {
+        Ok(d) => d,
+        Err(e) => return Some(Err((t.start, crate::assetto::ids(&yaml), e))),
+    };
+    (d.track_id, d.car_id) = crate::assetto::ids(&yaml);
+    d.track = crate::irsdk::yaml_value(&yaml, "TrackDisplayName", None).unwrap_or_default();
+    d.file = p.file_name()?.to_string_lossy().to_string();
+    d.values = crate::laprec::setup_values(&yaml);
+    d.setup = crate::assetto::print(&d.values);
+    d.size = size;
+    // deve potersi rileggere dall'archivio, altrimenti il file non va cancellato
+    serde_json::from_str::<Diag>(&serde_json::to_string(&d).ok()?).ok()?;
+    Some(Ok(d))
+}
+
+fn keep(s: &mut Store, d: Diag) {
+    s.runs.retain(|r| r.file != d.file);
+    s.runs.push(d);
+    s.runs.sort_by_key(|r| r.at);
+    let n = s.runs.len().saturating_sub(KEEP);
+    s.runs.drain(..n);
+}
+
+fn read_run(app: &AppHandle, p: &Path) {
+    let Some(r) = summary(p) else { return };
+    match r {
+        Ok(d) => {
+            with(|s| keep(s, d));
             save();
+            send(app);
         }
-        Err(e) => *MSG.lock().unwrap() = (t.start, e),
+        // solo se parla della pista e dell'auto della scheda
+        Err((at, ids, text)) if ids == crate::assetto::current() => *MSG.lock().unwrap() = (at, text),
+        Err(_) => {}
     }
     let _ = app.emit("assetto-changed", ());
+}
+
+/// I file di telemetria della cartella, fermi da almeno un minuto (quello che iRacing sta scrivendo non si tocca)
+fn files(dir: &Path) -> Vec<(PathBuf, u64)> {
+    let mut v: Vec<(PathBuf, u64)> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("ibt")))
+        .filter_map(|e| {
+            let m = e.metadata().ok()?;
+            let still = m.modified().ok()?.elapsed().is_ok_and(|a| a > Duration::from_secs(60));
+            (m.is_file() && still).then(|| (e.path(), m.len()))
+        })
+        .collect();
+    v.sort();
+    v
+}
+
+/// «Cancella da solo»: via i file già letti, se nel frattempo non sono cambiati
+fn clean_read(app: &AppHandle) {
+    if !with(|s| s.clean) || RECORDING.load(Ordering::Relaxed) {
+        return;
+    }
+    let Some(dir) = ibt::dir() else { return };
+    let known: std::collections::HashMap<String, u64> = with(|s| s.runs.iter().map(|r| (r.file.clone(), r.size)).collect());
+    let old: Vec<_> = files(&dir).into_iter().filter(|(p, n)| p.file_name().is_some_and(|f| known.get(f.to_string_lossy().as_ref()) == Some(n))).collect();
+    if old.is_empty() || !save() {
+        return;
+    }
+    if old.iter().filter(|(p, _)| std::fs::remove_file(p).is_ok()).count() > 0 {
+        let _ = app.emit("assetto-changed", ());
+    }
+}
+
+#[derive(Default, Debug, PartialEq)]
+struct Swept {
+    kept: usize,
+    short: usize,
+    bad: usize,
+    left: usize,
+    bytes: u64,
+}
+
+/// Fa il riassunto di ogni file e poi lo cancella, dieci alla volta: prima si salva l'archivio, poi si cancella.
+/// I file che non si leggono restano dove sono. `step` riceve quanti file sono fatti e dice se andare avanti.
+fn sweep(dir: &Path, mut save: impl FnMut() -> bool, mut step: impl FnMut(usize, usize) -> bool) -> Swept {
+    let all = files(dir);
+    let mut out = Swept::default();
+    let mut n = 0;
+    for part in all.chunks(10) {
+        let mut done = vec![];
+        for (p, size) in part {
+            if !step(n, all.len()) {
+                break;
+            }
+            n += 1;
+            match summary(p) {
+                Some(Ok(d)) if d.size == *size => {
+                    with(|s| keep(s, d));
+                    done.push((p, size, true));
+                }
+                Some(Err(_)) => done.push((p, size, false)),
+                _ => out.bad += 1,
+            }
+        }
+        if !save() {
+            out.left = all.len() - out.kept - out.short - out.bad;
+            return out;
+        }
+        for (p, size, good) in done {
+            if std::fs::remove_file(p).is_ok() {
+                out.bytes += size;
+                *(if good { &mut out.kept } else { &mut out.short }) += 1;
+            }
+        }
+    }
+    out.left = all.len() - out.kept - out.short - out.bad;
+    out
+}
+
+fn gb(b: u64) -> String {
+    let g = b as f64 / 1e9;
+    if g >= 1.0 { format!("{} GB", comma(g as f32)) } else { format!("{:.0} MB", b as f64 / 1e6) }
+}
+
+/// Quanti file ci sono e quanto occupano
+#[tauri::command(async)]
+pub fn diagnosi_files() -> serde_json::Value {
+    let v = ibt::dir().map(|d| files(&d)).unwrap_or_default();
+    serde_json::json!({ "count": v.len(), "size": gb(v.iter().map(|x| x.1).sum()) })
+}
+
+#[tauri::command]
+pub fn diagnosi_clean(on: bool) {
+    with(|s| s.clean = on);
+    save();
+}
+
+/// Tasto «Tieni i riassunti e cancella i file» (il pilota ha già confermato nella scheda)
+#[tauri::command]
+pub fn diagnosi_sweep(app: AppHandle) -> Result<(), String> {
+    if OPEN.load(Ordering::Relaxed) {
+        return Err("Chiudi prima iRacing: mentre è aperto i file non si toccano.".into());
+    }
+    let dir = ibt::dir().ok_or("Cartella della telemetria non trovata.")?;
+    {
+        let mut j = JOB.lock().unwrap();
+        if j.is_some() {
+            return Ok(());
+        }
+        *j = Some((0, 0));
+    }
+    JOB_END.lock().unwrap().clear();
+    std::thread::spawn(move || {
+        let r = sweep(&dir, save, |n, tot| {
+            *JOB.lock().unwrap() = Some((n, tot));
+            if n % 5 == 0 {
+                let _ = app.emit("assetto-changed", ());
+            }
+            !OPEN.load(Ordering::Relaxed)
+        });
+        let mut t = format!("Liberati {}: {} riassunti tenuti, {} file senza abbastanza giri puliti cancellati.", gb(r.bytes), r.kept, r.short);
+        if r.bad + r.left > 0 {
+            t += &format!(" {} file non letti o non cancellati sono rimasti nella cartella.", r.bad + r.left);
+        }
+        *JOB_END.lock().unwrap() = t;
+        *JOB.lock().unwrap() = None;
+        let _ = app.emit("assetto-changed", ());
+        send(&app);
+    });
+    Ok(())
+}
+
+/// Manda al sito i riassunti nuovi, dieci alla volta (se il sito non è ancora pronto restano in coda)
+fn send(app: &AppHandle) {
+    static BUSY: AtomicBool = AtomicBool::new(false);
+    let Some(token) = crate::load_config(app).token else { return };
+    if BUSY.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    tauri::async_runtime::spawn(async move {
+        loop {
+            let runs: Vec<Diag> = with(|s| s.runs.iter().rev().filter(|r| !r.sent && !r.values.is_empty()).take(10).cloned().collect());
+            if runs.is_empty() {
+                break;
+            }
+            let res = crate::http()
+                .post(format!("{}/api/pitwall/setup-runs", crate::SITE))
+                .bearer_auth(token.clone())
+                .timeout(Duration::from_secs(20))
+                .json(&serde_json::json!({ "runs": runs }))
+                .send()
+                .await;
+            if !res.map(|r| r.status().is_success()).unwrap_or(false) {
+                break;
+            }
+            with(|s| s.runs.iter_mut().filter(|r| runs.iter().any(|x| x.file == r.file && x.size == r.size)).for_each(|r| r.sent = true));
+            if !save() {
+                break;
+            }
+        }
+        BUSY.store(false, Ordering::SeqCst);
+    });
 }
 
 /// Accende la registrazione di iRacing una volta per uscita (solo se il pilota l'ha chiesto)
@@ -573,6 +753,7 @@ impl Recorder {
             return;
         }
         self.last = Some(Instant::now());
+        OPEN.store(true, Ordering::Relaxed);
         let Some(active) = s.get("IsDiskLoggingActive").map(|v| v.as_bool()) else { return };
         RECORDING.store(active, Ordering::Relaxed);
         if !on_track {
@@ -587,6 +768,7 @@ impl Recorder {
 }
 
 pub fn closed() {
+    OPEN.store(false, Ordering::Relaxed);
     RECORDING.store(false, Ordering::Relaxed);
 }
 
@@ -597,7 +779,7 @@ pub fn state(track: i64, car: i64) -> serde_json::Value {
         let d = s.runs.iter().rev().find(|d| d.track_id == track && d.car_id == car);
         let msg = if msg.0 > d.map(|d| d.at).unwrap_or(0) { msg.1 } else { String::new() };
         serde_json::json!({
-            "auto": s.auto, "recording": RECORDING.load(Ordering::Relaxed), "msg": msg,
+            "auto": s.auto, "clean": s.clean, "job": *JOB.lock().unwrap(), "jobEnd": *JOB_END.lock().unwrap(), "recording": RECORDING.load(Ordering::Relaxed), "msg": msg,
             "run": d.map(|d| serde_json::json!({ "at": d.at, "laps": d.laps, "best": d.best, "temp": d.temp, "wet": d.wet, "tyres": d.tyres, "items": d.items() })),
         })
     })
@@ -621,6 +803,7 @@ pub fn diagnosi_auto(on: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::handling;
 
     #[test]
     #[ignore]
@@ -653,8 +836,94 @@ mod tests {
             }
         });
     }
+    /// Quante curve segnala il Coach sui file veri (lette 20 volte al secondo, come dal vivo): lente e veloci
+    #[test]
+    #[ignore]
+    fn coach_sui_file_veri() {
+        let mut fs: Vec<_> = std::fs::read_dir(ibt::dir().unwrap()).unwrap().flatten().map(|e| e.path()).filter(|p| p.file_name().unwrap().to_string_lossy().starts_with("formulair04")).filter(|p| (25_000_000..90_000_000).contains(&std::fs::metadata(p).unwrap().len())).collect();
+        fs.sort();
+        let (mut tot, mut under, mut over, mut silent) = ([0; 2], [0; 2], [0; 2], 0);
+        for p in fs.iter().step_by(2) {
+            let Some(t) = ibt::read(p) else { continue };
+            let (ls, _) = ibt::laps(&t);
+            let Some(best) = ls.iter().min_by(|a, b| a.secs.total_cmp(&b.secs)) else { continue };
+            let zs = crate::coach::zones_of(to_lap(&t, best).unwrap());
+            let mut calm = vec![];
+            for l in &ls {
+                let c = |n: &str, i: usize| t.c(n)[i] as f64;
+                let pts: Vec<handling::Pt> = (l.a..l.b).step_by(3).map(|i| handling::Pt { pct: c("LapDistPct", i), t: i as f64 / t.rate, v: c("Speed", i), thr: c("Throttle", i), brk: c("Brake", i), steer: c("SteeringWheelAngle", i), yaw: c("YawRate", i), lat_g: c("LatAccel", i) / 9.81 }).collect();
+                calm.extend(pts.iter().filter_map(handling::calm));
+                let Some(m) = steer_model(calm.iter().copied()) else { silent += 1; continue };
+                let evs = handling::analyze(&pts, &zs.iter().map(|z| (z.0, z.1)).collect::<Vec<_>>(), m);
+                for (i, z) in zs.iter().enumerate() {
+                    let k = (z.3 > 100.0) as usize;
+                    tot[k] += 1;
+                    under[k] += evs.iter().any(|e| e.n == i + 1 && e.kind == handling::Kind::Under) as i32;
+                    over[k] += evs.iter().any(|e| e.n == i + 1 && e.kind == handling::Kind::Over) as i32;
+                }
+            }
+        }
+        println!("curve [lente, veloci] {tot:?} sottosterzo {under:?} sovrasterzo {over:?} giri muti {silent}");
+    }
     fn car_skip(p: &std::path::Path) -> usize {
         p.file_stem().unwrap().to_string_lossy().find('_').map(|i| i + 1).unwrap_or(0)
+    }
+
+    /// Su una COPIA di file veri (IBT_COPY = cartella): riassunti salvati, file cancellati, quelli rovinati restano
+    #[test]
+    #[ignore]
+    fn tieni_e_cancella() {
+        let dir = PathBuf::from(std::env::var("IBT_COPY").unwrap());
+        assert!(!dir.to_string_lossy().contains("iRacing"));
+        std::fs::write(dir.join("rovinato.ibt"), [0u8; 500]).unwrap();
+        std::fs::write(dir.join("appunti.txt"), "x").unwrap();
+        let names = |d: &Path| { let mut v: Vec<_> = std::fs::read_dir(d).unwrap().flatten().map(|e| e.file_name().to_string_lossy().to_string()).collect(); v.sort(); v };
+        let n = names(&dir).len();
+        // appena scritti: non si toccano
+        assert_eq!(files(&dir).len(), n - 2);
+        // archivio che non si salva: non si cancella niente
+        let r = sweep(&dir, || false, |_, _| true);
+        assert_eq!((r.kept, r.short, names(&dir).len()), (0, 0, n));
+        // iRacing aperto a metà: si ferma
+        assert_eq!(sweep(&dir, || true, |_, _| false).kept, 0);
+        assert_eq!(names(&dir).len(), n);
+        let r = sweep(&dir, || true, |_, _| true);
+        println!("{r:?} {}", gb(r.bytes));
+        assert_eq!(names(&dir), ["appunti.txt", "rovinato.ibt"]);
+        with(|s| {
+            assert!(s.runs.len() >= r.kept && s.runs.windows(2).all(|w| w[0].at <= w[1].at));
+            if let Ok(o) = std::env::var("IBT_OUT") { std::fs::write(o, serde_json::to_string(&s.runs).unwrap()).unwrap(); }
+            println!("archivio {} byte per uscita", serde_json::to_string(s).unwrap().len() / s.runs.len().max(1));
+            assert!(s.runs.iter().all(|x| !x.values.is_empty() && x.track_id > 0 && x.car_id > 0 && !x.track.is_empty()));
+        });
+    }
+
+    /// Solo lettura: quante uscite della cartella vera danno un riassunto e quanto pesano
+    #[test]
+    #[ignore]
+    fn conta_uscite() {
+        let all = files(&ibt::dir().unwrap());
+        let out: Vec<(char, u64, usize)> = std::thread::scope(|sc| {
+            let hs: Vec<_> = (0..4).map(|k| { let all = &all; sc.spawn(move || all.iter().skip(k).step_by(4).map(|(p, n)| match summary(p) {
+                Some(Ok(d)) => ('R', *n, d.laps),
+                Some(Err(_)) => ('C', *n, ibt::read(p).map(|t| ibt::laps(&t).1).unwrap_or(0)),
+                None => ('X', *n, 0),
+            }).collect::<Vec<_>>()) }).collect();
+            hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
+        });
+        for k in ['R', 'C', 'X'] {
+            let v: Vec<_> = out.iter().filter(|x| x.0 == k).collect();
+            println!("CONTA {k} file {} peso {} senza giri interi {}", v.len(), gb(v.iter().map(|x| x.1).sum()), v.iter().filter(|x| x.2 == 0).count());
+        }
+    }
+
+    #[test]
+    fn archivio_senza_altezze() {
+        let d = Diag { low_mm: [f32::NAN, 3.0], ..Default::default() };
+        let r: Diag = serde_json::from_str(&serde_json::to_string(&d).unwrap()).unwrap();
+        assert!(r.low_mm[0].is_nan() && r.low_mm[1] == 3.0);
+        // archivio della beta.18, senza i campi nuovi
+        assert!(serde_json::from_str::<Store>(r#"{"auto":true,"runs":[{"at":1,"file":"a.ibt","lowMm":[1.0,null]}]}"#).unwrap().runs[0].low_mm[1].is_nan());
     }
 
     fn zone(n: usize, spd: f64) -> Zone {

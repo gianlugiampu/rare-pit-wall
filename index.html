@@ -392,7 +392,14 @@
           </div>
           <div class="box">
             <label class="live-row"><span>Accendi da solo la telemetria di iRacing</span><input type="checkbox" id="as-auto" class="switch" /></label>
-            <p class="small">Quando esci dai box il programma fa partire la registrazione, e a fine uscita la legge. I file restano in Documenti, iRacing, telemetry: circa 80 MB ogni 20 minuti, il programma non li cancella. Spento, puoi accenderla tu con Alt+L.</p>
+            <p class="small">Quando esci dai box il programma fa partire la registrazione, e a fine uscita la legge. Spento, puoi accenderla tu con Alt+L.</p>
+          </div>
+          <div class="box">
+            <label class="live-row"><span>Cancella da solo i file già letti</span><input type="checkbox" id="as-clean" class="switch" /></label>
+            <p class="small">La telemetria occupa circa 80 MB ogni 20 minuti. Il programma tiene un riassunto di ogni uscita (setup, giri, curve, gomme, altezze): il file non gli serve più. Lascia spento se li apri con altri programmi.</p>
+            <p id="as-files"></p>
+            <button type="button" class="ghost" id="as-sweep">Tieni i riassunti e cancella i file</button>
+            <p class="small" id="as-job" role="status"></p>
           </div>
           <div class="box">
             <label class="live-row"><span>Riquadro ai box, sopra iRacing</span><input type="checkbox" id="as-box" class="switch" /></label>
