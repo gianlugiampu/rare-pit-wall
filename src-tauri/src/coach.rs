@@ -516,6 +516,20 @@ fn build_plan(lap: Lap, who: String, rev: u32) -> Plan {
     Plan { rev, who, len_m: lap.len_m, lap, zones }
 }
 
+/// Le curve di un giro letto da un file, con gli stessi numeri del Coach: (inizio, fine, punto più lento, velocità minima)
+pub fn zones_of(lap: Lap) -> Vec<(f64, f64, f64, f64)> {
+    let p = build_plan(lap, String::new(), 0);
+    let last = (p.lap.n - 1) as f64;
+    p.zones
+        .iter()
+        .map(|z| {
+            let (s, e) = ((z.s * last) as usize, ((z.e * last) as usize).min(p.lap.n - 1));
+            let a = (s..=e).min_by(|a, b| p.lap.spd[*a].total_cmp(&p.lap.spd[*b])).unwrap_or(s);
+            (z.s, z.e, a as f64 / last, z.min_spd)
+        })
+        .collect()
+}
+
 /// Verso della curva dallo sterzo del riferimento: «a destra», «a sinistra», «esse sinistra destra» (vuoto se non si sa)
 fn turn_words(lap: &Lap, s: usize, e: usize) -> String {
     if lap.steer.len() != lap.n {

@@ -1,0 +1,728 @@
+//! S2 (29/12/2026) · Diagnosi dell'assetto dalla telemetria (.ibt), a fine uscita.
+//! Dai giri puliti si guardano gomme, altezze, bloccaggi, pattinamento ed equilibrio curva per curva; poi si confronta
+//! con i commenti del pilota: «si vede», «si vede in parte», «non si vede». Qui non si consigliano modifiche (S3).
+
+use crate::ibt::{self, LapAt, Tel};
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+use tauri::{AppHandle, Emitter, Manager};
+
+/// giri puliti che servono per dire qualcosa
+pub const MIN_LAPS: usize = 3;
+/// quota di giri: sopra si vede, tra le due si vede in parte
+const YES: f64 = 0.5;
+const SOME: f64 = 0.2;
+/// ruota bloccata: gira a meno del 70% della velocità dell'auto; pattina: oltre il 12% in più
+const LOCK: f32 = 0.70;
+const SPIN: f32 = 1.12;
+/// altezza media dell'asse (m) sotto cui il fondo è a rischio
+const LOW: f32 = 0.002;
+/// sterzo in più o in meno del previsto perché conti
+const UNDER: f64 = 0.4;
+const OVER: f64 = 0.4;
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Tyre {
+    /// temperatura superficiale (°C) quando la gomma lavora: esterno, centro, interno
+    pub out: f32,
+    pub mid: f32,
+    pub inn: f32,
+    /// pressione a caldo (kPa)
+    pub press: f32,
+}
+
+/// Una curva: in quanti giri (0–1) è successa ogni cosa
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Zone {
+    pub n: usize,
+    pub s: f64,
+    pub e: f64,
+    pub apex: f64,
+    pub min_spd: f64,
+    /// ingresso, centro, uscita
+    pub under: [f64; 3],
+    pub over: [f64; 3],
+    pub lock_f: f64,
+    pub lock_r: f64,
+    pub spin: f64,
+    pub low: f64,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Diag {
+    /// inizio dell'uscita (secondi dal 1970) e nome del file
+    pub at: i64,
+    pub file: String,
+    pub track_id: i64,
+    pub car_id: i64,
+    pub laps: usize,
+    pub whole: usize,
+    pub best: f64,
+    pub temp: f32,
+    pub wet: bool,
+    pub fuel: [f32; 2],
+    /// ant. sinistra, ant. destra, post. sinistra, post. destra
+    pub tyres: Vec<Tyre>,
+    /// altezza minima vera (0,5% dei punti più bassi) davanti e dietro, in mm
+    pub low_mm: [f32; 2],
+    /// secondi per giro sotto il limite, davanti e dietro
+    pub low_s: [f64; 2],
+    /// l'equilibrio (sotto e sovrasterzo) è stato calcolato
+    pub balance: bool,
+    pub zones: Vec<Zone>,
+    /// impronta del setup con cui ha girato
+    pub setup: String,
+}
+
+/// Quanto sterzo serve all'auto per girare: `steer = a·curvatura + b·accelerazione laterale` (modello lineare), tarato
+/// sui punti tranquilli dell'uscita. Al limite, più sterzo del previsto = sottosterzo, meno = sovrasterzo.
+/// Il metodo del Coach dal vivo (`handling`) non tiene conto della velocità: nelle curve lente vedrebbe sempre sovrasterzo.
+fn steer_model(pts: impl Iterator<Item = (f64, f64, f64)>) -> Option<(f64, f64)> {
+    let (mut kk, mut kg, mut gg, mut ks, mut gs, mut ss, mut n) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0);
+    for (v, yaw, steer) in pts {
+        // pesi simili ai due termini: curvatura in 1/100 m, accelerazione in g
+        let (k, g) = (yaw / v * 100.0, v * yaw / 9.81);
+        kk += k * k;
+        kg += k * g;
+        gg += g * g;
+        ks += k * steer;
+        gs += g * steer;
+        ss += steer * steer;
+        n += 1;
+    }
+    let det = kk * gg - kg * kg;
+    if n < 200 || det.abs() < 1e-9 {
+        return None;
+    }
+    let (a, b) = ((ks * gg - gs * kg) / det, (gs * kk - ks * kg) / det);
+    // taratura poco affidabile (poche curve diverse, tante salite): meglio non dire niente sull'equilibrio
+    let fit = (a * ks + b * gs) / ss.max(1e-9);
+    (a > 0.0 && b > -0.1 * a && b < 0.6 * a && fit > 0.85).then_some((a, b))
+}
+
+/// Più (o meno) sterzo del previsto, in proporzione: 0,3 = il 30% in più
+fn excess((a, b): (f64, f64), v: f64, yaw: f64, steer: f64) -> f64 {
+    let want = a * yaw / v * 100.0 + b * v * yaw / 9.81;
+    let sign = if yaw >= 0.0 { 1.0 } else { -1.0 };
+    (steer - want) * sign / (want * sign).max(0.08)
+}
+
+/// Giro a 500 punti per trovare le curve come fa il Coach
+fn to_lap(t: &Tel, l: &LapAt) -> Option<crate::coach::Lap> {
+    let n = 500;
+    let pct = t.c("LapDistPct");
+    let (v, thr, brk, gear, steer, dist) = (t.c("Speed"), t.c("Throttle"), t.c("Brake"), t.c("Gear"), t.c("SteeringWheelAngle"), t.c("LapDist"));
+    if [v, thr, brk, gear, steer, dist].iter().any(|c| c.len() != t.n) {
+        return None;
+    }
+    let mut out = crate::coach::Lap { n, len_m: dist[l.b - 1] as f64 / pct[l.b - 1].max(0.5) as f64, ..Default::default() };
+    let mut j = l.a;
+    for k in 0..n {
+        let x = k as f32 / (n - 1) as f32;
+        while j + 1 < l.b && pct[j] < x {
+            j += 1;
+        }
+        out.t.push((j - l.a) as f64 / t.rate);
+        out.spd.push(v[j] as f64 * 3.6);
+        out.thr.push(thr[j] as f64 * 100.0);
+        out.brk.push(brk[j] as f64 * 100.0);
+        out.gear.push(gear[j] as f64);
+        out.steer.push((steer[j] as f64).to_degrees());
+    }
+    Some(out)
+}
+
+fn median(mut v: Vec<f32>) -> f32 {
+    if v.is_empty() {
+        return 0.0;
+    }
+    v.sort_by(|a, b| a.total_cmp(b));
+    v[v.len() / 2]
+}
+
+pub fn analyze(t: &Tel) -> Result<Diag, String> {
+    let (all, whole) = ibt::laps(t);
+    if all.len() < MIN_LAPS {
+        return Err(format!("Per la diagnosi servono almeno {MIN_LAPS} giri puliti di fila o quasi: in questa uscita sono {}.", all.len()));
+    }
+    let need = ["Speed", "Throttle", "Brake", "LatAccel", "YawRate", "SteeringWheelAngle"];
+    if need.iter().any(|c| t.c(c).len() != t.n) {
+        return Err("In questo file mancano dei dati: la diagnosi non si può fare.".into());
+    }
+    let best = all.iter().min_by(|a, b| a.secs.total_cmp(&b.secs)).copied().unwrap();
+    // le gomme nei primi giri sono fredde: con abbastanza giri i primi due non contano
+    let use_laps: Vec<LapAt> = if all.len() >= MIN_LAPS + 2 { all[2..].to_vec() } else { all.clone() };
+    let nl = use_laps.len() as f64;
+    let (v, thr, brk, lat) = (t.c("Speed"), t.c("Throttle"), t.c("Brake"), t.c("LatAccel"));
+    let ix = || use_laps.iter().flat_map(|l| l.a..l.b);
+    let mut d = Diag { laps: all.len(), whole, best: best.secs, at: t.start, ..Default::default() };
+    let one = |c: &str| ix().next().and_then(|i| t.c(c).get(i).copied()).unwrap_or(0.0);
+    d.temp = one("TrackTempCrew");
+    d.wet = one("TrackWetness") >= 3.0;
+    let f = t.c("FuelLevel");
+    if f.len() == t.n {
+        d.fuel = [f[use_laps[0].a], f[use_laps.last().unwrap().b - 1]];
+    }
+
+    // gomme: solo quando la ruota è all'esterno della curva (LatAccel positivo = curva a sinistra)
+    for w in 0..4 {
+        let left = w % 2 == 0;
+        let on: Vec<usize> = ix().filter(|i| if left { lat[*i] < -10.0 } else { lat[*i] > 10.0 }).collect();
+        let av = |c: &str| {
+            let col = t.w(w, c);
+            if col.len() != t.n || on.is_empty() { 0.0 } else { (on.iter().map(|i| col[*i] as f64).sum::<f64>() / on.len() as f64) as f32 }
+        };
+        let (o, i) = if left { ("tempL", "tempR") } else { ("tempR", "tempL") };
+        let p = t.w(w, "pressure");
+        let press = if p.len() == t.n { median(ix().step_by(6).map(|i| p[i]).collect()) } else { 0.0 };
+        d.tyres.push(Tyre { out: av(o), mid: av("tempM"), inn: av(i), press });
+    }
+
+    // altezze: media delle due ruote dell'asse, così un cordolo preso da una parte sola non conta
+    let mean = |a: usize| -> Vec<f32> {
+        let (l, r) = (t.w(a, "rideHeight"), t.w(a + 1, "rideHeight"));
+        if l.len() == t.n && r.len() == t.n { l.iter().zip(r).map(|(a, b)| (a + b) / 2.0).collect() } else { vec![] }
+    };
+    let rh = [mean(0), mean(2)];
+    for (k, h) in rh.iter().enumerate() {
+        if h.is_empty() {
+            d.low_mm[k] = f32::NAN;
+            continue;
+        }
+        let mut x: Vec<f32> = ix().map(|i| h[i]).collect();
+        d.low_s[k] = x.iter().filter(|y| **y < LOW).count() as f64 / t.rate / nl;
+        x.sort_by(|a, b| a.total_cmp(b));
+        d.low_mm[k] = x[x.len() / 200] * 1000.0;
+    }
+
+    // curve
+    let zs = to_lap(t, &best).map(crate::coach::zones_of).unwrap_or_default();
+    d.zones = zs.iter().enumerate().map(|(i, z)| Zone { n: i + 1, s: z.0, e: z.1, apex: z.2, min_spd: z.3, ..Default::default() }).collect();
+    if d.zones.is_empty() {
+        return Ok(d);
+    }
+    let pct = t.c("LapDistPct");
+    // la frenata comincia un po' prima della curva
+    let ext: Vec<(f64, f64)> = d.zones.iter().map(|z| (z.s - 0.02, z.e)).collect();
+    let at = |p: f32| ext.iter().position(|(s, e)| p as f64 >= *s && p as f64 <= *e);
+    // rapporto ruota/auto in rettilineo: toglie la differenza di diametro
+    let slip: Vec<Vec<f32>> = (0..4)
+        .map(|w| {
+            let s = t.w(w, "speed");
+            if s.len() != t.n {
+                return vec![];
+            }
+            let k = median(ix().filter(|i| v[*i] > 25.0 && lat[*i].abs() < 2.0 && brk[*i] < 0.02).step_by(3).map(|i| s[i] / v[i]).collect());
+            let k = if k > 0.5 { k } else { 1.0 };
+            s.iter().zip(v).map(|(s, v)| if *v > 1.0 { s / v / k } else { 1.0 }).collect()
+        })
+        .collect();
+    let (st, yaw) = (t.c("SteeringWheelAngle"), t.c("YawRate"));
+    let model = steer_model(ix().filter(|i| v[*i] > 12.0 && (2.0..9.0).contains(&lat[*i].abs()) && brk[*i] < 0.05).map(|i| (v[i] as f64, yaw[i] as f64, st[i] as f64)));
+    d.balance = model.is_some();
+    for l in &use_laps {
+        // in ogni curva una cosa conta se dura almeno un decimo di secondo
+        let hits = |test: &dyn Fn(usize) -> bool| -> Vec<bool> {
+            let mut h = vec![false; ext.len()];
+            let mut run = 0;
+            for i in l.a..l.b {
+                run = if test(i) { run + 1 } else { 0 };
+                if run as f64 >= t.rate * 0.1 {
+                    if let Some(z) = at(pct[i]) {
+                        h[z] = true;
+                    }
+                }
+            }
+            h
+        };
+        let sl = |w: usize, i: usize| slip[w].get(i).copied().unwrap_or(1.0);
+        let mut put = |h: Vec<bool>, f: &dyn Fn(&mut Zone) -> &mut f64| {
+            for (z, hit) in d.zones.iter_mut().zip(h) {
+                if hit {
+                    *f(z) += 1.0 / nl;
+                }
+            }
+        };
+        put(hits(&|i| brk[i] > 0.1 && v[i] > 8.0 && (sl(0, i) < LOCK || sl(1, i) < LOCK)), &|z| &mut z.lock_f);
+        put(hits(&|i| brk[i] > 0.1 && v[i] > 8.0 && (sl(2, i) < LOCK || sl(3, i) < LOCK)), &|z| &mut z.lock_r);
+        put(hits(&|i| thr[i] > 0.4 && brk[i] < 0.02 && v[i] > 8.0 && (sl(2, i) > SPIN || sl(3, i) > SPIN)), &|z| &mut z.spin);
+        put(hits(&|i| rh.iter().any(|h| h.get(i).is_some_and(|x| *x < LOW))), &|z| &mut z.low);
+        let Some(m) = model else { continue };
+        // tratti della stessa curva con lo stesso segno, lunghi almeno 0,3 s; la parte (ingresso, centro, uscita) è dove dura di più
+        let mut time = vec![[[0.0f64; 3]; 2]; ext.len()];
+        let mut run: Option<(usize, usize, usize)> = None; // (tipo, inizio, curva)
+        for i in l.a..=l.b {
+            let now = (i < l.b && v[i] > 12.0 && lat[i].abs() > 9.0).then(|| at(pct[i])).flatten().and_then(|z| {
+                let e = excess(m, v[i] as f64, yaw[i] as f64, st[i] as f64);
+                if e > UNDER { Some((0, z)) } else if e < -OVER { Some((1, z)) } else { None }
+            });
+            if let Some((k, from, z)) = run {
+                if now == Some((k, z)) {
+                    continue;
+                }
+                if (i - from) as f64 >= t.rate * 0.3 {
+                    for x in from..i {
+                        let p = if brk[x] > 0.05 { 0 } else if thr[x] > 0.3 { 2 } else { 1 };
+                        time[z][k][p] += 1.0;
+                    }
+                }
+            }
+            run = now.map(|(k, z)| (k, i, z));
+        }
+        for (z, tm) in d.zones.iter_mut().zip(time) {
+            for (k, side) in [&mut z.under, &mut z.over].into_iter().enumerate() {
+                if let Some(p) = (0..3).filter(|p| tm[k][*p] > 0.0).max_by(|a, b| tm[k][*a].total_cmp(&tm[k][*b])) {
+                    side[p] += 1.0 / nl;
+                }
+            }
+        }
+    }
+    Ok(d)
+}
+
+// ——— In parole ———
+
+/// «5» · «2 e 5» · «2, 5 e 7»
+fn list(v: &[usize]) -> String {
+    match v {
+        [] => String::new(),
+        [a] => a.to_string(),
+        [a @ .., b] => format!("{} e {b}", a.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(", ")),
+    }
+}
+fn corners(v: &[usize]) -> String {
+    format!("{} {}", if v.len() == 1 { "curva" } else { "curve" }, list(v))
+}
+fn comma(x: f32) -> String {
+    format!("{x:.1}").replace('.', ",")
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct Item {
+    /// "warn" da guardare · "ok" a posto · "info"
+    pub level: &'static str,
+    pub title: &'static str,
+    pub text: String,
+}
+
+const NAMES: [&str; 4] = ["anteriore sinistra", "anteriore destra", "posteriore sinistra", "posteriore destra"];
+
+impl Diag {
+    fn pick(&self, f: impl Fn(&Zone) -> f64) -> Vec<usize> {
+        self.zones.iter().filter(|z| f(z) >= YES).map(|z| z.n).collect()
+    }
+
+    /// Cosa si vede nell'uscita, le cose da guardare per prime
+    pub fn items(&self) -> Vec<Item> {
+        let mut out: Vec<Item> = vec![];
+        let mut put = |level, title, text| out.push(Item { level, title, text });
+        let up = |s: String| s[..1].to_uppercase() + &s[1..];
+        if self.balance {
+            let any = |a: &[f64; 3]| a.iter().sum::<f64>();
+            let (u, o) = (self.pick(|z| any(&z.under)), self.pick(|z| any(&z.over)));
+            if u.is_empty() && o.is_empty() {
+                put("ok", "Equilibrio", "Nessuna curva con sottosterzo o sovrasterzo che si ripete.".into());
+            }
+            if !u.is_empty() {
+                put("warn", "Sottosterzo", format!("{}: in almeno metà dei giri serve più sterzo del normale.", up(corners(&u))));
+            }
+            if !o.is_empty() {
+                put("warn", "Sovrasterzo", format!("{}: in almeno metà dei giri il posteriore gira più dello sterzo.", up(corners(&o))));
+            }
+        } else {
+            put("info", "Equilibrio", "In questa uscita non si riesce a misurare sotto e sovrasterzo.".into());
+        }
+        let (lf, lr) = (self.pick(|z| z.lock_f), self.pick(|z| z.lock_r));
+        if !lf.is_empty() {
+            put("warn", "Bloccaggi davanti", format!("{}: le anteriori si bloccano in almeno metà dei giri.", up(corners(&lf))));
+        }
+        if !lr.is_empty() {
+            put("warn", "Bloccaggi dietro", format!("{}: le posteriori si bloccano in almeno metà dei giri.", up(corners(&lr))));
+        }
+        if lf.is_empty() && lr.is_empty() {
+            put("ok", "Frenata", "Nessun bloccaggio che si ripete.".into());
+        }
+        let sp = self.pick(|z| z.spin);
+        if sp.is_empty() {
+            put("ok", "Trazione", "Nessun pattinamento che si ripete.".into());
+        } else {
+            put("warn", "Trazione", format!("{}: le posteriori pattinano in almeno metà dei giri.", up(corners(&sp))));
+        }
+        if self.low_mm.iter().all(|x| x.is_finite()) {
+            let worst = if self.low_s[0] >= self.low_s[1] { 0 } else { 1 };
+            let side = ["davanti", "dietro"][worst];
+            if self.low_s[worst] >= 0.2 {
+                let z = self.pick(|z| z.low);
+                let wh = if z.is_empty() { String::new() } else { format!(", soprattutto {}", corners(&z)) };
+                put("warn", "Altezza", format!("Molto bassa {side} per {} secondi a giro{wh}: il fondo può toccare.", comma(self.low_s[worst] as f32)));
+            } else {
+                put("ok", "Altezza", format!("Nel punto più basso restano {} mm davanti e {} dietro.", comma(self.low_mm[0]), comma(self.low_mm[1])));
+            }
+        }
+        // gomme: si dice solo ciò che è netto
+        for (t, name) in self.tyres.iter().zip(NAMES) {
+            if t.mid <= 0.0 {
+                continue;
+            }
+            if t.mid > t.out + 3.0 && t.mid > t.inn + 3.0 {
+                put("warn", "Pressione", format!("Gomma {name}: il centro è più caldo dei bordi, la pressione può essere alta."));
+            } else if t.mid < t.out - 3.0 && t.mid < t.inn - 3.0 {
+                put("warn", "Pressione", format!("Gomma {name}: il centro è più freddo dei bordi, la pressione può essere bassa."));
+            }
+            if t.out > t.inn + 3.0 {
+                put("warn", "Campanatura", format!("Gomma {name}: lavora di più il bordo esterno."));
+            }
+        }
+        out.sort_by_key(|i| match i.level {
+            "warn" => 0,
+            "info" => 1,
+            _ => 2,
+        });
+        out
+    }
+
+    /// Il commento del pilota si vede nella telemetria? ("yes" | "some" | "no" | "na", frase)
+    pub fn verdict(&self, said: &crate::assetto::Said, pct: Option<f64>) -> (&'static str, String) {
+        let phase = match said.phase.as_str() {
+            "entry" => Some(0),
+            "mid" => Some(1),
+            "exit" => Some(2),
+            _ => None,
+        };
+        let f = |a: &[f64; 3]| phase.map(|p| a[p]).unwrap_or(a.iter().sum());
+        let share = |z: &Zone| match said.problem.as_str() {
+            "under" => f(&z.under),
+            "over" => f(&z.over),
+            // instabile in frenata: il posteriore si muove o le posteriori si bloccano
+            "brake" => z.over[0].max(z.lock_r),
+            "traction" => z.spin,
+            _ => z.low,
+        };
+        if said.problem == "kerb" {
+            return ("na", "i salti sui cordoli non si controllano ancora dalla telemetria".into());
+        }
+        if self.zones.is_empty() || (matches!(said.problem.as_str(), "under" | "over" | "brake") && !self.balance) {
+            return ("na", "in questa uscita non si può controllare".into());
+        }
+        let laps = |x: f64| format!("nel {:.0}% dei giri", (x * 100.0).min(100.0));
+        if said.place == "corner" {
+            // vale il punto del giro: il numero può cambiare con il giro di riferimento
+            let z = match pct {
+                Some(p) => self.zones.iter().filter(|z| p >= z.s - 0.02 && p <= z.e + 0.02).min_by(|a, b| (a.apex - p).abs().total_cmp(&(b.apex - p).abs())),
+                None => self.zones.get(said.corner.max(1) as usize - 1),
+            };
+            let Some(z) = z else { return ("na", "questa curva non si trova nella telemetria".into()) };
+            let x = share(z);
+            if x >= YES {
+                return ("yes", format!("si vede, {}", laps(x)));
+            }
+            if x >= SOME {
+                return ("some", format!("si vede solo {}: può essere anche la guida", laps(x)));
+            }
+            // la stessa cosa in un'altra parte della curva, o il contrario
+            let sum = |a: &[f64; 3]| a.iter().sum::<f64>();
+            let (same, other, word) = if said.problem == "under" { (&z.under, &z.over, "sovrasterzo") } else { (&z.over, &z.under, "sottosterzo") };
+            if matches!(said.problem.as_str(), "under" | "over") {
+                if phase.is_some() && sum(same) >= YES {
+                    let k = (0..3).max_by(|a, b| same[*a].total_cmp(&same[*b])).unwrap_or(0);
+                    return ("some", format!("si vede, ma {}", ["in ingresso", "a centro curva", "in uscita"][k]));
+                }
+                if f(other) >= YES {
+                    return ("no", format!("la telemetria mostra {word}"));
+                }
+            }
+            return ("no", "non si vede".into());
+        }
+        // più curve: lente e veloci sono la metà più lenta e la metà più veloce di questa pista
+        let mut sp: Vec<f64> = self.zones.iter().map(|z| z.min_spd).collect();
+        sp.sort_by(|a, b| a.total_cmp(b));
+        let mid = sp[(sp.len() - 1) / 2];
+        let set: Vec<&Zone> = self
+            .zones
+            .iter()
+            .filter(|z| match said.place.as_str() {
+                "slow" => z.min_spd <= mid,
+                "fast" => z.min_spd > mid || self.zones.len() == 1,
+                _ => true,
+            })
+            .collect();
+        let yes: Vec<usize> = set.iter().filter(|z| share(z) >= YES).map(|z| z.n).collect();
+        let some = set.iter().any(|z| share(z) >= SOME);
+        if !yes.is_empty() && (said.place == "one" || yes.len() * 2 >= set.len()) {
+            return ("yes", format!("si vede in {}", corners(&yes)));
+        }
+        if !yes.is_empty() {
+            return ("some", format!("si vede solo in {}", corners(&yes)));
+        }
+        if some {
+            return ("some", "si vede solo in alcuni giri: può essere anche la guida".into());
+        }
+        ("no", "non si vede".into())
+    }
+}
+
+// ——— Dopo ogni uscita ———
+
+/// uscite tenute (servono anche per il confronto tra due setup, S4)
+const KEEP: usize = 30;
+
+#[derive(Serialize, Deserialize, Default)]
+#[serde(default)]
+struct Store {
+    /// il programma accende da solo la registrazione di iRacing
+    auto: bool,
+    runs: Vec<Diag>,
+}
+
+static STORE: Mutex<Option<Store>> = Mutex::new(None);
+static FILE: Mutex<Option<PathBuf>> = Mutex::new(None);
+/// (uscita, cosa dire quando la diagnosi non c'è)
+static MSG: Mutex<(i64, String)> = Mutex::new((0, String::new()));
+/// iRacing sta registrando
+static RECORDING: AtomicBool = AtomicBool::new(false);
+
+fn with<T>(f: impl FnOnce(&mut Store) -> T) -> T {
+    f(STORE.lock().unwrap().get_or_insert_with(Store::default))
+}
+
+fn save() {
+    let Some(p) = FILE.lock().unwrap().clone() else { return };
+    let text = with(|s| serde_json::to_string(s).unwrap_or_default());
+    let tmp = p.with_extension("tmp");
+    if std::fs::write(&tmp, text).is_ok() {
+        let _ = std::fs::rename(&tmp, &p);
+    }
+}
+
+pub fn init(app: &AppHandle) {
+    let Ok(dir) = app.path().app_config_dir() else { return };
+    let p = dir.join("diagnosi.json");
+    *STORE.lock().unwrap() = std::fs::read_to_string(&p).ok().and_then(|t| serde_json::from_str(&t).ok());
+    *FILE.lock().unwrap() = Some(p);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let mut seen: Option<(PathBuf, u64)> = None;
+        let mut done: Option<(PathBuf, u64)> = None;
+        loop {
+            std::thread::sleep(Duration::from_secs(5));
+            // il file più recente, solo quando iRacing ha finito di scriverlo
+            let now = newest();
+            if now.is_some() && now == seen && now != done {
+                done = now.clone();
+                read_run(&app, &now.unwrap().0);
+            } else {
+                seen = now;
+            }
+        }
+    });
+}
+
+/// Il file di telemetria più recente (delle ultime 24 ore) e la sua grandezza
+fn newest() -> Option<(PathBuf, u64)> {
+    let (at, p, len) = std::fs::read_dir(ibt::dir()?)
+        .ok()?
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("ibt")))
+        .filter_map(|e| e.metadata().ok().and_then(|m| Some((m.modified().ok()?, e.path(), m.len()))))
+        .max_by_key(|x| x.0)?;
+    let age = at.elapsed().unwrap_or_default();
+    (age < Duration::from_secs(86400) && age > Duration::from_secs(4)).then_some((p, len))
+}
+
+fn read_run(app: &AppHandle, p: &Path) {
+    let Some(t) = ibt::read(p) else { return };
+    let yaml = crate::irsdk::legacy_form(&t.yaml);
+    let (track, car) = crate::assetto::ids(&yaml);
+    if crate::assetto::current() != (track, car) {
+        return; // un'altra pista o un'altra auto rispetto alla scheda
+    }
+    match analyze(&t) {
+        Ok(mut d) => {
+            (d.track_id, d.car_id) = (track, car);
+            d.file = p.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
+            d.setup = crate::assetto::print(&crate::laprec::setup_values(&yaml));
+            with(|s| {
+                s.runs.retain(|r| r.file != d.file);
+                s.runs.push(d);
+                let n = s.runs.len().saturating_sub(KEEP);
+                s.runs.drain(..n);
+            });
+            save();
+        }
+        Err(e) => *MSG.lock().unwrap() = (t.start, e),
+    }
+    let _ = app.emit("assetto-changed", ());
+}
+
+/// Accende la registrazione di iRacing una volta per uscita (solo se il pilota l'ha chiesto)
+#[derive(Default)]
+pub struct Recorder {
+    tries: u8,
+    last: Option<Instant>,
+}
+
+impl Recorder {
+    pub fn tick(&mut self, s: &mut crate::irsdk::Irsdk, on_track: bool) {
+        if self.last.is_some_and(|t| t.elapsed() < Duration::from_secs(3)) {
+            return;
+        }
+        self.last = Some(Instant::now());
+        let Some(active) = s.get("IsDiskLoggingActive").map(|v| v.as_bool()) else { return };
+        RECORDING.store(active, Ordering::Relaxed);
+        if !on_track {
+            self.tries = 0;
+        } else if active {
+            self.tries = 3; // già accesa: se il pilota la spegne resta spenta fino alla prossima uscita
+        } else if self.tries < 3 && with(|s| s.auto) {
+            self.tries += 1;
+            crate::clips::broadcast(10, 1, 0); // comando «telemetria», 1 = comincia
+        }
+    }
+}
+
+pub fn closed() {
+    RECORDING.store(false, Ordering::Relaxed);
+}
+
+/// Per la scheda «Assetto»: l'ultima uscita con questa pista e questa auto
+pub fn state(track: i64, car: i64) -> serde_json::Value {
+    let msg = MSG.lock().unwrap().clone();
+    with(|s| {
+        let d = s.runs.iter().rev().find(|d| d.track_id == track && d.car_id == car);
+        let msg = if msg.0 > d.map(|d| d.at).unwrap_or(0) { msg.1 } else { String::new() };
+        serde_json::json!({
+            "auto": s.auto, "recording": RECORDING.load(Ordering::Relaxed), "msg": msg,
+            "run": d.map(|d| serde_json::json!({ "at": d.at, "laps": d.laps, "best": d.best, "temp": d.temp, "wet": d.wet, "tyres": d.tyres, "items": d.items() })),
+        })
+    })
+}
+
+/// Confronto di un commento con l'uscita a cui si riferisce: la più recente cominciata prima del commento
+pub fn check(track: i64, car: i64, at: u64, setup: &str, said: &crate::assetto::Said, pct: Option<f64>) -> Option<(&'static str, String)> {
+    with(|s| {
+        let d = s.runs.iter().rev().find(|d| d.track_id == track && d.car_id == car && d.at <= at as i64)?;
+        // oltre 6 ore è un'altra giornata; con un altro setup non si confronta
+        (at as i64 - d.at < 6 * 3600 && (setup.is_empty() || d.setup == setup)).then(|| d.verdict(said, pct))
+    })
+}
+
+#[tauri::command]
+pub fn diagnosi_auto(on: bool) {
+    with(|s| s.auto = on);
+    save();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[ignore]
+    fn misure() {
+        let car = std::env::var("IBT_CAR").unwrap_or("formulair04".into());
+        let max: usize = std::env::var("IBT_MAX").ok().and_then(|x| x.parse().ok()).unwrap_or(24);
+        let mut fs: Vec<_> = std::fs::read_dir(ibt::dir().unwrap()).unwrap().flatten().map(|e| e.path()).filter(|p| p.file_name().unwrap().to_string_lossy().starts_with(&car)).filter(|p| (25_000_000..90_000_000).contains(&std::fs::metadata(p).unwrap().len())).collect();
+        fs.sort();
+        let step = (fs.len() / max).max(1);
+        let fs: Vec<_> = fs.into_iter().step_by(step).collect();
+        std::thread::scope(|sc| {
+            for part in 0..4 {
+                let fs = &fs;
+                sc.spawn(move || {
+                    for p in fs.iter().skip(part).step_by(4) {
+                        let t0 = std::time::Instant::now();
+                        let name = p.file_stem().unwrap().to_string_lossy().chars().skip(car_skip(p)).take(26).collect::<String>();
+                        let r = ibt::read(p).ok_or("illeggibile".to_string()).and_then(|t| analyze(&t));
+                        let out = match r {
+                            Err(e) => format!("{name}: {e}"),
+                            Ok(d) => {
+                                let ty: Vec<String> = d.tyres.iter().map(|t| format!("{:.0}/{:.0}/{:.0} {:.0}", t.out, t.mid, t.inn, t.press)).collect();
+                                let z: Vec<String> = d.zones.iter().map(|z| format!("{}[{:.0}] U{:.1}/{:.1}/{:.1} O{:.1}/{:.1}/{:.1} LF{:.1} LR{:.1} S{:.1} B{:.1}", z.n, z.min_spd, z.under[0], z.under[1], z.under[2], z.over[0], z.over[1], z.over[2], z.lock_f, z.lock_r, z.spin, z.low)).collect();
+                                format!("{name} giri {}/{} {:.1}s | {} | min {:.1} {:.1} mm, {:.2} {:.2} s | {}\n   {}", d.laps, d.whole, d.best, ty.join(" , "), d.low_mm[0], d.low_mm[1], d.low_s[0], d.low_s[1], t0.elapsed().as_millis(), z.join("\n   ")) + &d.items().iter().map(|i| format!("\n   > {} {}: {}", i.level, i.title, i.text)).collect::<String>()
+                            }
+                        };
+                        println!("{out}");
+                    }
+                });
+            }
+        });
+    }
+    fn car_skip(p: &std::path::Path) -> usize {
+        p.file_stem().unwrap().to_string_lossy().find('_').map(|i| i + 1).unwrap_or(0)
+    }
+
+    fn zone(n: usize, spd: f64) -> Zone {
+        Zone { n, s: n as f64 * 0.1, e: n as f64 * 0.1 + 0.05, apex: n as f64 * 0.1 + 0.02, min_spd: spd, ..Default::default() }
+    }
+    fn said(problem: &str, phase: &str, place: &str, corner: i32) -> crate::assetto::Said {
+        crate::assetto::Said { problem: problem.into(), phase: phase.into(), place: place.into(), corner, strength: 0 }
+    }
+
+    #[test]
+    fn taratura_dello_sterzo() {
+        // auto finta: sterzo = 0,3 · curvatura + 0,06 · g
+        let pt = |v: f64, g: f64| {
+            let yaw = g * 9.81 / v;
+            (v, yaw, 0.3 * yaw / v * 100.0 + 0.06 * g)
+        };
+        let pts: Vec<_> = (0..600).map(|i| pt(15.0 + (i % 50) as f64, if i % 2 == 0 { 0.6 } else { -0.4 })).collect();
+        let m = steer_model(pts.iter().copied()).unwrap();
+        assert!((m.0 - 0.3).abs() < 1e-6 && (m.1 - 0.06).abs() < 1e-6);
+        // stesso equilibrio in curva lenta e veloce, a destra e a sinistra: nessun falso sovrasterzo
+        for (v, g) in [(16.0, 1.2), (60.0, 1.8), (16.0, -1.2)] {
+            let (v, y, s) = pt(v, g);
+            assert!(excess(m, v, y, s).abs() < 1e-6);
+            assert!(excess(m, v, y, s * 1.6) > UNDER);
+            assert!(excess(m, v, y, s * 0.4) < -OVER);
+        }
+        assert!(steer_model(pts.iter().copied().take(50)).is_none());
+        // sempre la stessa velocità: non si può distinguere, non si dice niente
+        assert!(steer_model((0..600).map(|_| pt(30.0, 0.5))).is_none());
+    }
+
+    #[test]
+    fn commenti_e_telemetria() {
+        let mut d = Diag { balance: true, zones: vec![zone(1, 60.0), zone(2, 70.0), zone(3, 150.0), zone(4, 160.0)], ..Default::default() };
+        d.zones[0].under = [0.0, 0.0, 0.8];
+        d.zones[1].over = [0.3, 0.0, 0.0];
+        d.zones[2].spin = 1.0;
+        let v = |x: crate::assetto::Said, p| d.verdict(&x, p);
+        assert_eq!(v(said("under", "exit", "corner", 1), None), ("yes", "si vede, nel 80% dei giri".into()));
+        // il punto del giro vale più del numero
+        assert_eq!(v(said("under", "exit", "corner", 4), Some(0.12)).0, "yes");
+        assert_eq!(v(said("under", "entry", "corner", 1), None), ("some", "si vede, ma in uscita".into()));
+        assert_eq!(v(said("over", "", "corner", 1), None), ("no", "la telemetria mostra sottosterzo".into()));
+        assert_eq!(v(said("over", "entry", "corner", 2), None).0, "some");
+        assert_eq!(v(said("brake", "", "corner", 2), None).0, "some");
+        assert_eq!(v(said("under", "", "slow", 0), None), ("yes", "si vede in curva 1".into()));
+        assert_eq!(v(said("under", "", "all", 0), None).0, "some");
+        assert_eq!(v(said("under", "", "fast", 0), None).0, "no");
+        assert_eq!(v(said("traction", "", "one", 0), None).0, "yes");
+        assert_eq!(v(said("kerb", "", "all", 0), None).0, "na");
+        assert_eq!(v(said("under", "", "corner", 9), None).0, "na");
+        d.balance = false;
+        assert_eq!(d.verdict(&said("under", "", "all", 0), None).0, "na");
+        assert_eq!(d.verdict(&said("traction", "", "corner", 3), None).0, "yes");
+    }
+
+    #[test]
+    fn conclusioni() {
+        let t = |out, mid, inn| Tyre { out, mid, inn, press: 120.0 };
+        let mut d = Diag { balance: true, low_mm: [6.1, 14.0], zones: vec![zone(1, 60.0), zone(2, 70.0), zone(3, 90.0)], tyres: vec![t(70.0, 72.0, 74.0); 4], ..Default::default() };
+        assert!(d.items().iter().all(|i| i.level == "ok"));
+        d.zones[0].lock_f = 1.0;
+        d.zones[2].lock_f = 0.5;
+        d.low_s = [0.6, 0.0];
+        d.tyres[1] = t(70.0, 80.0, 74.0);
+        d.tyres[2] = t(80.0, 76.0, 74.0);
+        let x = d.items();
+        assert_eq!(x[0].text, "Curve 1 e 3: le anteriori si bloccano in almeno metà dei giri.");
+        assert_eq!(x.iter().filter(|i| i.level == "warn").count(), 4);
+    }
+}

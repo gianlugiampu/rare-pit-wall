@@ -200,7 +200,7 @@ impl Store {
 }
 
 /// Impronta dei valori (FNV-1a a 64 bit: uguale a ogni avvio del programma)
-fn print(v: &BTreeMap<String, String>) -> String {
+pub fn print(v: &BTreeMap<String, String>) -> String {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in v.iter().flat_map(|(k, x)| k.bytes().chain([1]).chain(x.bytes()).chain([2])) {
         h = (h ^ b as u64).wrapping_mul(0x100_0000_01b3);
@@ -320,12 +320,21 @@ fn remove(app: &AppHandle, id: &str) -> bool {
 
 // ——— Dati da iRacing ———
 
-/// Informazioni della sessione cambiate (anche a ogni modifica del setup)
-pub fn on_info(yaml: &str, track: &str, car: &str) {
+/// Numeri iRacing di pista e auto del pilota
+pub fn ids(yaml: &str) -> (i64, i64) {
     let idx = irsdk::yaml_value(yaml, "DriverCarIdx", None).unwrap_or_default();
     let num = |v: Option<String>| v.and_then(|x| x.parse::<i64>().ok()).unwrap_or(0);
-    let track_id = num(irsdk::yaml_value(yaml, "TrackID", None));
-    let car_id = num(irsdk::driver_value(yaml, &idx, "CarID"));
+    (num(irsdk::yaml_value(yaml, "TrackID", None)), num(irsdk::driver_value(yaml, &idx, "CarID")))
+}
+
+/// Pista e auto della scheda
+pub fn current() -> (i64, i64) {
+    with(|s| (s.ctx.track_id, s.ctx.car_id))
+}
+
+/// Informazioni della sessione cambiate (anche a ogni modifica del setup)
+pub fn on_info(yaml: &str, track: &str, car: &str) {
+    let (track_id, car_id) = ids(yaml);
     let fixed = irsdk::yaml_value(yaml, "IsFixedSetup", None).map(|v| v.trim() == "1");
     let setup = crate::laprec::setup_values(yaml);
     with(|s| {
@@ -386,6 +395,7 @@ pub struct Watch {
     was_pit: bool,
     shown: bool,
     sent_box: Option<Instant>,
+    rec: crate::diagnosi::Recorder,
 }
 
 impl Watch {
@@ -395,6 +405,7 @@ impl Watch {
         let pit = s.get("OnPitRoad").map(|v| v.as_bool()).unwrap_or(false);
         let speed = s.get("Speed").map(|v| v.as_f64()).unwrap_or(0.0);
         let lap = s.get("LapCompleted").map(|v| v.as_i32()).unwrap_or(0).max(0);
+        self.rec.tick(s, on_track);
         // due volte al secondo i dati lenti
         if self.slow.map(|t| t.elapsed() > Duration::from_millis(500)).unwrap_or(true) {
             self.slow = Some(Instant::now());
@@ -460,6 +471,7 @@ impl Watch {
     pub fn closed(&mut self, app: &AppHandle) {
         if !self.session.is_empty() {
             *self = Watch::default();
+            crate::diagnosi::closed();
             BOX_ON.store(false, Ordering::SeqCst);
             emit_box(app);
             save();
@@ -758,11 +770,14 @@ pub fn assetto_state(app: AppHandle) -> serde_json::Value {
             .iter()
             .rev()
             .filter(|n| !n.deleted && n.session == c.session)
-            .map(|n| serde_json::json!({ "id": n.id, "said": n.said, "pct": n.pct, "lap": n.lap, "sent": n.sent }))
+            .map(|n| {
+                let seen = crate::diagnosi::check(n.track_id, n.car_id, n.at, &n.setup, &n.said, n.pct);
+                serde_json::json!({ "id": n.id, "said": n.said, "pct": n.pct, "lap": n.lap, "sent": n.sent, "seen": seen })
+            })
             .collect();
         serde_json::json!({
             "session": c.session, "track": c.track, "car": c.car, "runLaps": c.run_laps, "temp": c.track_temp, "fixed": c.fixed, "bias": c.bias,
-            "corners": c.corners, "points": c.points, "notes": notes, "setup": summary(setup), "box": on, "paired": paired,
+            "corners": c.corners, "points": c.points, "notes": notes, "setup": summary(setup), "box": on, "paired": paired, "diag": crate::diagnosi::state(c.track_id, c.car_id),
             "keys": (["ass_su", "ass_giu", "ass_ok"].map(crate::controls::bound)),
         })
     })

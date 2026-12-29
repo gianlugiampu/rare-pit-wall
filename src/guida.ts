@@ -260,9 +260,9 @@ const PAGES: Page[] = [
       also(["serena-comandi", "serena-tasti", "serena-coach", "serena-spotter"]),
   },
   {
-    id: "tab-assetto", group: "Schede", title: "Assetto (diario)", words: "assetto setup sottosterzo sovrasterzo commento diario molle ali barre box curva bilanciamento",
+    id: "tab-assetto", group: "Schede", title: "Assetto (diario e diagnosi)", words: "telemetria diagnosi ibt gomme temperature pressioni altezza bloccaggi pattinamento assetto setup sottosterzo sovrasterzo commento diario molle ali barre box curva bilanciamento",
     body: () =>
-      head("Schede", "Assetto (diario)", "Racconta cosa fa l'auto. I commenti di tutti, messi insieme, dicono cosa cambiare nel setup.") +
+      head("Schede", "Assetto (diario e diagnosi)", "Racconta cosa fa l'auto. I commenti di tutti, messi insieme, dicono cosa cambiare nel setup.") +
       steps("Come si usa", [
         "Fai almeno un <b>giro pulito</b>: da quello il programma riconosce le curve.",
         "Scheda <b>Assetto</b> → tocca la curva, scegli quando, cosa fa e quanto, poi <b>Salva nel diario</b>.",
@@ -272,6 +272,13 @@ const PAGES: Page[] = [
         ["Nella scheda", "Con la mappa della pista. I numeri seguono le frenate, come nel Coach: non sono quelli ufficiali delle curve."],
         ["A voce", "Con il tasto per parlare: «curva 5, sottosterza in uscita», «sovrasterza dappertutto, tanto», «cancella l'ultimo commento». Serena ripete quello che ha capito."],
         ["Ai box", "Con il riquadro «Com'è l'auto?» sopra iRacing: si accende dalla scheda Assetto e si risponde con tre tasti del volante."],
+      ]) +
+      kv("Cosa dice la telemetria", [
+        ["Come si accende", "Con l'interruttore «Accendi da solo la telemetria di iRacing» in fondo alla scheda, oppure con <b>Alt+L</b> in iRacing. La diagnosi arriva pochi secondi dopo che esci dall'auto."],
+        ["Cosa serve", "Almeno 3 giri puliti: senza uscite, senza box e di passo simile. Con 5 o più, i primi due non contano perché le gomme sono fredde."],
+        ["Cosa guarda", "Sottosterzo e sovrasterzo curva per curva, bloccaggi, pattinamento, altezza da terra, temperature e pressioni delle gomme."],
+        ["I tuoi commenti", "Accanto a ogni commento: verde se si vede in almeno metà dei giri, giallo se si vede in parte, grigio se non si vede. Se capita solo in alcuni giri può essere la guida e non l'assetto."],
+        ["Cosa non fa", "Non consiglia ancora cosa cambiare nel setup e non controlla i salti sui cordoli."],
       ]) +
       kv("Cosa sapere", [
         ["Il setup", "Il programma lo legge da solo. Se cambi qualcosa ai box, il commento resta legato al setup con cui hai girato."],

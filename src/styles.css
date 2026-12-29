@@ -261,5 +261,23 @@ body:has(#main:not([hidden])) { display: flex; flex-direction: column; overflow:
 .as-it { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .as-it small { grid-column: 1; color: var(--ink400); font-size: 12px; }
 .as-it button { grid-column: 2; grid-row: 1 / 3; align-self: center; margin: 0; padding: 7px 14px; font-size: 12px; }
+.as-it button { grid-row: 1 / 4; }
+.as-seen::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--ink400); }
+.as-seen.yes::before { background: var(--pb); }
+.as-seen.some::before { background: var(--slow); }
+.as-dmsg { margin: 8px 0; color: var(--slow); font-size: 13px; }
+.as-find { margin: 0 0 12px; padding: 0; list-style: none; }
+.as-find li { display: grid; grid-template-columns: 10.5rem 1fr; gap: 0 12px; padding: 7px 0 7px 16px; border-bottom: 1px solid var(--line); font-size: 13px; position: relative; }
+.as-find li::before { content: ""; position: absolute; left: 0; top: 13px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink400); }
+.as-find li.warn::before { background: var(--slow); }
+.as-find li.ok::before { background: var(--pb); }
+.as-find b { color: #fff; }
+.as-ty { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.as-ty caption { padding: 4px 0 6px; text-align: left; color: var(--ink400); font-size: 12px; }
+.as-ty th { font-weight: 700; text-align: left; color: #fff; }
+.as-ty thead th { color: var(--ink400); font-weight: 500; font-size: 12px; }
+.as-ty td, .as-ty thead th:not(:first-child) { text-align: right; }
+.as-ty td, .as-ty th { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+@media (max-width: 760px) { .as-find li { grid-template-columns: 1fr; } }
 .as-dots { color: var(--slow); letter-spacing: 2px; }
 #pane-assetto > .box { margin-top: 18px; }

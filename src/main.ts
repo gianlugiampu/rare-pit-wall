@@ -107,6 +107,7 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
   "0.75.0": [
+    "Diagnosi dell'assetto: con la telemetria di iRacing accesa, quando esci dall'auto la scheda Assetto dice dove l'auto sottosterza o sovrasterza, dove blocca e pattina, le altezze e le gomme, e se i tuoi commenti si vedono anche nei dati. Servono almeno 3 giri puliti.",
     "Nuova scheda Assetto: tocca la curva, di' cosa fa l'auto (sottosterza, sovrasterza, tocca il fondo…) e salva. Il commento resta legato al setup con cui hai girato e arriva sul sito, pagina Setup. Anche a voce («curva 5, sottosterza in uscita») o dal nuovo riquadro ai box «Com'è l'auto?», con tre tasti del volante.",
     "Ingegnere: in gara usa le stesse posizioni e gli stessi distacchi della Classifica, aggiornati nel momento in cui parla. Prima a volte erano quelli del giro precedente.",
     "Classifica: posizioni giuste anche nei primi secondi di gara, quando la griglia è a cavallo del traguardo o si parte dai box, e quando fai ripartire una gara contro l'AI.",

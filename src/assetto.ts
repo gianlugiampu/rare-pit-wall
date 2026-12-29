@@ -4,11 +4,14 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
 type Said = { problem: string; phase: string; place: string; corner: number; strength: number };
-type Note = { id: string; said: Said; pct: number | null; lap: number; sent: boolean };
+type Note = { id: string; said: Said; pct: number | null; lap: number; sent: boolean; seen?: [string, string] | null };
+type Tyre = { out: number; mid: number; inn: number; press: number };
+type Run = { at: number; laps: number; best: number; temp: number; wet: boolean; tyres: Tyre[]; items: { level: string; title: string; text: string }[] };
+type Diag = { auto: boolean; recording: boolean; msg: string; run: Run | null };
 type Corner = { s: number; a: number; e: number };
 type State = {
   session: string; track: string; car: string; runLaps: number; temp: number | null; fixed: boolean | null; bias: number | null;
-  corners: Corner[]; points: [number, number][]; notes: Note[]; setup: [string, string][]; box: boolean; paired: boolean; keys: string[];
+  corners: Corner[]; points: [number, number][]; notes: Note[]; setup: [string, string][]; box: boolean; paired: boolean; keys: string[]; diag: Diag;
 };
 
 const PROBLEMS: [string, string][] = [["under", "Sottosterza"], ["over", "Sovrasterza"], ["brake", "Instabile in frenata"], ["traction", "Poca trazione"], ["bottom", "Tocca il fondo"], ["kerb", "Salta sui cordoli"]];
@@ -71,6 +74,20 @@ function map(s: State): string {
     ${at.map(([x, y], i) => `<g ${num(i + 1)} tabindex="0" role="button" aria-label="Curva ${i + 1}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${R}"/><text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${i + 1}</text></g>`).join("")}</svg>`;
 }
 
+/** Cosa si vede nella telemetria dell'ultima uscita (src-tauri/src/diagnosi.rs) */
+function diag(d: Diag): string {
+  const msg = d.msg ? `<p class="as-dmsg">${esc(d.msg)}</p>` : "";
+  const r = d.run;
+  if (!r)
+    return msg || `<p class="small">${d.recording ? "iRacing sta registrando: la diagnosi arriva quando esci dall'auto, dopo almeno 3 giri puliti." : "Con la telemetria di iRacing accesa, quando esci dall'auto qui trovi gomme, altezze, bloccaggi ed equilibrio. Servono almeno 3 giri puliti."}</p>`;
+  const m = Math.floor(r.best / 60), sec = (r.best - m * 60).toFixed(1).padStart(4, "0").replace(".", ",");
+  const when = new Date(r.at * 1000).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const wheel = ["Ant. sinistra", "Ant. destra", "Post. sinistra", "Post. destra"];
+  return `${msg}<div class="as-info"><span>Uscita del ${when}</span><span><b>${r.laps}</b> giri puliti</span><span>Migliore <b>${m}:${sec}</b></span><span>Pista <b>${Math.round(r.temp)}°</b>${r.wet ? " bagnata" : ""}</span></div>
+    <ul class="as-find">${r.items.map((i) => `<li class="${i.level}"><b>${esc(i.title)}</b><span>${esc(i.text)}</span></li>`).join("")}</ul>
+    ${r.tyres.some((t) => t.mid > 0) ? `<table class="as-ty"><caption>Gomme quando lavorano: temperatura in superficie e pressione a caldo</caption><thead><tr><th></th><th>Esterno</th><th>Centro</th><th>Interno</th><th>Pressione</th></tr></thead><tbody>${r.tyres.map((t, i) => `<tr><th>${wheel[i]}</th><td>${Math.round(t.out)}°</td><td>${Math.round(t.mid)}°</td><td>${Math.round(t.inn)}°</td><td>${Math.round(t.press)} kPa</td></tr>`).join("")}</tbody></table>` : ""}`;
+}
+
 const buttons = (list: [string, string][], attr: string, sel: string, off = false) =>
   list.map(([k, t]) => `<button type="button" data-${attr}="${k}" class="${k === sel ? "on" : ""}" aria-pressed="${k === sel}" ${off ? "disabled" : ""}>${t}</button>`).join("");
 
@@ -84,6 +101,7 @@ function draw() {
   $("as-none").hidden = !none;
   $("as-body").hidden = none;
   $<HTMLInputElement>("as-box").checked = s.box;
+  $<HTMLInputElement>("as-auto").checked = s.diag.auto;
   const free = s.keys.filter(Boolean).length;
   $("as-keys").textContent = free === 3 ? `Tasti: su ${s.keys[0]}, giù ${s.keys[1]}, conferma ${s.keys[2]}.` : "Per rispondere dal volante assegna i tre tasti «Assetto ai box» in Voce → Comandi rapidi.";
   if (none) return;
@@ -104,9 +122,10 @@ function draw() {
   $("as-sum").textContent = text(pick);
   $("as-list").innerHTML =
     s.notes
-      .map((x) => `<div class="as-it"><b>${esc(text(x.said))}</b><small>Dopo il giro ${x.lap}${x.said.strength ? ` · <span class="as-dots">${"●".repeat(x.said.strength)}</span>` : ""}${x.sent ? "" : " · da mandare al sito"}</small><button type="button" class="ghost" data-del="${x.id}">Togli</button></div>`)
+      .map((x) => `<div class="as-it"><b>${esc(text(x.said))}</b><small>Dopo il giro ${x.lap}${x.said.strength ? ` · <span class="as-dots">${"●".repeat(x.said.strength)}</span>` : ""}${x.sent ? "" : " · da mandare al sito"}</small>${x.seen ? `<small class="as-seen ${x.seen[0]}">Telemetria: ${esc(x.seen[1])}</small>` : ""}<button type="button" class="ghost" data-del="${x.id}">Togli</button></div>`)
       .join("") || `<p class="small">Ancora nessun commento.</p>`;
   $("as-setup").innerHTML = s.setup.length ? `Setup di questi giri: ${s.setup.map(([k, v]) => `${k} <b>${esc(v)}</b>`).join(", ")}. Il programma lo legge da solo.` : "";
+  $("as-diag").innerHTML = diag(s.diag);
   if (had) $("as-body").querySelector<HTMLElement>(`[data-${had[0]}="${had[1]}"]`)?.focus();
 }
 
@@ -155,6 +174,10 @@ export function initAssetto() {
     await refresh();
     // acceso, ma l'interruttore generale degli overlay è spento: qui si dice dove accenderlo
     $("as-off").hidden = !on || !!st?.box;
+  });
+  $<HTMLInputElement>("as-auto").addEventListener("change", async (e) => {
+    await invoke("diagnosi_auto", { on: (e.target as HTMLInputElement).checked });
+    refresh();
   });
   listen("assetto-changed", refresh).catch(() => {});
   document.querySelector('.tab[data-tab="assetto"]')?.addEventListener("click", refresh);
