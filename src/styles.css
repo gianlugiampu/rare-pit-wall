@@ -329,5 +329,29 @@ body:has(#main:not([hidden])) { display: flex; flex-direction: column; overflow:
 .as-ty td, .as-ty thead th:not(:first-child) { text-align: right; }
 .as-ty td, .as-ty th { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
 @media (max-width: 760px) { .as-find li { grid-template-columns: 1fr; } }
+.as-start { margin: 0 0 16px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
+.as-start > summary { padding: 12px 14px; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+.as-start > div { padding: 0 14px 14px; }
+.as-start p b, .as-laps b { color: #fff; }
+.as-start .as-tip, .as-start .as-turns { margin-bottom: 12px; }
+.as-start .as-act { margin-top: 10px; }
+.as-src { margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--main); border-radius: 8px; }
+.as-src b { display: block; color: #fff; font-size: 18px; line-height: 1.3; }
+.as-gap { margin-top: 18px; }
+.as-two thead th b { display: block; font-size: 13px; }
+.as-two td:last-child::before { content: none; }
+.as-laps { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
+.as-laps button.ghost { margin: 0; min-height: 36px; padding: 6px 12px; font-size: 12px; }
+.as-pg h3 { margin: 14px 0 4px; color: var(--p300); font-size: 13px; }
+.as-pg > div { display: grid; grid-template-columns: 16px 1fr auto; gap: 0 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); }
+.as-pg div b { color: #fff; font-size: 15px; font-variant-numeric: tabular-nums; }
+.as-pg small { grid-column: 2 / -1; color: var(--ink400); font-size: 12px; }
+.as-pg small.no { color: var(--slow); }
+.as-pg i { width: 14px; height: 14px; border: 2px solid var(--ink400); border-radius: 50%; }
+.as-pg i.ok { background: var(--pb); border-color: var(--pb); }
+.as-pg i.no { background: var(--slow); border-color: var(--slow); }
+.as-pg i.try { background: var(--main); border-color: var(--main); }
+.as-from { margin: 14px 0; }
+.as-from select { width: 100%; }
 .as-dots { color: var(--slow); letter-spacing: 2px; }
 #pane-assetto > .box { margin-top: 18px; }

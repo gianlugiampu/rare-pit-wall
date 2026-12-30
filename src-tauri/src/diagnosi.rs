@@ -86,6 +86,8 @@ pub struct Diag {
     pub splits: Vec<Vec<u16>>,
     /// ripartizione dei freni usata in macchina (0 = l'auto non la dice)
     pub bias: f32,
+    /// S5: litri a giro (0 = non si sa)
+    pub per_lap: f32,
 }
 
 /// Nel JSON un numero che non c'è diventa «null»: si rilegge come NaN invece di perdere tutto l'archivio
@@ -173,6 +175,7 @@ fn analyze_laps(t: &Tel, all: Vec<LapAt>, whole: usize) -> Result<Diag, String> 
     let f = t.c("FuelLevel");
     if f.len() == t.n {
         d.fuel = [f[use_laps[0].a], f[use_laps.last().unwrap().b - 1]];
+        d.per_lap = median(all.iter().map(|l| f[l.a] - f[l.b - 1]).filter(|x| *x > 0.05).collect());
     }
 
     d.splits = use_laps.iter().take(30).map(|l| splits(t.c("LapDistPct"), t.rate, l)).collect();
@@ -877,6 +880,11 @@ pub fn since(track: i64, car: i64, at: i64) -> Vec<Diag> {
     with(|s| s.runs.iter().filter(|d| d.track_id == track && d.car_id == car && d.at >= at).cloned().collect())
 }
 
+/// S5 · litri a giro nell'ultima uscita in cui si conoscono
+pub fn per_lap(track: i64, car: i64) -> Option<f32> {
+    with(|s| s.runs.iter().rev().find(|d| d.track_id == track && d.car_id == car && d.per_lap > 0.0).map(|d| d.per_lap))
+}
+
 /// Confronto di un commento con l'uscita a cui si riferisce: la più recente cominciata prima del commento
 pub fn check(track: i64, car: i64, at: u64, setup: &str, said: &crate::assetto::Said, pct: Option<f64>) -> Option<(&'static str, String)> {
     run_of(track, car, at, setup, |d| d.verdict(said, pct))
@@ -989,6 +997,15 @@ mod tests {
                         let ms: i64 = a.splits[0].iter().map(|x| *x as i64).sum();
                         assert!((ms as f64 / 1000.0 - x[if x.len() >= MIN_LAPS + 2 { 2 } else { 0 }].secs).abs() < 0.1);
                         *tot.lock().unwrap().entry(format!("uscite con {} giri", all.len())).or_default() += 1;
+                        let c = crate::confronto::bases(&[a.clone()], &[b.clone()], ["A", "B"]).unwrap();
+                        *tot.lock().unwrap().entry(format!("due basi: {}", if c.kind == "bad" { c.title } else { c.kind.into() })).or_default() += 1;
+                        // e se la seconda base fosse davvero più veloce, di quanto se ne accorge?
+                        for pm in [5u32, 10] {
+                            let mut f = b.clone();
+                            f.splits.iter_mut().flatten().for_each(|x| *x = (*x as u32 * (1000 - pm) / 1000) as u16);
+                            let c = crate::confronto::bases(&[a.clone()], &[f], ["A", "B"]).unwrap();
+                            *tot.lock().unwrap().entry(format!("due basi, B più veloce del {},{}%: {}", pm / 10, pm % 10, if c.kind == "bad" { c.title } else { c.kind.into() })).or_default() += 1;
+                        }
                         for z in &a.zones {
                             for k in ["under", "over"] {
                                 for feel in ["yes", "no"] {

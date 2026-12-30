@@ -42,6 +42,28 @@ fn i32_at(b: &[u8], o: usize) -> i32 {
     b.get(o..o + 4).map(|x| i32::from_le_bytes(x.try_into().unwrap())).unwrap_or(0)
 }
 
+fn text(y: &[u8]) -> String {
+    match std::str::from_utf8(y) {
+        Ok(t) => t.to_string(),
+        Err(_) => y.iter().map(|b| *b as char).collect(),
+    }
+}
+
+/// Solo l'inizio della registrazione e le informazioni della sessione (i dati non si leggono: è immediato)
+pub fn head(path: &Path) -> Option<(i64, String)> {
+    let mut f = std::fs::File::open(path).ok()?;
+    let mut h = [0u8; 144];
+    f.read_exact(&mut h).ok()?;
+    let (len, off) = (i32_at(&h, 16).max(0) as usize, i32_at(&h, 20).max(0) as u64);
+    if i32_at(&h, 0) != 2 || len > 8 << 20 {
+        return None;
+    }
+    let mut y = vec![0u8; len];
+    f.seek(SeekFrom::Start(off)).ok()?;
+    f.read_exact(&mut y).ok()?;
+    Some((i64::from_le_bytes(h[112..120].try_into().unwrap()), text(&y[..y.iter().position(|b| *b == 0).unwrap_or(len)])))
+}
+
 pub fn read(path: &Path) -> Option<Tel> {
     let mut f = std::fs::File::open(path).ok()?;
     let size = f.metadata().ok()?.len() as usize;
@@ -62,10 +84,7 @@ pub fn read(path: &Path) -> Option<Tel> {
     let vh = take(vars_off, nv * 144)?;
     let y = take(yaml_off, yaml_len)?;
     let y = &y[..y.iter().position(|b| *b == 0).unwrap_or(y.len())];
-    let yaml = match std::str::from_utf8(y) {
-        Ok(t) => t.to_string(),
-        Err(_) => y.iter().map(|b| *b as char).collect(),
-    };
+    let yaml = text(y);
     let want: std::collections::HashSet<String> = CAR.iter().map(|s| s.to_string()).chain(WHEELS.iter().flat_map(|w| WHEEL.iter().map(move |c| format!("{w}{c}")))).collect();
     // (nome, tipo, posizione nel record)
     let vars: Vec<(String, i32, usize)> = vh

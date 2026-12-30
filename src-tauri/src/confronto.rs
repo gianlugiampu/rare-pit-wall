@@ -13,6 +13,8 @@ const MOVE: f64 = 0.3;
 const MOVE_ELSE: f64 = 0.6;
 /// quanto deve superare la variazione normale: tarato su 23 uscite vere di F4 divise in due (stesso setup)
 const SURE: f64 = 2.0;
+/// come SURE, per il giro intero tra due basi
+const LAP: f64 = 2.8;
 /// condizioni confrontabili: gradi di pista e litri di benzina
 const TEMP: f32 = 5.0;
 const FUEL: f32 = 5.0;
@@ -267,6 +269,39 @@ pub fn compare(before: &[Diag], after: &[Diag], said: &Said, pct: Option<f64>, f
         ("unk", "Non si può dire".to_string(), "Le differenze sono quelle normali tra un giro e l'altro. Fai altri 5 giri con questo setup, o torna a prima per 5 giri.".to_string())
     };
     Some(Cmp { kind, title, text, a: sa, b: sb, rows, turns })
+}
+
+/// S5 · Due basi sulla stessa pista: quale è più veloce. Qui non c'è un problema da guardare, quindi conta il giro
+/// intero e il margine è più severo. `kind`: "a" | "b" | "unk" | "bad"
+pub fn bases(a: &[Diag], b: &[Diag], names: [&str; 2]) -> Option<Cmp> {
+    // le due uscite più recenti con condizioni simili; poi si sommano quelle uguali
+    let (x, y) = b.iter().rev().flat_map(|y| a.iter().rev().map(move |x| (x, y))).find(|(x, y)| alike(x, y)).or(a.last().zip(b.last()))?;
+    let ok = alike(x, y);
+    let pick = |r: &'_ [Diag], z: &Diag| -> Vec<Diag> { r.iter().filter(|d| alike(d, z) && (!ok || alike(d, x))).cloned().collect() };
+    let (a, b) = (pick(a, x), pick(b, y));
+    let (a, b): (Vec<&Diag>, Vec<&Diag>) = (a.iter().collect(), b.iter().collect());
+    let side = |r: &[&Diag]| Side { laps: r.iter().map(|d| d.laps).sum(), temp: r.iter().map(|d| d.temp).sum::<f32>() / r.len().max(1) as f32, fuel: r.iter().map(|d| fuel(d)).sum::<f32>() / r.len().max(1) as f32 };
+    let (sa, sb) = (side(&a), side(&b));
+    let out = |kind, title: String, text: String, turns| Some(Cmp { kind, title, text, a: sa.clone(), b: sb.clone(), rows: vec![], turns });
+    if !ok {
+        return out("bad", "Confronto non valido".into(), format!("Tra le due uscite cambia troppo: servono la stessa pista asciutta o bagnata, al massimo {TEMP:.0} gradi e {FUEL:.0} litri di differenza."), vec![]);
+    }
+    if sa.laps < NEED || sb.laps < NEED {
+        return out("bad", "Servono altri giri".into(), format!("Servono almeno {NEED} giri puliti per base, in condizioni simili: adesso sono {} e {}.", sa.laps, sb.laps), vec![]);
+    }
+    let Some((d, lim)) = delta(part(&a, 0.0, 1.0), part(&b, 0.0, 1.0), LAP) else {
+        return out("bad", "Servono altri giri".into(), "I primi giri di ogni uscita non contano, perché le gomme sono fredde. Fanne altri 5 per base.".into(), vec![]);
+    };
+    let turns: Vec<Turn> = x.zones.iter().map(|z| {
+        let (d, lim) = delta(part(&a, z.s - 0.02, z.e + 0.02), part(&b, z.s - 0.02, z.e + 0.02), 2.8).unwrap_or((0.0, 0.0));
+        Turn { n: z.n, d, lim, a: 0.0, b: 0.0, focus: false }
+    }).collect();
+    let n = |x: f64| format!("{x:.2}").replace('.', ",");
+    if d.abs() < lim {
+        return out("unk", "Non si può dire".into(), format!("Sul giro ci sono {} s di differenza, ma la variazione normale arriva a {}. Tieni quella che ti dà più fiducia, o fai altri 5 giri per base.", n(d.abs()), n(lim)), turns);
+    }
+    let k = (d < 0.0) as usize;
+    out(["a", "b"][k], format!("{}: è la più veloce", names[k]), format!("{} s in meno al giro, oltre la variazione normale ({}).", n(d.abs()), n(lim)), turns)
 }
 
 impl Cmp {

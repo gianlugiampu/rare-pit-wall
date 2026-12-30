@@ -4,6 +4,7 @@
 //! I commenti si salvano sul PC e vanno al sito appena possibile: senza internet restano in coda.
 //! Le curve seguono le frenate del Coach (non i numeri ufficiali): con il numero si salva anche il punto del giro.
 
+use crate::partenza;
 use crate::consiglio::{self, Book, Now, Opt};
 use crate::irsdk;
 use serde::{Deserialize, Serialize};
@@ -144,6 +145,8 @@ struct Store {
     ctx: Ctx,
     /// S3: prova in corso e prove fatte
     advice: Book,
+    /// S5: setup di ogni pista e scheda dei valori
+    start: partenza::Shelf,
 }
 
 impl Store {
@@ -235,6 +238,15 @@ pub fn init(app: &AppHandle) {
     let old: Option<Store> = std::fs::read_to_string(&p).ok().and_then(|t| serde_json::from_str(&t).ok());
     *STORE.lock().unwrap() = Some(old.unwrap_or_default());
     *FILE.lock().unwrap() = Some(p);
+    std::thread::spawn({
+        let app = app.clone();
+        move || {
+            if crate::ibt::dir().is_some_and(|d| scan(&d) > 0) {
+                save();
+                changed(&app);
+            }
+        }
+    });
     // i commenti rimasti in coda si riprovano all'avvio e ogni 5 minuti
     let app = app.clone();
     std::thread::spawn(move || {
@@ -244,6 +256,27 @@ pub fn init(app: &AppHandle) {
             std::thread::sleep(Duration::from_secs(300));
         }
     });
+}
+
+/// S5 · I setup di F4 nei file di telemetria nuovi: pista, valori, fisso o libero. Quanti ne ha trovati
+fn scan(dir: &std::path::Path) -> usize {
+    let from = with(|s| s.start.seen);
+    let when = |p: &std::path::Path| std::fs::metadata(p).ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok().map(|d| d.as_secs());
+    let mut v: Vec<(u64, PathBuf)> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("ibt"))).filter_map(|p| Some((when(&p)?, p))).filter(|x| x.0 > from).collect();
+    v.sort();
+    let mut n = 0;
+    for (at, p) in v {
+        let hit = crate::ibt::head(&p).filter(|(_, y)| y.contains("FrontMainplaneAngle")).and_then(|(start, y)| {
+            let y = irsdk::legacy_form(&y);
+            let (track, car) = ids(&y);
+            let fixed = irsdk::yaml_value(&y, "IsFixedSetup", None)?.trim() == "1";
+            let name = irsdk::yaml_value(&y, "TrackDisplayName", None).unwrap_or_default();
+            (car == consiglio::F4).then(|| with(|s| s.start.learn(track, name.trim(), fixed, start.max(0) as u64, &crate::laprec::setup_values(&y))))
+        });
+        n += (hit == Some(true)) as usize;
+        with(|s| s.start.seen = s.start.seen.max(at));
+    }
+    n
 }
 
 // ——— Invio al sito ———
@@ -437,6 +470,9 @@ impl Watch {
                 }
                 if on_track && !pit && c.setup_run != c.setup_now {
                     c.setup_run = c.setup_now.clone();
+                    if let (consiglio::F4, Some(fixed)) = (c.car_id, c.fixed) {
+                        st.start.learn(c.track_id, &c.track, fixed, secs(), &c.setup_run);
+                    }
                 }
                 st.advice.read(st.ctx.car_id, st.ctx.track_id, &st.ctx.setup_now, st.ctx.bias)
             });
@@ -858,7 +894,27 @@ impl Store {
 
     fn decide(&mut self, keep: bool) -> Option<consiglio::Trial> {
         let v = self.cmp().map(|c| c.kind).unwrap_or("");
-        self.advice.decide(keep, v, self.ctx.car_id, self.ctx.track_id, secs())
+        let t = self.advice.decide(keep, v, self.ctx.car_id, self.ctx.track_id, secs());
+        if let Some(t) = t.as_ref().filter(|_| keep) {
+            self.start.keep(t.track, &t.adj, t.to); // la scheda dei valori segue
+        }
+        t
+    }
+
+    /// S5 · per la scheda dei valori
+    fn start_now(&self) -> partenza::Now<'_> {
+        let c = &self.ctx;
+        let trying = self.advice.running(c.car_id, c.track_id).filter(|t| t.set && !t.back).map(|t| t.adj.as_str());
+        partenza::Now { track: c.track_id, name: &c.track, values: &c.setup_now, at: secs(), per_lap: crate::diagnosi::per_lap(c.track_id, c.car_id), trying }
+    }
+
+    /// Setup di partenza: solo FIA F4 e solo dove il setup si può cambiare. true = scheda nuova, da salvare
+    fn start_json(&mut self) -> (serde_json::Value, bool) {
+        if self.ctx.car_id != consiglio::F4 || self.ctx.fixed != Some(false) {
+            return (serde_json::Value::Null, false);
+        }
+        let new = self.start.ensure(self.ctx.track_id, secs(), &self.advice.tries);
+        (self.start.json(&self.start_now()), new)
     }
 
     fn try_it(&mut self, key: &str, id: &str, limit: bool) -> Option<consiglio::Trial> {
@@ -952,6 +1008,17 @@ pub fn advise(action: &str) {
     crate::say_text(&text);
 }
 
+/// S5 · tasti della scheda dei valori
+#[tauri::command]
+pub fn assetto_start(key: String, value: String) {
+    with(|s| {
+        let mut shelf = std::mem::take(&mut s.start);
+        shelf.set(&key, &value, &s.start_now());
+        s.start = shelf;
+    });
+    save();
+}
+
 #[tauri::command]
 pub fn assetto_try(problem: String, id: String, limit: bool) {
     with(|s| {
@@ -1005,6 +1072,10 @@ fn summary(v: &BTreeMap<String, String>) -> Vec<(&'static str, String)> {
 pub fn assetto_state(app: AppHandle) -> serde_json::Value {
     let on = crate::overlay::item_on("assetto");
     let paired = crate::load_config(&app).token.is_some();
+    let (start, new) = with(|s| s.start_json());
+    if new {
+        save();
+    }
     with(|s| {
         let c = &s.ctx;
         let setup = if c.setup_run.is_empty() { &c.setup_now } else { &c.setup_run };
@@ -1020,7 +1091,7 @@ pub fn assetto_state(app: AppHandle) -> serde_json::Value {
             .collect();
         serde_json::json!({
             "session": c.session, "track": c.track, "car": c.car, "runLaps": c.run_laps, "temp": c.track_temp, "fixed": c.fixed, "bias": c.bias,
-            "corners": c.corners, "points": c.points, "notes": notes, "setup": summary(setup), "box": on, "paired": paired, "diag": crate::diagnosi::state(c.track_id, c.car_id), "advice": s.advice_json(),
+            "corners": c.corners, "points": c.points, "notes": notes, "setup": summary(setup), "box": on, "paired": paired, "diag": crate::diagnosi::state(c.track_id, c.car_id), "advice": s.advice_json(), "start": start,
             "keys": (["ass_su", "ass_giu", "ass_ok"].map(crate::controls::bound)),
         })
     })
@@ -1232,5 +1303,36 @@ mod tests {
         assert_eq!(p[0], [0.0, 0.0]);
         assert!((p[99][1] - 109.4).abs() < 0.5);
         assert!(project(&lat, &[]).is_empty());
+    }
+
+    /// Sui file veri (solo lettura): quali piste trova e quali basi propone per una nuova
+    #[test]
+    #[ignore]
+    fn setup_dai_file_veri() {
+        let t = std::time::Instant::now();
+        let n = scan(&crate::ibt::dir().unwrap());
+        println!("{n} setup di F4 in {} ms", t.elapsed().as_millis());
+        assert_eq!(scan(&crate::ibt::dir().unwrap()), 0); // già letti
+        with(|s| {
+            let e = BTreeMap::new();
+            let now = partenza::Now { track: 999_999, name: "Nuova", values: &e, at: secs(), per_lap: None, trying: None };
+            let j = s.start.json(&now);
+            println!("{} piste, basi {} e {}", j["others"].as_array().unwrap().len(), j["two"]["from"], j["two"]["rows"]);
+            // DUMP = file dove scrivere gli stati della scheda, per guardarla
+            let Ok(f) = std::env::var("DUMP") else { return };
+            let v = |name: &str| s.start.values_of(name);
+            let mut out = vec![("nuova", s.start.json(&partenza::Now { values: &v("Suzuka"), ..now }))];
+            let suz = |values, per_lap, trying| partenza::Now { track: s.start.track_of("Suzuka"), name: "Suzuka", values, at: secs(), per_lap, trying };
+            let mut sh: partenza::Shelf = serde_json::from_str(&serde_json::to_string(&s.start).unwrap()).unwrap();
+            let (a, b) = (v("Suzuka"), v("Phillip Island"));
+            sh.ensure(s.start.track_of("Suzuka"), secs(), &[]);
+            out.push(("giusta", sh.json(&suz(&a, None, None))));
+            out.push(("sbagliata", sh.json(&suz(&b, None, Some("rarb")))));
+            sh.set("variant", "qual", &suz(&a, Some(1.72), None));
+            out.push(("qualifica", sh.json(&suz(&a, Some(1.72), None))));
+            sh.set("two", "0", &suz(&a, None, None));
+            out.push(("prova", sh.json(&suz(&a, None, None))));
+            std::fs::write(f, serde_json::to_string(&serde_json::Map::from_iter(out.into_iter().map(|(k, x)| (k.to_string(), x)))).unwrap()).unwrap();
+        });
     }
 }

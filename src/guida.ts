@@ -260,7 +260,7 @@ const PAGES: Page[] = [
       also(["serena-comandi", "serena-tasti", "serena-coach", "serena-spotter"]),
   },
   {
-    id: "tab-assetto", group: "Schede", title: "Assetto (diario, diagnosi e consiglio)", words: "consiglio cosa cambio modifica prova garage telemetria diagnosi ibt gomme temperature pressioni altezza bloccaggi pattinamento assetto setup sottosterzo sovrasterzo commento diario molle ali barre box curva bilanciamento",
+    id: "tab-assetto", group: "Schede", title: "Assetto (diario, diagnosi e consiglio)", words: "partenza base scheda valori pista nuova qualifica sicura consiglio cosa cambio modifica prova garage telemetria diagnosi ibt gomme temperature pressioni altezza bloccaggi pattinamento assetto setup sottosterzo sovrasterzo commento diario molle ali barre box curva bilanciamento",
     body: () =>
       head("Schede", "Assetto (diario, diagnosi e consiglio)", "Racconta cosa fa l'auto: il programma controlla nella telemetria e propone una modifica al setup alla volta.") +
       steps("Come si usa", [
@@ -295,6 +295,13 @@ const PAGES: Page[] = [
         ["Come confronta", "Guarda in quanti giri si vede il problema, il tempo in quella curva e il tuo parere: per dire meglio o peggio ne servono almeno due d'accordo e nessuno contrario. Il tempo sul giro da solo non basta: varia di qualche decimo anche con lo stesso setup."],
         ["Confronto non valido", "Meno di 5 giri puliti per parte, oltre 5 gradi di pista o 5 litri di benzina di differenza, o pista bagnata in una sola uscita."],
         ["Da dove viene", "Il verso di ogni regolazione viene dal manuale iRacing della FIA F4. L'ordine e la grandezza dei passi li ha scelti il team."],
+      ]) +
+      kv("Setup di partenza (solo FIA F4 a setup libero)", [
+        ["La scheda", "Apri <b>Setup di partenza</b> in cima alla scheda: i valori sono nell'ordine del garage. Mettili e premi <b>Apply</b>: verde è giusto, giallo da correggere, viola è una modifica in prova."],
+        ["Da dove viene", "Dai setup con cui hai già girato, letti nei file di telemetria sul PC: prima quello libero che hai usato di più su quella pista, poi quello delle uscite a setup fisso. Le modifiche che hai tenuto entrano da sole."],
+        ["Tre versioni", "<b>Gara</b> è la base. <b>Qualifica</b> cambia solo la benzina, per i giri che scegli. <b>Sicura</b> toglie un grado di ala davanti e porta mezzo punto di freno in avanti."],
+        ["Pista nuova", "Prima cerca il setup di iRacing nel garage. Se non c'è, prova le due basi: 8 giri con una e 8 con l'altra, stessa benzina, telemetria accesa. Poi il programma dice quale è più veloce, o che non si può dire."],
+        ["Quando non c'è", "Con il setup fisso la scheda non compare: nel garage non puoi cambiare niente."],
       ]) +
       kv("Cosa sapere", [
         ["Il setup", "Il programma lo legge da solo. Se cambi qualcosa ai box, il commento resta legato al setup con cui hai girato."],

@@ -101,7 +101,7 @@ fn adj(id: &str) -> Option<&'static Adj> {
 }
 
 /// Primo numero di un valore iRacing: «-17.0 mm» → -17
-fn num(s: &str) -> Option<f64> {
+pub fn num(s: &str) -> Option<f64> {
     let t: String = s.trim().trim_start_matches('+').chars().take_while(|c| c.is_ascii_digit() || matches!(c, '.' | '-')).collect();
     t.parse().ok()
 }
