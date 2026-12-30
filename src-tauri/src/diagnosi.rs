@@ -1,6 +1,6 @@
 //! S2 (29/12/2026) · Diagnosi dell'assetto dalla telemetria (.ibt), a fine uscita.
 //! Dai giri puliti si guardano gomme, altezze, bloccaggi, pattinamento ed equilibrio curva per curva; poi si confronta
-//! con i commenti del pilota: «si vede», «si vede in parte», «non si vede». Qui non si consigliano modifiche (S3).
+//! con i commenti del pilota: «si vede», «si vede in parte», «non si vede». Le modifiche al setup le propone consiglio.rs (S3).
 
 use crate::handling::{excess, steer_model, OVER, UNDER};
 use crate::ibt::{self, LapAt, Tel};
@@ -364,6 +364,34 @@ impl Diag {
         out
     }
 
+    /// Il problema è nelle curve veloci di questa pista? (lente e veloci: metà più lenta e metà più veloce)
+    fn fast(&self, said: &crate::assetto::Said, pct: Option<f64>) -> Option<bool> {
+        match said.place.as_str() {
+            "slow" => return Some(false),
+            "fast" => return Some(true),
+            _ => {}
+        }
+        let mut sp: Vec<f64> = self.zones.iter().map(|z| z.min_spd).collect();
+        sp.sort_by(|a, b| a.total_cmp(b));
+        let mid = *sp.get(sp.len().checked_sub(1)? / 2)?;
+        if said.place == "corner" {
+            let z = self.corner(said, pct)?;
+            return Some(z.min_spd > mid);
+        }
+        // dappertutto: dove si vede di più
+        let sum = |z: &Zone| (if said.problem == "under" { &z.under } else { &z.over }).iter().sum::<f64>();
+        let (f, s) = self.zones.iter().fold((0.0, 0.0), |(f, s), z| if z.min_spd > mid { (f + sum(z), s) } else { (f, s + sum(z)) });
+        Some(f > s)
+    }
+
+    /// La curva del commento. Vale il punto del giro: il numero può cambiare con il giro di riferimento
+    fn corner(&self, said: &crate::assetto::Said, pct: Option<f64>) -> Option<&Zone> {
+        match pct {
+            Some(p) => self.zones.iter().filter(|z| p >= z.s - 0.02 && p <= z.e + 0.02).min_by(|a, b| (a.apex - p).abs().total_cmp(&(b.apex - p).abs())),
+            None => self.zones.get(said.corner.max(1) as usize - 1),
+        }
+    }
+
     /// Il commento del pilota si vede nella telemetria? ("yes" | "some" | "no" | "na", frase)
     pub fn verdict(&self, said: &crate::assetto::Said, pct: Option<f64>) -> (&'static str, String) {
         let phase = match said.phase.as_str() {
@@ -389,12 +417,7 @@ impl Diag {
         }
         let laps = |x: f64| format!("nel {:.0}% dei giri", (x * 100.0).min(100.0));
         if said.place == "corner" {
-            // vale il punto del giro: il numero può cambiare con il giro di riferimento
-            let z = match pct {
-                Some(p) => self.zones.iter().filter(|z| p >= z.s - 0.02 && p <= z.e + 0.02).min_by(|a, b| (a.apex - p).abs().total_cmp(&(b.apex - p).abs())),
-                None => self.zones.get(said.corner.max(1) as usize - 1),
-            };
-            let Some(z) = z else { return ("na", "questa curva non si trova nella telemetria".into()) };
+            let Some(z) = self.corner(said, pct) else { return ("na", "questa curva non si trova nella telemetria".into()) };
             let x = share(z);
             if x >= YES {
                 return ("yes", format!("si vede, {}", laps(x)));
@@ -787,11 +810,45 @@ pub fn state(track: i64, car: i64) -> serde_json::Value {
 
 /// Confronto di un commento con l'uscita a cui si riferisce: la più recente cominciata prima del commento
 pub fn check(track: i64, car: i64, at: u64, setup: &str, said: &crate::assetto::Said, pct: Option<f64>) -> Option<(&'static str, String)> {
+    run_of(track, car, at, setup, |d| d.verdict(said, pct))
+}
+
+/// Il problema del commento è nelle curve veloci?
+pub fn fast(track: i64, car: i64, at: u64, setup: &str, said: &crate::assetto::Said, pct: Option<f64>) -> Option<bool> {
+    run_of(track, car, at, setup, |d| d.fast(said, pct)).flatten()
+}
+
+/// È il posteriore quello che resta basso più a lungo?
+pub fn rear_low(track: i64, car: i64, at: u64, setup: &str) -> bool {
+    run_of(track, car, at, setup, |d| d.low_s[1] > d.low_s[0]).unwrap_or(false)
+}
+
+/// Bloccaggi davanti che si ripetono nell'ultima uscita: (inizio dell'uscita, curve, quota di giri più alta)
+pub fn locks(track: i64, car: i64, now: u64) -> Option<(i64, String, f64)> {
+    with(|s| {
+        let d = s.runs.iter().rev().find(|d| d.track_id == track && d.car_id == car)?;
+        let z = d.pick(|z| z.lock_f);
+        (!z.is_empty() && now as i64 - d.at < 6 * 3600).then(|| (d.at, corners(&z), d.zones.iter().map(|z| z.lock_f).fold(0.0, f64::max)))
+    })
+}
+
+fn run_of<T>(track: i64, car: i64, at: u64, setup: &str, f: impl FnOnce(&Diag) -> T) -> Option<T> {
     with(|s| {
         let d = s.runs.iter().rev().find(|d| d.track_id == track && d.car_id == car && d.at <= at as i64)?;
         // oltre 6 ore è un'altra giornata; con un altro setup non si confronta
-        (at as i64 - d.at < 6 * 3600 && (setup.is_empty() || d.setup == setup)).then(|| d.verdict(said, pct))
+        (at as i64 - d.at < 6 * 3600 && (setup.is_empty() || d.setup == setup)).then(|| f(d))
     })
+}
+
+/// Per le prove: un'uscita già letta
+#[cfg(test)]
+pub fn put(d: Diag) {
+    with(|s| keep(s, d));
+}
+/// Per le prove: legge un file vero
+#[cfg(test)]
+pub fn read_test(p: &Path) -> Option<Diag> {
+    summary(p)?.ok()
 }
 
 #[tauri::command]
@@ -975,6 +1032,11 @@ mod tests {
         assert_eq!(v(said("traction", "", "one", 0), None).0, "yes");
         assert_eq!(v(said("kerb", "", "all", 0), None).0, "na");
         assert_eq!(v(said("under", "", "corner", 9), None).0, "na");
+        // lente o veloci: serve a scegliere tra barre e ali
+        assert_eq!(d.fast(&said("under", "", "all", 0), None), Some(false));
+        assert_eq!(d.fast(&said("under", "", "corner", 4), None), Some(true));
+        assert_eq!(d.fast(&said("under", "", "corner", 4), Some(0.12)), Some(false));
+        assert_eq!(Diag::default().fast(&said("under", "", "all", 0), None), None);
         d.balance = false;
         assert_eq!(d.verdict(&said("under", "", "all", 0), None).0, "na");
         assert_eq!(d.verdict(&said("traction", "", "corner", 3), None).0, "yes");

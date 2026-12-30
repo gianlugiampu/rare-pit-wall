@@ -368,6 +368,9 @@ impl LapRec {
                         self.changed = true;
                         if me {
                             self.my_extra = None;
+                            if clean {
+                                crate::assetto::on_clean_lap(); // S3: giri della modifica in prova
+                            }
                             // F5/F7: obiettivo della sessione e classifica del team
                             for text in crate::allenamento::on_lap(clean, last as f32) {
                                 crate::say_text(&text);

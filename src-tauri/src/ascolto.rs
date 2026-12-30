@@ -290,6 +290,18 @@ pub const FRASI: &[(&str, &str)] = &[
     // S1 (29/12/2026): diario dell'assetto (i commenti veri li legge assetto::parse)
     ("cancella l'ultimo commento", "ass_cancella"),
     ("cancella il commento", "ass_cancella"),
+    // S3 (30/12/2026): consiglio di assetto
+    ("cosa cambio", "ass_consiglio"),
+    ("cosa posso cambiare", "ass_consiglio"),
+    ("cosa cambio sulla macchina", "ass_consiglio"),
+    ("perché", "ass_perche"),
+    ("perché questa modifica", "ass_perche"),
+    ("meglio", "ass_meglio"),
+    ("va meglio", "ass_meglio"),
+    ("uguale", "ass_uguale"),
+    ("è uguale", "ass_uguale"),
+    ("peggio", "ass_peggio"),
+    ("va peggio", "ass_peggio"),
 ];
 
 /// 32 (22/12/2026) · comandi detti liberamente: parole chiave cercate nella lettura libera, quando la frase non è una di

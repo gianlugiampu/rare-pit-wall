@@ -260,9 +260,9 @@ const PAGES: Page[] = [
       also(["serena-comandi", "serena-tasti", "serena-coach", "serena-spotter"]),
   },
   {
-    id: "tab-assetto", group: "Schede", title: "Assetto (diario e diagnosi)", words: "telemetria diagnosi ibt gomme temperature pressioni altezza bloccaggi pattinamento assetto setup sottosterzo sovrasterzo commento diario molle ali barre box curva bilanciamento",
+    id: "tab-assetto", group: "Schede", title: "Assetto (diario, diagnosi e consiglio)", words: "consiglio cosa cambio modifica prova garage telemetria diagnosi ibt gomme temperature pressioni altezza bloccaggi pattinamento assetto setup sottosterzo sovrasterzo commento diario molle ali barre box curva bilanciamento",
     body: () =>
-      head("Schede", "Assetto (diario e diagnosi)", "Racconta cosa fa l'auto. I commenti di tutti, messi insieme, dicono cosa cambiare nel setup.") +
+      head("Schede", "Assetto (diario, diagnosi e consiglio)", "Racconta cosa fa l'auto: il programma controlla nella telemetria e propone una modifica al setup alla volta.") +
       steps("Come si usa", [
         "Fai almeno un <b>giro pulito</b>: da quello il programma riconosce le curve.",
         "Scheda <b>Assetto</b> → tocca la curva, scegli quando, cosa fa e quanto, poi <b>Salva nel diario</b>.",
@@ -279,7 +279,19 @@ const PAGES: Page[] = [
         ["Cosa guarda", "Sottosterzo e sovrasterzo curva per curva, bloccaggi, pattinamento, altezza da terra, temperature e pressioni delle gomme."],
         ["I tuoi commenti", "Accanto a ogni commento: verde se si vede in almeno metà dei giri, giallo se si vede in parte, grigio se non si vede. Se capita solo in alcuni giri può essere la guida e non l'assetto."],
         ["I file", "La telemetria occupa circa 80 MB ogni 20 minuti. «Tieni i riassunti e cancella i file» libera lo spazio in una volta; «Cancella da solo i file già letti» lo fa dopo ogni uscita. I file cancellati non si recuperano: non usarlo se li apri con altri programmi."],
-        ["Cosa non fa", "Non consiglia ancora cosa cambiare nel setup e non controlla i salti sui cordoli."],
+        ["Cosa non fa", "Non controlla i salti sui cordoli."],
+      ]) +
+      steps("Cosa cambio? (solo FIA F4)", [
+        "Salva un commento e finisci l'uscita: il consiglio unisce quello che hai detto e la telemetria.",
+        "Leggi la modifica proposta, il perché e cosa puoi perdere, poi <b>Provo questa</b>. Se nel garage non si può, <b>Non posso, è al limite</b>.",
+        "Cambia solo quel valore nel garage: il programma lo legge da solo.",
+        "Fai almeno 5 giri puliti e di' com'è andata: <b>Meglio</b>, <b>Uguale</b> o <b>Peggio</b>. Se non è meglio, rimetti il valore di prima e passi alla strada dopo.",
+      ]) +
+      kv("Il consiglio", [
+        ["A voce", "«Cosa cambio?», «perché?», «meglio», «uguale», «peggio». Puoi anche assegnare un tasto del volante in Voce → Comandi rapidi."],
+        ["Quando non c'è", "Se la telemetria non conferma il commento o i giri puliti sono meno di 3: può essere la guida e non l'auto."],
+        ["Setup fisso", "Propone solo la ripartizione dei freni, l'unica che puoi cambiare guidando."],
+        ["Da dove viene", "Il verso di ogni regolazione viene dal manuale iRacing della FIA F4. L'ordine e la grandezza dei passi li ha scelti il team."],
       ]) +
       kv("Cosa sapere", [
         ["Il setup", "Il programma lo legge da solo. Se cambi qualcosa ai box, il commento resta legato al setup con cui hai girato."],

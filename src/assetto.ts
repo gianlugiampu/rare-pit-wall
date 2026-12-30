@@ -8,10 +8,15 @@ type Note = { id: string; said: Said; pct: number | null; lap: number; sent: boo
 type Tyre = { out: number; mid: number; inn: number; press: number };
 type Run = { at: number; laps: number; best: number; temp: number; wet: boolean; tyres: Tyre[]; items: { level: string; title: string; text: string }[] };
 type Diag = { auto: boolean; clean: boolean; job: [number, number] | null; jobEnd: string; recording: boolean; msg: string; run: Run | null };
+/** S3 (bozza A approvata il 30/12/2026): regole e prova in corso sono in src-tauri/src/consiglio.rs */
+type Opt = { id: string; name: string; path: string; from: string; to: string; why: string; lose: string };
+type Case = { key: string; title: string; watch: string; seen: [string, string]; msg: string | null; opts: Opt[] };
+type Trial = { title: string; watch: string; name: string; path: string; from: string; to: string; set: boolean; laps: number; need: number; back: boolean; others: boolean };
+type Advice = { car: boolean; cases: Case[]; trial: Trial | null; log: [string, string][] };
 type Corner = { s: number; a: number; e: number };
 type State = {
   session: string; track: string; car: string; runLaps: number; temp: number | null; fixed: boolean | null; bias: number | null;
-  corners: Corner[]; points: [number, number][]; notes: Note[]; setup: [string, string][]; box: boolean; paired: boolean; keys: string[]; diag: Diag;
+  corners: Corner[]; points: [number, number][]; notes: Note[]; setup: [string, string][]; box: boolean; paired: boolean; keys: string[]; diag: Diag; advice: Advice;
 };
 
 const PROBLEMS: [string, string][] = [["under", "Sottosterza"], ["over", "Sovrasterza"], ["brake", "Instabile in frenata"], ["traction", "Poca trazione"], ["bottom", "Tocca il fondo"], ["kerb", "Salta sui cordoli"]];
@@ -88,6 +93,37 @@ function diag(d: Diag): string {
     ${r.tyres.some((t) => t.mid > 0) ? `<table class="as-ty"><caption>Gomme quando lavorano: temperatura in superficie e pressione a caldo</caption><thead><tr><th></th><th>Esterno</th><th>Centro</th><th>Interno</th><th>Pressione</th></tr></thead><tbody>${r.tyres.map((t, i) => `<tr><th>${wheel[i]}</th><td>${Math.round(t.out)}°</td><td>${Math.round(t.mid)}°</td><td>${Math.round(t.inn)}°</td><td>${Math.round(t.press)} kPa</td></tr>`).join("")}</tbody></table>` : ""}`;
 }
 
+/** Consiglio: problema scelto, strada scelta, elenco delle altre strade aperto */
+const tip = { key: "", id: "", open: false };
+const val = (from: string, to: string) => `<div class="as-val">${esc(from)} <em>diventa</em> ${esc(to)}</div>`;
+
+function advice(a: Advice): string {
+  const log = a.log.length ? `<div class="as-lab">Prove fatte</div><ul class="as-log">${a.log.map(([t, r]) => `<li><b>${esc(t)}</b> · ${esc(r)}</li>`).join("")}</ul>` : "";
+  if (!a.car) return `<p class="small">Per ora il consiglio c'è solo per la FIA F4.</p>`;
+  const t = a.trial;
+  if (t?.back)
+    return `<div class="as-tip"><b>${esc(t.name)}: rimetti il valore di prima</b><div class="as-val">${esc(t.from)}</div><p>Nel garage: <b>${esc(t.path)}</b>. Quando il programma lo legge ti propone la strada dopo.</p><div class="as-act"><button type="button" class="ghost" data-ans="stop">L'ho rimesso</button></div></div>${log}`;
+  if (t) {
+    const go = t.set && t.laps > 0;
+    const li = (ok: boolean, h: string) => `<li class="${ok ? "ok" : ""}"><span>${h}</span></li>`;
+    return `<div class="as-head"><b>${esc(t.title)}</b></div><div class="as-tip"><b>Prova in corso: ${esc(t.name)}</b>${val(t.from, t.to)}
+      <ol class="as-steps">${li(t.set, `${esc(t.path)}: metti <b>${esc(t.to)}</b>. ${t.set ? "Il programma l'ha letto." : "Non toccare altro, così si capisce cosa fa."}`)}${li(t.laps >= t.need, `Fai almeno <b>${t.need} giri</b> puliti. Fatti: ${t.laps}.`)}${li(false, `Di' com'è andata. Guarda qui: ${esc(t.watch)}.`)}</ol>
+      ${t.others ? `<p class="as-dmsg">Nel setup è cambiato anche altro: così non si capisce quale modifica ha funzionato.</p>` : ""}
+      <div class="as-act">${go ? `<button type="button" class="${t.laps >= t.need ? "" : "ghost"}" data-ans="yes">Meglio, la tengo</button><button type="button" class="ghost" data-ans="eq">Uguale</button><button type="button" class="ghost" data-ans="no">Peggio</button>` : ""}<button type="button" class="ghost" data-ans="stop">Lascia stare</button></div></div>${log}`;
+  }
+  const c = a.cases.find((x) => x.key === tip.key) ?? a.cases[0];
+  if (!c) return `<p class="small">Salva un commento nel diario: il consiglio parte da lì e dalla telemetria.</p>${log}`;
+  const more = a.cases.length > 1 ? `<div class="as-pick" role="group" aria-label="Problema">${a.cases.map((x) => `<button type="button" data-case="${x.key}" class="${x === c ? "on" : ""}" aria-pressed="${x === c}">${esc(x.title)}</button>`).join("")}</div>` : "";
+  const head = `${more}<div class="as-head">${more ? "" : `<b>${esc(c.title)}</b>`}<small class="as-seen ${c.seen[0]}">Telemetria: ${esc(c.seen[1])}</small></div>`;
+  if (c.msg) return `${head}<div class="as-warn">${esc(c.msg)}</div>${log}`;
+  const o = c.opts.find((x) => x.id === tip.id) ?? c.opts[0];
+  const rest = c.opts.filter((x) => x !== o);
+  return `${head}<div class="as-tip"><b>${esc(o.name)}</b>${val(o.from, o.to)}
+    <dl><dt>Perché</dt><dd>${esc(o.why)}</dd><dt>Cosa puoi perdere</dt><dd>${esc(o.lose)}</dd><dt>Cosa guardare</dt><dd>${esc(c.watch)}: è lì che deve migliorare.</dd></dl>
+    <div class="as-act"><button type="button" data-try="${o.id}" data-key="${c.key}">Provo questa</button><button type="button" class="ghost" data-lim="${o.id}" data-key="${c.key}">Non posso, è al limite</button></div></div>
+    ${rest.length ? `<details class="as-oth" ${tip.open ? "open" : ""}><summary>Altre strade (${rest.length})</summary>${rest.map((x) => `<div class="as-row"><b>${esc(x.name)}: ${esc(x.from)} diventa ${esc(x.to)}</b><span>${esc(x.why)}</span><button type="button" class="ghost" data-opt="${x.id}">Scegli questa</button></div>`).join("")}</details>` : ""}${log}`;
+}
+
 /** File di telemetria sul PC: quanti sono, quanto pesano, a che punto è la pulizia */
 let filesAt = "";
 async function files(d: Diag) {
@@ -111,7 +147,7 @@ const buttons = (list: [string, string][], attr: string, sel: string, off = fals
 function draw() {
   if (!st) return;
   const s = st;
-  const key = JSON.stringify([s, pick]);
+  const key = JSON.stringify([s, pick, tip.key, tip.id]);
   if (key === drawn) return; // niente di nuovo: non si tocca la pagina (resta il punto scelto con la tastiera)
   drawn = key;
   const none = !s.track;
@@ -144,6 +180,7 @@ function draw() {
       .join("") || `<p class="small">Ancora nessun commento.</p>`;
   $("as-setup").innerHTML = s.setup.length ? `Setup di questi giri: ${s.setup.map(([k, v]) => `${k} <b>${esc(v)}</b>`).join(", ")}. Il programma lo legge da solo.` : "";
   $("as-diag").innerHTML = diag(s.diag);
+  $("as-tip").innerHTML = advice(s.advice);
   if (had) $("as-body").querySelector<HTMLElement>(`[data-${had[0]}="${had[1]}"]`)?.focus();
 }
 
@@ -155,7 +192,7 @@ async function refresh() {
 export function initAssetto() {
   const pane = $("pane-assetto");
   const act = (t: HTMLElement) => {
-    const b = t.closest<HTMLElement>("[data-c],[data-place],[data-phase],[data-prob],[data-force],[data-del]");
+    const b = t.closest<HTMLElement>("[data-c],[data-place],[data-phase],[data-prob],[data-force],[data-del],[data-case],[data-opt],[data-try],[data-lim],[data-ans]");
     if (!b) return;
     const d = b.dataset;
     if (d.c) [pick.place, pick.corner] = ["corner", Number(d.c)];
@@ -164,6 +201,12 @@ export function initAssetto() {
     else if (d.prob) pick.problem = d.prob;
     else if (d.force) pick.strength = Number(d.force);
     else if (d.del) invoke("assetto_remove", { id: d.del }).then(refresh);
+    else if (d.case) [tip.key, tip.id] = [d.case, ""];
+    else if (d.opt) [tip.id, tip.open] = [d.opt, false];
+    else if (d.try || d.lim) {
+      tip.id = "";
+      invoke("assetto_try", { problem: d.key, id: d.try ?? d.lim, limit: !!d.lim }).then(refresh);
+    } else if (d.ans) invoke("assetto_answer", { result: d.ans }).then(refresh);
     draw();
   };
   pane.addEventListener("click", (e) => act(e.target as HTMLElement));
@@ -173,6 +216,10 @@ export function initAssetto() {
       act(e.target as HTMLElement);
     }
   });
+  pane.addEventListener("toggle", (e) => {
+    const d = e.target as HTMLDetailsElement;
+    if (d.classList.contains("as-oth")) tip.open = d.open;
+  }, true);
   $("as-save").addEventListener("click", async () => {
     const msg = $("as-msg");
     try {
