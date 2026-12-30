@@ -5,6 +5,7 @@
 mod allenamento;
 mod assetto;
 mod consiglio;
+mod confronto;
 mod ascolto;
 mod clips;
 pub mod coach;

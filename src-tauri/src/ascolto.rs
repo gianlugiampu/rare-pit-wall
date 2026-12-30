@@ -302,6 +302,12 @@ pub const FRASI: &[(&str, &str)] = &[
     ("è uguale", "ass_uguale"),
     ("peggio", "ass_peggio"),
     ("va peggio", "ass_peggio"),
+    ("com'è andata", "ass_confronto"),
+    ("com'è andata la modifica", "ass_confronto"),
+    ("la tengo", "ass_tengo"),
+    ("tengo la modifica", "ass_tengo"),
+    ("torno a prima", "ass_torno"),
+    ("torno al setup di prima", "ass_torno"),
 ];
 
 /// 32 (22/12/2026) · comandi detti liberamente: parole chiave cercate nella lettura libera, quando la frase non è una di

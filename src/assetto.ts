@@ -11,7 +11,14 @@ type Diag = { auto: boolean; clean: boolean; job: [number, number] | null; jobEn
 /** S3 (bozza A approvata il 30/12/2026): regole e prova in corso sono in src-tauri/src/consiglio.rs */
 type Opt = { id: string; name: string; path: string; from: string; to: string; why: string; lose: string };
 type Case = { key: string; title: string; watch: string; seen: [string, string]; msg: string | null; opts: Opt[] };
-type Trial = { title: string; watch: string; name: string; path: string; from: string; to: string; set: boolean; laps: number; need: number; back: boolean; others: boolean };
+/** Confronto tra i giri prima e dopo la modifica (src-tauri/src/confronto.rs) */
+type Side = { laps: number; temp: number; fuel: number };
+type Cmp = {
+  kind: "yes" | "no" | "mix" | "unk" | "bad"; title: string; text: string; a: Side; b: Side;
+  rows: { name: string; value: string; level: string; word: string }[];
+  turns: { n: number; d: number; lim: number; a: number; b: number; focus: boolean }[];
+};
+type Trial = { feel: string; cmp: Cmp | null;  title: string; watch: string; name: string; path: string; from: string; to: string; set: boolean; laps: number; need: number; back: boolean; others: boolean };
 type Advice = { car: boolean; cases: Case[]; trial: Trial | null; log: [string, string][] };
 type Corner = { s: number; a: number; e: number };
 type State = {
@@ -94,8 +101,36 @@ function diag(d: Diag): string {
 }
 
 /** Consiglio: problema scelto, strada scelta, elenco delle altre strade aperto */
-const tip = { key: "", id: "", open: false };
+const tip = { key: "", id: "", open: false, turns: false };
 const val = (from: string, to: string) => `<div class="as-val">${esc(from)} <em>diventa</em> ${esc(to)}</div>`;
+
+const FEEL: Record<string, string> = { yes: "meglio", eq: "uguale", no: "peggio" };
+const ans = (k: string, text: string, main = false) => `<button type="button" class="${main ? "" : "ghost"}" data-ans="${k}">${text}</button>`;
+
+/** Verdetto in evidenza, segnali sotto, curve chiuse (bozza A scelta da Gianluca il 30/12/2026) */
+function verdict(t: Trial, c: Cmp): string {
+  const side = (name: string, v: string, s: Side) =>
+    `<div><b>${name}</b> · ${esc(v)}<small>${s.laps} gir${s.laps === 1 ? "o pulito" : "i puliti"} · pista ${Math.round(s.temp)}° · ${s.fuel.toFixed(1).replace(".", ",")} litri</small></div>`;
+  const max = Math.max(0.25, ...c.turns.map((x) => Math.max(Math.abs(x.d), x.lim))), pct = (x: number) => ((Math.abs(x) / max) * 50).toFixed(1);
+  const turns = c.turns.some((x) => x.lim > 0)
+    ? `<details class="as-turns" ${tip.turns ? "open" : ""}><summary>Curva per curva</summary>${c.turns
+        .map((x) => {
+          const lv = Math.abs(x.d) < x.lim ? "" : x.d < 0 ? "g" : "b";
+          return `<div class="${x.focus ? "me" : ""}"><b>Curva ${x.n}</b><span class="as-bar"><u style="width:${2 * Number(pct(x.lim))}%"></u><i class="${lv}" style="width:${pct(x.d)}%;${x.d < 0 ? "right" : "left"}:50%"></i></span><span>${x.d > 0.004 ? "+" : x.d < -0.004 ? "−" : ""}${Math.abs(x.d).toFixed(2).replace(".", ",")} s</span></div>`;
+        })
+        .join("")}<p class="small">A sinistra più veloce, a destra più lenta. Dentro la fascia grigia è la variazione normale tra i tuoi giri: non conta. In viola le curve del tuo commento.</p></details>`
+    : "";
+  const act = c.kind === "yes" ? ans("keep", "Tengo la nuova", true) + ans("back", "Torno a prima")
+    : c.kind === "no" ? ans("back", "Torno a prima", true) + ans("keep", "Tengo la nuova")
+    : c.kind === "mix" ? ans("keep", "Tengo la nuova") + ans("back", "Torno a prima")
+    : ans("more", c.kind === "bad" && c.rows.length === 0 && c.title.startsWith("Confronto") ? "Rifaccio la prova" : "Faccio altri giri", true) + ans("back", "Torno a prima") + ans("keep", "La tengo lo stesso");
+  return `<div class="as-head"><b>${esc(t.title)}</b><small class="as-seen">${esc(t.name)}: ${esc(t.from)} diventa ${esc(t.to)}</small></div>
+    <div class="as-ab">${side("Prima", t.from, c.a)}${side("Dopo", t.to, c.b)}</div>
+    <div class="as-tip"><div class="as-verd">${esc(c.title)}</div><p>${esc(c.text)}</p>
+      ${c.rows.length ? `<table class="as-sig"><thead><tr><th></th><th>Prima e dopo</th><th>Segnale</th></tr></thead><tbody>${c.rows.map((r) => `<tr><th>${esc(r.name)}</th><td>${esc(r.value)}</td><td class="${r.level}">${r.word}</td></tr>`).join("")}</tbody></table>` : ""}
+      ${t.others ? `<p class="as-dmsg">Nel setup è cambiato anche altro: così non si capisce quale modifica ha funzionato.</p>` : ""}
+      <div class="as-act">${act}</div></div>${turns}`;
+}
 
 function advice(a: Advice): string {
   const log = a.log.length ? `<div class="as-lab">Prove fatte</div><ul class="as-log">${a.log.map(([t, r]) => `<li><b>${esc(t)}</b> · ${esc(r)}</li>`).join("")}</ul>` : "";
@@ -103,13 +138,14 @@ function advice(a: Advice): string {
   const t = a.trial;
   if (t?.back)
     return `<div class="as-tip"><b>${esc(t.name)}: rimetti il valore di prima</b><div class="as-val">${esc(t.from)}</div><p>Nel garage: <b>${esc(t.path)}</b>. Quando il programma lo legge ti propone la strada dopo.</p><div class="as-act"><button type="button" class="ghost" data-ans="stop">L'ho rimesso</button></div></div>${log}`;
+  if (t?.cmp) return verdict(t, t.cmp) + log;
   if (t) {
-    const go = t.set && t.laps > 0;
+    const go = t.set && t.laps > 0 && !t.feel;
     const li = (ok: boolean, h: string) => `<li class="${ok ? "ok" : ""}"><span>${h}</span></li>`;
     return `<div class="as-head"><b>${esc(t.title)}</b></div><div class="as-tip"><b>Prova in corso: ${esc(t.name)}</b>${val(t.from, t.to)}
-      <ol class="as-steps">${li(t.set, `${esc(t.path)}: metti <b>${esc(t.to)}</b>. ${t.set ? "Il programma l'ha letto." : "Non toccare altro, così si capisce cosa fa."}`)}${li(t.laps >= t.need, `Fai almeno <b>${t.need} giri</b> puliti. Fatti: ${t.laps}.`)}${li(false, `Di' com'è andata. Guarda qui: ${esc(t.watch)}.`)}</ol>
+      <ol class="as-steps">${li(t.set, `${esc(t.path)}: metti <b>${esc(t.to)}</b>. ${t.set ? "Il programma l'ha letto." : "Non toccare altro, così si capisce cosa fa."}`)}${li(t.laps >= t.need, `Fai almeno <b>${t.need} giri</b> puliti. Fatti: ${t.laps}.`)}${li(!!t.feel, t.feel ? `Per te va <b>${FEEL[t.feel]}</b>. Il confronto arriva quando esci dall'auto, con la telemetria accesa.` : `Di' com'è andata. Guarda qui: ${esc(t.watch)}. Poi il programma confronta i giri prima e dopo.`)}</ol>
       ${t.others ? `<p class="as-dmsg">Nel setup è cambiato anche altro: così non si capisce quale modifica ha funzionato.</p>` : ""}
-      <div class="as-act">${go ? `<button type="button" class="${t.laps >= t.need ? "" : "ghost"}" data-ans="yes">Meglio, la tengo</button><button type="button" class="ghost" data-ans="eq">Uguale</button><button type="button" class="ghost" data-ans="no">Peggio</button>` : ""}<button type="button" class="ghost" data-ans="stop">Lascia stare</button></div></div>${log}`;
+      <div class="as-act">${go ? `${ans("yes", "Meglio") + ans("eq", "Uguale") + ans("no", "Peggio")}` : t.set && t.feel ? ans("keep", "Tengo la nuova") + ans("back", "Torno a prima") + ans("more", "Faccio altri giri") : ""}<button type="button" class="ghost" data-ans="stop">Lascia stare</button></div></div>${log}`;
   }
   const c = a.cases.find((x) => x.key === tip.key) ?? a.cases[0];
   if (!c) return `<p class="small">Salva un commento nel diario: il consiglio parte da lì e dalla telemetria.</p>${log}`;
@@ -219,6 +255,7 @@ export function initAssetto() {
   pane.addEventListener("toggle", (e) => {
     const d = e.target as HTMLDetailsElement;
     if (d.classList.contains("as-oth")) tip.open = d.open;
+    if (d.classList.contains("as-turns")) tip.turns = d.open;
   }, true);
   $("as-save").addEventListener("click", async () => {
     const msg = $("as-msg");

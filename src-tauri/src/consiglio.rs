@@ -183,6 +183,12 @@ pub struct Trial {
     /// non è andata meglio: si aspetta che rimetta il valore di prima
     pub back: bool,
     pub others: bool,
+    /// S4: quando è cominciata, commento e punto del giro (per confrontare i giri prima e dopo)
+    pub at: u64,
+    pub said: crate::assetto::Said,
+    pub pct: Option<f64>,
+    /// parere del pilota: "yes" | "eq" | "no", vuoto = non ancora detto
+    pub feel: String,
 }
 
 /// Una prova finita
@@ -199,6 +205,9 @@ pub struct Try {
     pub to: f64,
     /// "yes" | "eq" | "no" | "lim"
     pub result: String,
+    /// S4: cosa diceva il confronto (vuoto = non c'era) e il parere del pilota
+    pub verdict: String,
+    pub feel: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -272,7 +281,7 @@ impl Book {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub fn start(&mut self, o: &Opt, n: &Now, problem: &str, note: &str, title: &str, watch: &str) {
+    pub fn start(&mut self, o: &Opt, n: &Now, problem: &str, note: &str, title: &str, watch: &str, said: &crate::assetto::Said, pct: Option<f64>) {
         self.trial = Some(Trial {
             car: n.car,
             track: n.track,
@@ -284,13 +293,16 @@ impl Book {
             from: o.nums.0,
             to: o.nums.1,
             base: n.values.clone(),
+            at: n.at,
+            said: said.clone(),
+            pct,
             ..Default::default()
         });
     }
 
     /// Modifica impossibile: si salta
     pub fn limit(&mut self, o: &Opt, n: &Now, problem: &str, note: &str) {
-        self.log(Try { at: n.at, car: n.car, track: n.track, note: note.into(), problem: problem.into(), adj: o.id.into(), from: o.nums.0, to: o.nums.1, result: "lim".into() });
+        self.log(Try { at: n.at, car: n.car, track: n.track, note: note.into(), problem: problem.into(), adj: o.id.into(), from: o.nums.0, to: o.nums.1, result: "lim".into(), ..Default::default() });
     }
 
     /// Prova di questa pista e di quest'auto
@@ -335,11 +347,24 @@ impl Book {
         }
     }
 
-    /// Com'è andata: "yes" si tiene, "eq" e "no" si rimette com'era. None = non c'è niente da giudicare
-    pub fn answer(&mut self, result: &str, car: i64, track: i64, at: u64) -> Option<Trial> {
-        let t = self.running(car, track).filter(|t| t.set && t.laps > 0 && !t.back && ["yes", "eq", "no"].contains(&result))?.clone();
-        self.log(Try { at, car, track, note: t.note.clone(), problem: t.problem.clone(), adj: t.adj.clone(), from: t.from, to: t.to, result: result.into() });
-        if result == "yes" {
+    /// Parere del pilota: "yes" | "eq" | "no"; "" = fa altri giri. false = non c'è niente da giudicare
+    pub fn feel(&mut self, feel: &str, car: i64, track: i64) -> bool {
+        let Some(t) = self.trial.as_mut().filter(|t| t.car == car && t.track == track && t.set && !t.back) else { return false };
+        if feel.is_empty() {
+            t.laps = 0;
+        } else if t.laps == 0 && t.feel.is_empty() || !["yes", "eq", "no"].contains(&feel) {
+            return false;
+        }
+        t.feel = feel.into();
+        true
+    }
+
+    /// Il pilota decide: si tiene, oppure si rimette com'era. None = la modifica non è montata
+    pub fn decide(&mut self, keep: bool, verdict: &str, car: i64, track: i64, at: u64) -> Option<Trial> {
+        let t = self.running(car, track).filter(|t| t.set && !t.back)?.clone();
+        let result = if keep { "yes" } else if t.feel == "eq" { "eq" } else { "no" };
+        self.log(Try { at, car, track, note: t.note.clone(), problem: t.problem.clone(), adj: t.adj.clone(), from: t.from, to: t.to, result: result.into(), verdict: verdict.into(), feel: t.feel.clone() });
+        if keep {
             self.trial = None;
         } else if let Some(x) = self.trial.as_mut() {
             x.back = true;
@@ -361,9 +386,9 @@ impl Book {
             .filter_map(|t| {
                 let a = adj(&t.adj)?;
                 let r = match t.result.as_str() {
-                    "yes" => "Meglio, tenuta",
-                    "eq" => "Uguale, scartata",
-                    "no" => "Peggio, scartata",
+                    "yes" => "Tenuta",
+                    "eq" => "Uguale, tolta",
+                    "no" => "Tolta",
                     _ => "Al limite, saltata",
                 };
                 Some((format!("{}: {} diventa {}", a.name, a.show(t.from, false), a.show(t.to, true)), r))
@@ -373,11 +398,22 @@ impl Book {
 }
 
 impl Trial {
+    /// L'uscita è con il setup di prima (false) o con quello nuovo (true)? None = un altro setup
+    pub fn side(&self, d: &crate::diagnosi::Diag) -> Option<bool> {
+        let a = adj(&self.adj)?;
+        let x = a.read(&d.values, (d.bias > 0.0).then_some(d.bias))?;
+        let near = |y: f64| (x - y).abs() < a.step * 0.4;
+        if near(self.to) {
+            return Some(true);
+        }
+        let same = self.base.keys().chain(d.values.keys()).all(|k| a.keys.contains(&k.as_str()) || derived(k, a.id) || self.base.get(k) == d.values.get(k));
+        (near(self.from) && same).then_some(false)
+    }
     pub fn json(&self, fixed: bool) -> serde_json::Value {
         let Some(a) = adj(&self.adj) else { return serde_json::Value::Null };
         serde_json::json!({
             "title": self.title, "watch": self.watch, "name": a.name, "path": if fixed { "In macchina, con i tasti del bilanciamento freni" } else { a.path },
-            "from": a.show(self.from, self.back), "to": a.show(self.to, true), "set": self.set, "laps": self.laps, "need": LAPS, "back": self.back, "others": self.others,
+            "from": a.show(self.from, self.back), "to": a.show(self.to, true), "set": self.set, "laps": self.laps, "need": LAPS, "back": self.back, "feel": self.feel, "others": self.others,
         })
     }
     pub fn say(&self) -> String {
@@ -471,9 +507,9 @@ mod tests {
         let (mut b, base) = (Book::default(), setup());
         let n = now(&base);
         let o = b.options("under_slow", &n);
-        b.start(&o[0], &n, "under_slow", "nota1", "Curva 5", "Curva 5");
+        b.start(&o[0], &n, "under_slow", "nota1", "Curva 5", "Curva 5", &Default::default(), None);
         // niente ancora cambiato: non si contano giri e non si giudica
-        assert!(!b.read(F4, 1, &base, None) && !b.lap(F4, 1) && b.answer("yes", F4, 1, 5).is_none());
+        assert!(!b.read(F4, 1, &base, None) && !b.lap(F4, 1) && !b.feel("yes", F4, 1) && b.decide(true, "", F4, 1, 5).is_none());
         let mut v = base.clone();
         v.insert("Chassis > Front > ArbBlade".into(), "4".into());
         v.insert("Chassis > LeftFront > RideHeight".into(), "20.4 mm".into());
@@ -485,8 +521,10 @@ mod tests {
         assert!(b.read(F4, 1, &v, None) && b.trial.as_ref().unwrap().others);
         // altra pista: non conta
         assert!(!b.lap(F4, 2) && b.lap(F4, 1));
-        assert!(b.answer("no", F4, 1, 1_000_000).is_some());
-        assert!(b.answer("no", F4, 1, 1_000_000).is_none()); // una volta sola
+        // parere, altri giri, di nuovo parere
+        assert!(b.feel("yes", F4, 1) && b.feel("", F4, 1) && !b.feel("no", F4, 1) && b.lap(F4, 1) && b.feel("no", F4, 1));
+        assert!(b.decide(false, "no", F4, 1, 1_000_000).is_some());
+        assert!(b.decide(false, "no", F4, 1, 1_000_000).is_none()); // una volta sola
         assert!(b.trial.as_ref().unwrap().say().contains("rimetti barra antirollio anteriore a 5"));
         assert!(b.read(F4, 1, &base, None) && b.trial.is_none());
         assert_eq!(ids(&b.options("under_slow", &n)), ["rarb", "fspr"]);
@@ -500,13 +538,13 @@ mod tests {
         assert!(ids(&b.options("under_slow", &n)).contains(&"rarb"));
         // meglio: il commento è risolto
         let o = b.options("under_slow", &n);
-        b.start(&o[0], &n, "under_slow", "nota1", "", "");
+        b.start(&o[0], &n, "under_slow", "nota1", "", "", &Default::default(), None);
         v = base.clone();
         v.insert("Chassis > Rear > ArbBlade".into(), "4".into());
         b.read(F4, 1, &v, None);
         b.lap(F4, 1);
-        assert!(b.answer("yes", F4, 1, 1_000_001).is_some() && b.trial.is_none() && b.solved_after("under_slow", F4, 1, 900_000) && !b.solved_after("under_slow", F4, 1, 1_000_001));
-        assert_eq!(b.history(F4, 1, 1_000_002)[0], ("Barra antirollio posteriore: 3 diventa 4".to_string(), "Meglio, tenuta"));
+        assert!(b.feel("yes", F4, 1) && b.decide(true, "yes", F4, 1, 1_000_001).is_some() && b.trial.is_none() && b.solved_after("under_slow", F4, 1, 900_000) && !b.solved_after("under_slow", F4, 1, 1_000_001));
+        assert_eq!(b.history(F4, 1, 1_000_002)[0], ("Barra antirollio posteriore: 3 diventa 4".to_string(), "Tenuta"));
         assert_eq!(b.history(F4, 1, 1_000_002).len(), 3);
         // si salva e si rilegge
         let t = serde_json::to_string(&b).unwrap();

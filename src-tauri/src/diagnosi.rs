@@ -82,6 +82,10 @@ pub struct Diag {
     /// grandezza del file letto: se è cambiata il file non si cancella
     pub size: u64,
     pub sent: bool,
+    /// S4: per ogni giro usato, i millisecondi di ogni sessantesimo di pista (per confrontare due uscite curva per curva)
+    pub splits: Vec<Vec<u16>>,
+    /// ripartizione dei freni usata in macchina (0 = l'auto non la dice)
+    pub bias: f32,
 }
 
 /// Nel JSON un numero che non c'è diventa «null»: si rilegge come NaN invece di perdere tutto l'archivio
@@ -123,8 +127,32 @@ fn median(mut v: Vec<f32>) -> f32 {
     v[v.len() / 2]
 }
 
+/// Tempi di un giro in tratti uguali di pista
+const PARTS: usize = 60;
+fn splits(pct: &[f32], rate: f64, l: &LapAt) -> Vec<u16> {
+    // istante in cui si passa ogni punto, tra una lettura e l'altra
+    let mut at = Vec::with_capacity(PARTS + 1);
+    let mut j = l.a;
+    at.push(0.0);
+    for k in 1..PARTS {
+        let x = k as f32 / PARTS as f32;
+        while j + 1 < l.b && pct[j + 1] < x {
+            j += 1;
+        }
+        let (p, q) = (pct[j], pct[(j + 1).min(l.b - 1)]);
+        let f = if q > p { ((x - p) / (q - p)).clamp(0.0, 1.0) as f64 } else { 0.0 };
+        at.push(((j - l.a) as f64 + f) / rate);
+    }
+    at.push(l.secs);
+    at.windows(2).map(|w| ((w[1] - w[0]).max(0.0) * 1000.0).round().min(65_000.0) as u16).collect()
+}
+
 pub fn analyze(t: &Tel) -> Result<Diag, String> {
     let (all, whole) = ibt::laps(t);
+    analyze_laps(t, all, whole)
+}
+
+fn analyze_laps(t: &Tel, all: Vec<LapAt>, whole: usize) -> Result<Diag, String> {
     if all.len() < MIN_LAPS {
         return Err(format!("Per la diagnosi servono almeno {MIN_LAPS} giri puliti di fila o quasi: in questa uscita sono {}.", all.len()));
     }
@@ -145,6 +173,12 @@ pub fn analyze(t: &Tel) -> Result<Diag, String> {
     let f = t.c("FuelLevel");
     if f.len() == t.n {
         d.fuel = [f[use_laps[0].a], f[use_laps.last().unwrap().b - 1]];
+    }
+
+    d.splits = use_laps.iter().take(30).map(|l| splits(t.c("LapDistPct"), t.rate, l)).collect();
+    let bb = t.c("dcBrakeBias");
+    if bb.len() == t.n {
+        d.bias = median(ix().step_by(30).map(|i| bb[i]).collect());
     }
 
     // gomme: solo quando la ruota è all'esterno della curva (LatAccel positivo = curva a sinistra)
@@ -273,7 +307,7 @@ fn list(v: &[usize]) -> String {
         [a @ .., b] => format!("{} e {b}", a.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(", ")),
     }
 }
-fn corners(v: &[usize]) -> String {
+pub fn corners(v: &[usize]) -> String {
     format!("{} {}", if v.len() == 1 { "curva" } else { "curve" }, list(v))
 }
 fn comma(x: f32) -> String {
@@ -293,6 +327,23 @@ const NAMES: [&str; 4] = ["anteriore sinistra", "anteriore destra", "posteriore 
 impl Diag {
     fn pick(&self, f: impl Fn(&Zone) -> f64) -> Vec<usize> {
         self.zones.iter().filter(|z| f(z) >= YES).map(|z| z.n).collect()
+    }
+
+    /// giri su cui sono fatti i conti
+    pub fn used(&self) -> usize {
+        if self.laps >= MIN_LAPS + 2 { self.laps - 2 } else { self.laps }
+    }
+
+    /// La curva è tra quelle del commento? (lente e veloci: metà più lenta e metà più veloce)
+    pub fn of_place(&self, place: &str, z: &Zone) -> bool {
+        let mut sp: Vec<f64> = self.zones.iter().map(|z| z.min_spd).collect();
+        sp.sort_by(|a, b| a.total_cmp(b));
+        let mid = sp.get(sp.len().saturating_sub(1) / 2).copied().unwrap_or(0.0);
+        match place {
+            "slow" => z.min_spd <= mid,
+            "fast" => z.min_spd > mid,
+            _ => true,
+        }
     }
 
     /// Cosa si vede nell'uscita, le cose da guardare per prime
@@ -385,7 +436,7 @@ impl Diag {
     }
 
     /// La curva del commento. Vale il punto del giro: il numero può cambiare con il giro di riferimento
-    fn corner(&self, said: &crate::assetto::Said, pct: Option<f64>) -> Option<&Zone> {
+    pub fn corner(&self, said: &crate::assetto::Said, pct: Option<f64>) -> Option<&Zone> {
         match pct {
             Some(p) => self.zones.iter().filter(|z| p >= z.s - 0.02 && p <= z.e + 0.02).min_by(|a, b| (a.apex - p).abs().total_cmp(&(b.apex - p).abs())),
             None => self.zones.get(said.corner.max(1) as usize - 1),
@@ -588,7 +639,15 @@ fn read_run(app: &AppHandle, p: &Path) {
     let Some(r) = summary(p) else { return };
     match r {
         Ok(d) => {
+            let (track, car, at) = (d.track_id, d.car_id, d.at);
             with(|s| keep(s, d));
+            // riassunti delle versioni prima, senza i tempi curva per curva: se il file c'è ancora si rilegge
+            let old: Vec<String> = with(|s| s.runs.iter().filter(|r| r.track_id == track && r.car_id == car && r.splits.is_empty() && at - r.at < 6 * 3600).map(|r| r.file.clone()).collect());
+            for f in old {
+                if let Some(Ok(n)) = p.parent().and_then(|d| summary(&d.join(f))) {
+                    with(|s| keep(s, n));
+                }
+            }
             save();
             send(app);
         }
@@ -748,7 +807,12 @@ fn send(app: &AppHandle) {
                 .post(format!("{}/api/pitwall/setup-runs", crate::SITE))
                 .bearer_auth(token.clone())
                 .timeout(Duration::from_secs(20))
-                .json(&serde_json::json!({ "runs": runs }))
+                .json(&serde_json::json!({ "runs": runs.iter().map(|r| {
+                    let mut v = serde_json::to_value(r).unwrap_or_default();
+                    // i tempi dei tratti servono solo qui
+                    if let Some(o) = v.as_object_mut() { o.remove("splits"); }
+                    v
+                }).collect::<Vec<_>>() }))
                 .send()
                 .await;
             if !res.map(|r| r.status().is_success()).unwrap_or(false) {
@@ -806,6 +870,11 @@ pub fn state(track: i64, car: i64) -> serde_json::Value {
             "run": d.map(|d| serde_json::json!({ "at": d.at, "laps": d.laps, "best": d.best, "temp": d.temp, "wet": d.wet, "tyres": d.tyres, "items": d.items() })),
         })
     })
+}
+
+/// S4 · uscite con questa pista e quest'auto da un certo momento, in ordine
+pub fn since(track: i64, car: i64, at: i64) -> Vec<Diag> {
+    with(|s| s.runs.iter().filter(|d| d.track_id == track && d.car_id == car && d.at >= at).cloned().collect())
 }
 
 /// Confronto di un commento con l'uscita a cui si riferisce: la più recente cominciata prima del commento
@@ -892,6 +961,51 @@ mod tests {
                 });
             }
         });
+    }
+    /// Stesso setup, stessa uscita divisa in due: il confronto non deve dire né meglio né peggio (solo lettura)
+    #[test]
+    #[ignore]
+    fn confronto_senza_modifiche() {
+        let max: usize = std::env::var("IBT_MAX").ok().and_then(|x| x.parse().ok()).unwrap_or(40);
+        let mut fs: Vec<_> = std::fs::read_dir(ibt::dir().unwrap()).unwrap().flatten().map(|e| e.path()).filter(|p| p.file_name().unwrap().to_string_lossy().starts_with("formulair04")).filter(|p| (25_000_000..250_000_000).contains(&std::fs::metadata(p).unwrap().len())).collect();
+        fs.sort();
+        let step = (fs.len() / max).max(1);
+        let fs: Vec<_> = fs.into_iter().step_by(step).collect();
+        let tot = Mutex::new(std::collections::BTreeMap::<String, usize>::new());
+        std::thread::scope(|sc| {
+            for part in 0..4 {
+                let (fs, tot) = (&fs, &tot);
+                sc.spawn(move || {
+                    for p in fs.iter().skip(part).step_by(4) {
+                        let Some(t) = ibt::read(p) else { continue };
+                        let (all, whole) = ibt::laps(&t);
+                        if all.len() < 6 {
+                            continue;
+                        }
+                        let (x, y) = all.split_at(all.len() / 2);
+                        let (Ok(mut a), Ok(mut b)) = (analyze_laps(&t, x.to_vec(), whole), analyze_laps(&t, y.to_vec(), whole)) else { continue };
+                        // le uscite lunghe sono poche: si provano anche metà con 3 o 4 giri, più difficili
+                        (a.laps, b.laps) = (a.laps.max(5), b.laps.max(5));
+                        let ms: i64 = a.splits[0].iter().map(|x| *x as i64).sum();
+                        assert!((ms as f64 / 1000.0 - x[if x.len() >= MIN_LAPS + 2 { 2 } else { 0 }].secs).abs() < 0.1);
+                        *tot.lock().unwrap().entry(format!("uscite con {} giri", all.len())).or_default() += 1;
+                        for z in &a.zones {
+                            for k in ["under", "over"] {
+                                for feel in ["yes", "no"] {
+                                    let s = crate::assetto::Said { problem: k.into(), place: "corner".into(), corner: z.n as i32, ..Default::default() };
+                                    let c = crate::confronto::compare(&[a.clone()], &[b.clone()], &s, None, feel).unwrap();
+                                    *tot.lock().unwrap().entry(format!("{feel} {}", if c.kind == "bad" { c.title.clone() } else { c.kind.into() })).or_default() += 1;
+                                    for r in c.rows.iter().filter(|r| !r.level.is_empty() && feel == "yes" && k == "under" && r.name != "Il tuo parere") {
+                                        *tot.lock().unwrap().entry(format!("  segnale {} {}", r.name.split(" in curva").next().unwrap(), r.level)).or_default() += 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+        println!("{:#?}", tot.lock().unwrap());
     }
     /// Quante curve segnala il Coach sui file veri (lette 20 volte al secondo, come dal vivo): lente e veloci
     #[test]

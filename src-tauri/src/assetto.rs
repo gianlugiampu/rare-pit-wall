@@ -757,6 +757,8 @@ struct Case {
     key: String,
     title: String,
     watch: String,
+    said: Said,
+    pct: Option<f64>,
     /// (colore, frase) della telemetria
     seen: (&'static str, String),
     /// perché non c'è un consiglio
@@ -804,12 +806,12 @@ impl Store {
             let phase = words(&PHASES, &s.phase);
             let watch = capital(&if phase.is_empty() { s.place_words() } else { format!("{}, {phase}", s.place_words()) });
             let opts = if stop.is_some() { vec![] } else { self.advice.options(&key, &now) };
-            out.push(Case { note: n.id.clone(), key, title: capital(&s.text()), watch, seen: seen.unwrap_or(("na", "non ancora arrivata".into())), stop, opts });
+            out.push(Case { note: n.id.clone(), key, title: capital(&s.text()), watch, said: s.clone(), pct: n.pct, seen: seen.unwrap_or(("na", "non ancora arrivata".into())), stop, opts });
         }
         if let Some((run, z, x)) = crate::diagnosi::locks(now.track, now.car, at) {
             if !self.advice.solved_after("lock", now.car, now.track, run) {
                 let opts = self.advice.options("lock", &now);
-                out.push(Case { note: String::new(), key: "lock".into(), title: format!("{}: blocca le anteriori", capital(&z)), watch: format!("Frenata di {z}"), seen: ("yes", format!("si vede, nel {:.0}% dei giri", (x * 100.0).min(100.0))), stop: None, opts });
+                out.push(Case { note: String::new(), key: "lock".into(), title: format!("{}: blocca le anteriori", capital(&z)), watch: format!("Frenata di {z}"), said: Said { problem: "lock".into(), place: "all".into(), ..Default::default() }, pct: None, seen: ("yes", format!("si vede, nel {:.0}% dei giri", (x * 100.0).min(100.0))), stop: None, opts });
             }
         }
         out.sort_by_key(|c| (c.stop.is_some(), c.opts.is_empty(), c.seen.0 != "yes"));
@@ -831,9 +833,32 @@ impl Store {
         serde_json::json!({
             "car": c.car_id == consiglio::F4,
             "cases": cases,
-            "trial": self.advice.running(c.car_id, c.track_id).map(|t| t.json(fixed)),
+            "trial": self.advice.running(c.car_id, c.track_id).map(|t| {
+                let mut v = t.json(fixed);
+                v["cmp"] = serde_json::to_value(self.cmp()).unwrap_or_default();
+                v
+            }),
             "log": self.advice.history(c.car_id, c.track_id, at),
         })
+    }
+
+    /// S4 · giri prima e dopo la modifica in prova. Prima il parere del pilota, poi i dati: così non lo influenzano
+    fn cmp(&self) -> Option<crate::confronto::Cmp> {
+        let t = self.advice.running(self.ctx.car_id, self.ctx.track_id).filter(|t| !t.back && t.at > 0 && !t.feel.is_empty())?;
+        let (mut a, mut b) = (vec![], vec![]);
+        for d in crate::diagnosi::since(t.track, t.car, t.at as i64 - 6 * 3600) {
+            match t.side(&d) {
+                Some(true) => b.push(d),
+                Some(false) => a.push(d),
+                None => {}
+            }
+        }
+        crate::confronto::compare(&a, &b, &t.said, t.pct, &t.feel)
+    }
+
+    fn decide(&mut self, keep: bool) -> Option<consiglio::Trial> {
+        let v = self.cmp().map(|c| c.kind).unwrap_or("");
+        self.advice.decide(keep, v, self.ctx.car_id, self.ctx.track_id, secs())
     }
 
     fn try_it(&mut self, key: &str, id: &str, limit: bool) -> Option<consiglio::Trial> {
@@ -845,7 +870,7 @@ impl Store {
         if limit {
             book.limit(o, &now, key, &x.note);
         } else {
-            book.start(o, &now, key, &x.note, &x.title, &x.watch);
+            book.start(o, &now, key, &x.note, &x.title, &x.watch, &x.said, x.pct);
         }
         self.advice = book;
         self.advice.trial.clone()
@@ -867,20 +892,35 @@ pub fn advise(action: &str) {
     let text = with(|s| {
         let (car, track) = (s.ctx.car_id, s.ctx.track_id);
         let run = s.advice.running(car, track).cloned();
-        let judge = |s: &mut Store, r: &str| match s.advice.answer(r, car, track, secs()) {
-            Some(_) if r == "yes" => "Bene, teniamola. Se vuoi passiamo al prossimo problema.".to_string(),
-            Some(_) => s.advice.running(car, track).map(|t| format!("{}. Poi chiedimi cosa cambiare.", t.say().replacen("Prima rimetti", "Allora rimetti", 1))).unwrap_or_default(),
-            None => match &run {
-                Some(t) if t.back => format!("{}.", t.say()),
-                Some(t) if t.set => "Prima fai almeno un giro pulito.".into(),
-                Some(_) => "Il cambio non l'ho ancora visto nel setup.".into(),
-                None => "Non c'è nessuna modifica in prova.".into(),
-            },
+        let not = match &run {
+            Some(t) if t.back => format!("{}.", t.say()),
+            Some(t) if t.set => "Prima fai almeno un giro pulito.".into(),
+            Some(_) => "Il cambio non l'ho ancora visto nel setup.".into(),
+            None => "Non c'è nessuna modifica in prova.".to_string(),
+        };
+        let judge = |s: &mut Store, r: &str| {
+            if !s.advice.feel(r, car, track) {
+                return not.clone();
+            }
+            s.cmp().map(|c| c.say()).unwrap_or_else(|| "Segnato. Esci dall'auto e confronto i giri. Se hai già deciso, dimmi la tengo o torno a prima.".into())
         };
         match action {
             "ass_meglio" => judge(s, "yes"),
             "ass_uguale" => judge(s, "eq"),
             "ass_peggio" => judge(s, "no"),
+            "ass_confronto" => match &run {
+                Some(t) if t.set && !t.back && t.feel.is_empty() => "Prima dimmi tu: meglio, uguale o peggio?".into(),
+                Some(t) if t.set && !t.back => s.cmp().map(|c| c.say()).unwrap_or_else(|| "Mi manca la telemetria. Arriva quando esci dall'auto.".into()),
+                _ => not,
+            },
+            "ass_tengo" => match s.decide(true) {
+                Some(_) => "Bene, teniamola. Se vuoi passiamo al prossimo problema.".into(),
+                None => not,
+            },
+            "ass_torno" => match s.decide(false) {
+                Some(_) => s.advice.running(car, track).map(|t| format!("{}. Poi chiedimi cosa cambiare.", t.say().replacen("Prima rimetti", "Allora rimetti", 1))).unwrap_or_default(),
+                None => not,
+            },
             "ass_perche" => match &run {
                 Some(t) if !t.back => t.reason(),
                 _ => "Prima chiedimi cosa cambiare.".into(),
@@ -923,14 +963,14 @@ pub fn assetto_try(problem: String, id: String, limit: bool) {
     save();
 }
 
-/// "yes" | "eq" | "no" com'è andata · "stop" lascia stare (o valore già rimesso)
+/// "yes" | "eq" | "no" com'è andata · "more" altri giri · "keep" la tiene · "back" torna a prima · "stop" lascia stare (o valore già rimesso)
 #[tauri::command]
 pub fn assetto_answer(result: String) {
     with(|s| {
-        if result == "stop" {
-            s.advice.trial = None;
-        } else {
-            s.advice.answer(&result, s.ctx.car_id, s.ctx.track_id, secs());
+        match result.as_str() {
+            "stop" => s.advice.trial = None,
+            "keep" | "back" => drop(s.decide(result == "keep")),
+            r => drop(s.advice.feel(if r == "more" { "" } else { r }, s.ctx.car_id, s.ctx.track_id)),
         }
     });
     save();
@@ -1079,7 +1119,19 @@ mod tests {
         let (car, track) = (s.ctx.car_id, s.ctx.track_id);
         assert!(s.advice.read(car, track, &s.ctx.setup_now, None) && s.advice.lap(car, track));
         assert_eq!(s.advice_json()["trial"]["laps"], 1);
-        assert!(s.advice.answer("yes", car, track, at).is_some());
+        assert!(s.advice_json()["trial"]["cmp"].is_null()); // prima il parere, poi i dati
+        assert!(s.advice.feel("yes", car, track) && s.cmp().is_none()); // l'uscita nuova non c'è ancora
+        let lap = |ms: u16| (0..60).map(|k| if k == 7 { ms } else { 1500 }).collect::<Vec<u16>>();
+        let mk = |file: &str, at: i64, v: &BTreeMap<String, String>, u: f64, ms: u16| Diag { at, file: file.into(), track_id: 987_654, car_id: consiglio::F4, laps: 8, balance: true, setup: print(v), values: v.clone(), zones: vec![z(1, 70.0, u, 0.0), z(2, 90.0, 0.0, 0.6), z(3, 180.0, 0.0, 0.0), z(4, 200.0, 0.8, 0.0)], splits: vec![lap(ms), lap(ms + 20), lap(ms - 20), lap(ms), lap(ms + 10), lap(ms)], ..Default::default() };
+        put(mk("prova-s3", at as i64 - 600, &s.ctx.setup_run, 0.7, 1700));
+        put(mk("prova-s4", at as i64 + 60, &s.ctx.setup_now, 0.1, 1500));
+        // un'uscita con un altro setup non entra nel confronto
+        let mut other = s.ctx.setup_run.clone();
+        other.insert("Chassis > Rear > ArbBlade".into(), "1".into());
+        put(mk("prova-altro", at as i64 + 30, &other, 0.0, 1500));
+        let c = s.cmp().unwrap();
+        assert_eq!((c.kind, c.a.laps, c.b.laps), ("yes", 8, 8));
+        assert!(s.decide(true).is_some() && s.advice.tries.last().is_some_and(|t| t.verdict == "yes" && t.feel == "yes"));
         assert!(s.cases(at).iter().all(|c| c.key != "under_slow"));
         // setup fisso: restano i freni
         s.ctx.fixed = Some(true);

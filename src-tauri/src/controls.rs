@@ -71,6 +71,10 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("ass_meglio", "Assetto: va meglio, la tengo"),
     ("ass_uguale", "Assetto: è uguale"),
     ("ass_peggio", "Assetto: va peggio"),
+    // S4 (30/12/2026): confronto tra due setup
+    ("ass_confronto", "Assetto: com'è andata la modifica?"),
+    ("ass_tengo", "Assetto: tengo la modifica"),
+    ("ass_torno", "Assetto: torno al setup di prima"),
 ];
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -214,7 +218,7 @@ pub fn run(app: &AppHandle, action: &str) {
         // S1: diario dell'assetto
         "ass_su" | "ass_giu" | "ass_ok" => crate::assetto::key(app, action),
         "ass_cancella" => crate::assetto::undo(app),
-        "ass_consiglio" | "ass_perche" | "ass_meglio" | "ass_uguale" | "ass_peggio" => crate::assetto::advise(action),
+        "ass_consiglio" | "ass_perche" | "ass_meglio" | "ass_uguale" | "ass_peggio" | "ass_confronto" | "ass_tengo" | "ass_torno" => crate::assetto::advise(action),
         a if a.starts_with("nota:") => crate::assetto::from_voice(app, &a[5..]),
         // I9: impostazioni a voce
         a if a.starts_with("set_") => {

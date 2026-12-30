@@ -286,6 +286,26 @@ body:has(#main:not([hidden])) { display: flex; flex-direction: column; overflow:
 .as-steps li { counter-increment: s; display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .as-steps li::before { content: counter(s); display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--p300); border-radius: 50%; color: #fff; font-weight: 700; font-size: 12px; }
 .as-steps li.ok::before { background: var(--pb); border-color: var(--pb); color: #04140a; }
+.as-ab { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; font-size: 13px; }
+.as-ab > div { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.as-ab b, .as-sig th, .as-turns b { color: #fff; }
+.as-ab small { display: block; color: var(--ink400); font-size: 12px; }
+.as-verd { margin-bottom: 4px; color: #fff; font-size: 24px; font-weight: 700; line-height: 1.2; }
+.as-sig { width: 100%; margin-bottom: 14px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.as-sig th, .as-sig td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.as-sig thead th { color: var(--ink400); font-size: 12px; font-weight: 500; }
+.as-sig td:last-child { white-space: nowrap; }
+.as-sig td:last-child::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--ink400); }
+.as-sig td.g::before, .as-bar i.g { background: var(--pb); }
+.as-sig td.b::before, .as-bar i.b { background: var(--live); }
+.as-turns { margin-top: 10px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.as-turns summary { padding: 8px 0; color: var(--p300); font-weight: 700; cursor: pointer; }
+.as-turns > div { display: grid; grid-template-columns: 5rem 1fr 4.5rem; gap: 12px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); }
+.as-turns .me b { color: var(--p300); }
+.as-bar { position: relative; height: 18px; }
+.as-bar u { position: absolute; top: 0; left: 50%; height: 100%; transform: translateX(-50%); background: var(--line); }
+.as-bar::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--ink400); }
+.as-bar i { position: absolute; top: 4px; height: 10px; border-radius: 3px; background: var(--ink400); }
 .as-oth { margin-top: 10px; font-size: 13px; }
 .as-oth summary { padding: 8px 0; color: var(--p300); font-weight: 700; cursor: pointer; }
 .as-row { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }

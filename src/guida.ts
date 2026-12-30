@@ -285,12 +285,15 @@ const PAGES: Page[] = [
         "Salva un commento e finisci l'uscita: il consiglio unisce quello che hai detto e la telemetria.",
         "Leggi la modifica proposta, il perché e cosa puoi perdere, poi <b>Provo questa</b>. Se nel garage non si può, <b>Non posso, è al limite</b>.",
         "Cambia solo quel valore nel garage: il programma lo legge da solo.",
-        "Fai almeno 5 giri puliti e di' com'è andata: <b>Meglio</b>, <b>Uguale</b> o <b>Peggio</b>. Se non è meglio, rimetti il valore di prima e passi alla strada dopo.",
+        "Fai almeno 5 giri puliti (meglio 8, i primi due non contano), con benzina simile a prima, e di' com'è andata: <b>Meglio</b>, <b>Uguale</b> o <b>Peggio</b>.",
+        "Esci dall'auto: il programma confronta i giri prima e dopo e dice <b>Meglio</b>, <b>Peggio</b>, <b>Dipende</b> o <b>Non si può dire</b>. Poi scegli tu: <b>Tengo la nuova</b> o <b>Torno a prima</b>.",
       ]) +
       kv("Il consiglio", [
-        ["A voce", "«Cosa cambio?», «perché?», «meglio», «uguale», «peggio». Puoi anche assegnare un tasto del volante in Voce → Comandi rapidi."],
+        ["A voce", "«Cosa cambio?», «perché?», «meglio», «uguale», «peggio», «com'è andata», «la tengo», «torno a prima». Puoi anche assegnare un tasto del volante in Voce → Comandi rapidi."],
         ["Quando non c'è", "Se la telemetria non conferma il commento o i giri puliti sono meno di 3: può essere la guida e non l'auto."],
         ["Setup fisso", "Propone solo la ripartizione dei freni, l'unica che puoi cambiare guidando."],
+        ["Come confronta", "Guarda in quanti giri si vede il problema, il tempo in quella curva e il tuo parere: per dire meglio o peggio ne servono almeno due d'accordo e nessuno contrario. Il tempo sul giro da solo non basta: varia di qualche decimo anche con lo stesso setup."],
+        ["Confronto non valido", "Meno di 5 giri puliti per parte, oltre 5 gradi di pista o 5 litri di benzina di differenza, o pista bagnata in una sola uscita."],
         ["Da dove viene", "Il verso di ogni regolazione viene dal manuale iRacing della FIA F4. L'ordine e la grandezza dei passi li ha scelti il team."],
       ]) +
       kv("Cosa sapere", [

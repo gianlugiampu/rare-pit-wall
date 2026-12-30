@@ -107,6 +107,7 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
   "0.75.0": [
+    "Confronto tra due setup, per ora solo FIA F4: dopo una modifica il programma mette a confronto i giri prima e dopo e dice se è servita, con il dettaglio curva per curva. Se le differenze sono quelle normali lo dice: «non si può dire». Anche a voce: «com'è andata?», «la tengo», «torno a prima».",
     "Consiglio di assetto, per ora solo FIA F4: nella scheda Assetto «Cosa cambio?» propone una modifica alla volta, con il perché e cosa puoi perdere. La provi, dici se va meglio, e se no passa alla strada dopo. Anche a voce: «cosa cambio?», «perché?», «meglio», «uguale», «peggio».",
     "Diagnosi dell'assetto: con la telemetria di iRacing accesa, quando esci dall'auto la scheda Assetto dice dove l'auto sottosterza o sovrasterza, dove blocca e pattina, le altezze e le gomme, e se i tuoi commenti si vedono anche nei dati. Servono almeno 3 giri puliti.",
     "File di telemetria: un tasto nella scheda Assetto legge quelli che hai sul PC, tiene un riassunto di ogni uscita e libera lo spazio. Può farlo anche da solo dopo ogni uscita.",

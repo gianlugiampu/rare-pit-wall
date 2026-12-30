@@ -7,9 +7,9 @@ use std::path::{Path, PathBuf};
 
 pub const WHEELS: [&str; 4] = ["LF", "RF", "LR", "RR"];
 /// canali di tutta l'auto e canali di ogni ruota (il nome vero è «LF» + canale)
-const CAR: [&str; 18] = [
+const CAR: [&str; 19] = [
     "IsOnTrack", "OnPitRoad", "PlayerTrackSurface", "Lap", "LapDistPct", "LapDist", "Speed", "Throttle", "Brake", "Gear", "SteeringWheelAngle", "YawRate", "LatAccel", "LongAccel", "FuelLevel",
-    "TrackTempCrew", "TrackWetness", "SessionNum",
+    "TrackTempCrew", "TrackWetness", "SessionNum", "dcBrakeBias",
 ];
 const WHEEL: [&str; 11] = ["speed", "pressure", "tempL", "tempM", "tempR", "tempCL", "tempCM", "tempCR", "rideHeight", "shockDefl", "shockVel"];
 /// oltre un'ora si guarda solo l'ultima parte
