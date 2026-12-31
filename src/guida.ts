@@ -281,7 +281,7 @@ const PAGES: Page[] = [
         ["I file", "La telemetria occupa circa 80 MB ogni 20 minuti. «Tieni i riassunti e cancella i file» libera lo spazio in una volta; «Cancella da solo i file già letti» lo fa dopo ogni uscita. I file cancellati non si recuperano: non usarlo se li apri con altri programmi."],
         ["Cosa non fa", "Non controlla i salti sui cordoli."],
       ]) +
-      steps("Cosa cambio? (solo FIA F4)", [
+      steps("Cosa cambio? (FIA F4 e Ligier JS P320)", [
         "Salva un commento e finisci l'uscita: il consiglio unisce quello che hai detto e la telemetria.",
         "Leggi la modifica proposta, il perché e cosa puoi perdere, poi <b>Provo questa</b>. Se nel garage non si può, <b>Non posso, è al limite</b>.",
         "Cambia solo quel valore nel garage: il programma lo legge da solo.",
@@ -294,7 +294,8 @@ const PAGES: Page[] = [
         ["Setup fisso", "Propone solo la ripartizione dei freni, l'unica che puoi cambiare guidando."],
         ["Come confronta", "Guarda in quanti giri si vede il problema, il tempo in quella curva e il tuo parere: per dire meglio o peggio ne servono almeno due d'accordo e nessuno contrario. Il tempo sul giro da solo non basta: varia di qualche decimo anche con lo stesso setup."],
         ["Confronto non valido", "Meno di 5 giri puliti per parte, oltre 5 gradi di pista o 5 litri di benzina di differenza, o pista bagnata in una sola uscita."],
-        ["Da dove viene", "Il verso di ogni regolazione viene dal manuale iRacing della FIA F4. L'ordine e la grandezza dei passi li ha scelti il team."],
+        ["Da dove viene", "Il verso di ogni regolazione viene dal manuale iRacing dell'auto. L'ordine e la grandezza dei passi li ha scelti il team."],
+        ["Il valore subito sopra o sotto", "Per la Ligier il manuale non dice di quanto si muovono ali, barre e molle. Sposta la voce di uno scatto nel garage: il programma legge il valore nuovo da solo."],
       ]) +
       kv("Setup di partenza (solo FIA F4 a setup libero)", [
         ["La scheda", "Apri <b>Setup di partenza</b> in cima alla scheda: i valori sono nell'ordine del garage. Mettili e premi <b>Apply</b>: verde è giusto, giallo da correggere, viola è una modifica in prova."],

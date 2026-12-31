@@ -1,6 +1,7 @@
 //! S3 (30/12/2026, bozza A approvata da Gianluca) · Consiglio di assetto: una modifica alla volta, con il perché.
 //! Qui ci sono le regole e la prova in corso; commenti, pista e comandi sono in assetto.rs.
 //! FIA F4: i versi delle regolazioni vengono dal manuale iRacing V3 (docs/claude/piano-setup.md del sito);
+//! Ligier JS P320 (31/12/2026): stesso metodo, versi dal suo manuale (docs/claude/manuali-setup.md del sito);
 //! l'ordine e la grandezza dei passi sono una scelta nostra, da rivedere con l'esperienza dei piloti.
 
 use serde::{Deserialize, Serialize};
@@ -8,14 +9,26 @@ use std::collections::BTreeMap;
 
 pub type Values = BTreeMap<String, String>;
 
-/// CarID iRacing della FIA F4: l'unica auto con le regole, per ora
+/// CarID iRacing delle auto con le regole. Confronto, prova e diagnosi valgono per tutte e due;
+/// setup di partenza e memoria del team, per ora, solo per la F4
 pub const F4: i64 = 148;
+pub const LIGIER: i64 = 165;
 /// giri puliti da fare prima di giudicare
 pub const LAPS: u32 = 5;
 /// una modifica scartata non si ripropone per un giorno, una al limite per un mese
 const DAY: u64 = 86_400;
 /// scelte delle molle (N/mm): le prime tre viste nei setup veri, le altre dal manuale (500–1000 lb/in)
 const SPRINGS: [f64; 6] = [88.0, 106.0, 124.0, 140.0, 158.0, 175.0];
+
+/// Come si muove una regolazione
+enum Kind {
+    /// passo conosciuto
+    Step,
+    /// passo sconosciuto: «il valore subito sopra» o «sotto»
+    Next,
+    /// parole, dalla più bassa alla più alta
+    Words(&'static [&'static str]),
+}
 
 struct Adj {
     id: &'static str,
@@ -28,26 +41,51 @@ struct Adj {
     max: f64,
     unit: &'static str,
     dec: usize,
+    kind: Kind,
 }
 
 const NO: f64 = f64::INFINITY;
 const ADJ: [Adj; 12] = [
-    Adj { id: "farb", name: "Barra antirollio anteriore", path: "Chassis, Front, ARB Blade", keys: &["Chassis > Front > ArbBlade"], step: 1.0, min: 1.0, max: 5.0, unit: "", dec: 0 },
-    Adj { id: "rarb", name: "Barra antirollio posteriore", path: "Chassis, Rear, ARB Blade", keys: &["Chassis > Rear > ArbBlade"], step: 1.0, min: 1.0, max: 5.0, unit: "", dec: 0 },
+    Adj { id: "farb", name: "Barra antirollio anteriore", path: "Chassis, Front, ARB Blade", keys: &["Chassis > Front > ArbBlade"], step: 1.0, min: 1.0, max: 5.0, unit: "", dec: 0, kind: Kind::Step },
+    Adj { id: "rarb", name: "Barra antirollio posteriore", path: "Chassis, Rear, ARB Blade", keys: &["Chassis > Rear > ArbBlade"], step: 1.0, min: 1.0, max: 5.0, unit: "", dec: 0, kind: Kind::Step },
     // il manuale non dice i limiti delle ali e dei freni: se la modifica non si può fare lo dice il pilota
-    Adj { id: "fw", name: "Ala anteriore", path: "Tires & Aero, Front Mainplane Angle", keys: &["TiresAero > Aero > FrontMainplaneAngle"], step: 1.0, min: 0.0, max: NO, unit: "°", dec: 0 },
-    Adj { id: "rw", name: "Ala posteriore", path: "Tires & Aero, Rear Wing Angle", keys: &["TiresAero > Aero > RearWingAngle"], step: 2.0, min: 0.0, max: NO, unit: "°", dec: 0 },
-    Adj { id: "bias", name: "Ripartizione dei freni", path: "Chassis, Front, Brake Pressure Bias", keys: &["Chassis > Front > BrakePressureBias"], step: 0.5, min: 0.0, max: 100.0, unit: "%", dec: 1 },
-    Adj { id: "rcomp", name: "Compressione ammortizzatori posteriori", path: "Chassis, Rear, Damper Compression Stiffness", keys: &["Chassis > Rear > DamperCompressionStiffness"], step: 1.0, min: 1.0, max: 10.0, unit: " clic", dec: 0 },
-    Adj { id: "fcomp", name: "Compressione ammortizzatori anteriori", path: "Chassis, Front, Damper Compression Stiffness", keys: &["Chassis > Front > DamperCompressionStiffness"], step: 1.0, min: 1.0, max: 10.0, unit: " clic", dec: 0 },
-    Adj { id: "rreb", name: "Estensione ammortizzatori posteriori", path: "Chassis, Rear, Damper Rebound Stiffness", keys: &["Chassis > Rear > DamperReboundStiffness"], step: 1.0, min: 1.0, max: 10.0, unit: " clic", dec: 0 },
-    Adj { id: "push", name: "Puntone anteriore", path: "Chassis, Front, Pushrod Offset", keys: &["Chassis > Front > PushrodOffset"], step: 1.0, min: -NO, max: NO, unit: " mm", dec: 1 },
-    Adj { id: "rpush", name: "Puntone posteriore", path: "Chassis, Rear, Pushrod Offset", keys: &["Chassis > Rear > PushrodOffset"], step: 1.0, min: -NO, max: NO, unit: " mm", dec: 1 },
-    Adj { id: "rspr", name: "Molle posteriori", path: "Chassis, Left Rear e Right Rear, Spring Rate", keys: &["Chassis > LeftRear > SpringRate", "Chassis > RightRear > SpringRate"], step: 18.0, min: 88.0, max: 175.0, unit: " N/mm", dec: 0 },
-    Adj { id: "fspr", name: "Molle anteriori", path: "Chassis, Left Front e Right Front, Spring Rate", keys: &["Chassis > LeftFront > SpringRate", "Chassis > RightFront > SpringRate"], step: 18.0, min: 88.0, max: 175.0, unit: " N/mm", dec: 0 },
+    Adj { id: "fw", name: "Ala anteriore", path: "Tires & Aero, Front Mainplane Angle", keys: &["TiresAero > Aero > FrontMainplaneAngle"], step: 1.0, min: 0.0, max: NO, unit: "°", dec: 0, kind: Kind::Step },
+    Adj { id: "rw", name: "Ala posteriore", path: "Tires & Aero, Rear Wing Angle", keys: &["TiresAero > Aero > RearWingAngle"], step: 2.0, min: 0.0, max: NO, unit: "°", dec: 0, kind: Kind::Step },
+    Adj { id: "bias", name: "Ripartizione dei freni", path: "Chassis, Front, Brake Pressure Bias", keys: &["Chassis > Front > BrakePressureBias"], step: 0.5, min: 0.0, max: 100.0, unit: "%", dec: 1, kind: Kind::Step },
+    Adj { id: "rcomp", name: "Compressione ammortizzatori posteriori", path: "Chassis, Rear, Damper Compression Stiffness", keys: &["Chassis > Rear > DamperCompressionStiffness"], step: 1.0, min: 1.0, max: 10.0, unit: " clic", dec: 0, kind: Kind::Step },
+    Adj { id: "fcomp", name: "Compressione ammortizzatori anteriori", path: "Chassis, Front, Damper Compression Stiffness", keys: &["Chassis > Front > DamperCompressionStiffness"], step: 1.0, min: 1.0, max: 10.0, unit: " clic", dec: 0, kind: Kind::Step },
+    Adj { id: "rreb", name: "Estensione ammortizzatori posteriori", path: "Chassis, Rear, Damper Rebound Stiffness", keys: &["Chassis > Rear > DamperReboundStiffness"], step: 1.0, min: 1.0, max: 10.0, unit: " clic", dec: 0, kind: Kind::Step },
+    Adj { id: "push", name: "Puntone anteriore", path: "Chassis, Front, Pushrod Offset", keys: &["Chassis > Front > PushrodOffset"], step: 1.0, min: -NO, max: NO, unit: " mm", dec: 1, kind: Kind::Step },
+    Adj { id: "rpush", name: "Puntone posteriore", path: "Chassis, Rear, Pushrod Offset", keys: &["Chassis > Rear > PushrodOffset"], step: 1.0, min: -NO, max: NO, unit: " mm", dec: 1, kind: Kind::Step },
+    Adj { id: "rspr", name: "Molle posteriori", path: "Chassis, Left Rear e Right Rear, Spring Rate", keys: &["Chassis > LeftRear > SpringRate", "Chassis > RightRear > SpringRate"], step: 18.0, min: 88.0, max: 175.0, unit: " N/mm", dec: 0, kind: Kind::Step },
+    Adj { id: "fspr", name: "Molle anteriori", path: "Chassis, Left Front e Right Front, Spring Rate", keys: &["Chassis > LeftFront > SpringRate", "Chassis > RightFront > SpringRate"], step: 18.0, min: 88.0, max: 175.0, unit: " N/mm", dec: 0, kind: Kind::Step },
+];
+
+/// Ligier JS P320: i versi vengono dal manuale iRacing V2. Il manuale non dice di quanto si muovono ali, barre e molle:
+/// lì si propone «il valore subito sopra» o «sotto» e quello vero si legge dal gioco. `step` serve solo a capire che è cambiato
+const LIGIER_ADJ: [Adj; 18] = [
+    Adj { id: "farb", name: "Barra antirollio anteriore, regolazione", path: "Chassis, Front, ARB Setting", keys: &["Chassis > Front > ArbSetting"], step: 1.0, min: 0.0, max: 2.0, unit: "", dec: 0, kind: Kind::Words(&["Soft", "Medium", "Hard"]) },
+    Adj { id: "rarb", name: "Barra antirollio posteriore, regolazione", path: "Chassis, Rear, ARB Setting", keys: &["Chassis > Rear > ArbSetting"], step: 1.0, min: 0.0, max: 2.0, unit: "", dec: 0, kind: Kind::Words(&["Soft", "Medium", "Hard"]) },
+    Adj { id: "farbsize", name: "Barra antirollio anteriore, misura", path: "Chassis, Front, ARB Size", keys: &["Chassis > Front > ArbSize"], step: 0.1, min: 0.0, max: NO, unit: " mm", dec: 1, kind: Kind::Next },
+    Adj { id: "rarbsize", name: "Barra antirollio posteriore, misura", path: "Chassis, Rear, ARB Size", keys: &["Chassis > Rear > ArbSize"], step: 0.1, min: 0.0, max: NO, unit: " mm", dec: 1, kind: Kind::Next },
+    Adj { id: "dive", name: "Alette anteriori", path: "Tires & Aero, Front Dive Planes", keys: &["TiresAero > AeroSettings > FrontDivePlanes"], step: 1.0, min: 0.0, max: 2.0, unit: "", dec: 0, kind: Kind::Words(&["LDF", "MDF", "HDF"]) },
+    Adj { id: "gurney", name: "Gurney posteriore", path: "Tires & Aero, Deck Gurney Setting", keys: &["TiresAero > AeroSettings > DeckGurneySetting"], step: 1.0, min: 0.0, max: 1.0, unit: "", dec: 0, kind: Kind::Words(&["Off", "On"]) },
+    Adj { id: "flap", name: "Flap dell'ala posteriore", path: "Tires & Aero, Rear Wing Flap Angle", keys: &["TiresAero > AeroSettings > RearWingFlapAngle"], step: 0.1, min: -NO, max: NO, unit: "°", dec: 1, kind: Kind::Next },
+    Adj { id: "rw", name: "Ala posteriore", path: "Tires & Aero, Rear Wing Angle", keys: &["TiresAero > AeroSettings > RearWingAngle"], step: 0.1, min: -NO, max: NO, unit: "°", dec: 1, kind: Kind::Next },
+    Adj { id: "bias", name: "Ripartizione dei freni", path: "Chassis, Brakes/In-Car Misc, Brake Pressure Bias", keys: &["Chassis > BrakesInCarMisc > BrakePressureBias"], step: 0.5, min: 0.0, max: 100.0, unit: "%", dec: 1, kind: Kind::Step },
+    Adj { id: "tc", name: "Controllo di trazione", path: "Chassis, Brakes/In-Car Misc, Traction Control", keys: &["Chassis > BrakesInCarMisc > TractionControl"], step: 1.0, min: 0.0, max: NO, unit: "", dec: 0, kind: Kind::Step },
+    Adj { id: "diff", name: "Precarico del differenziale", path: "Chassis, Rear, Diff Preload", keys: &["Chassis > Rear > DiffPreload"], step: 1.0, min: 0.0, max: NO, unit: " Nm", dec: 0, kind: Kind::Next },
+    Adj { id: "rreb", name: "Estensione lenta degli ammortizzatori posteriori", path: "Dampers, Left Rear e Right Rear, LS Rbd Damping", keys: &["Dampers > LeftRearDamper > LsRbdDamping", "Dampers > RightRearDamper > LsRbdDamping"], step: 1.0, min: 0.0, max: NO, unit: " clic", dec: 0, kind: Kind::Step },
+    Adj { id: "fcomp", name: "Compressione veloce degli ammortizzatori anteriori", path: "Dampers, Left Front e Right Front, HS Comp Damping", keys: &["Dampers > LeftFrontDamper > HsCompDamping", "Dampers > RightFrontDamper > HsCompDamping"], step: 1.0, min: 0.0, max: NO, unit: " clic", dec: 0, kind: Kind::Step },
+    Adj { id: "rcomp", name: "Compressione veloce degli ammortizzatori posteriori", path: "Dampers, Left Rear e Right Rear, HS Comp Damping", keys: &["Dampers > LeftRearDamper > HsCompDamping", "Dampers > RightRearDamper > HsCompDamping"], step: 1.0, min: 0.0, max: NO, unit: " clic", dec: 0, kind: Kind::Step },
+    Adj { id: "heave", name: "Molla centrale anteriore", path: "Chassis, Front, Heave Spring", keys: &["Chassis > Front > HeaveSpring"], step: 1.0, min: 0.0, max: NO, unit: " N/mm", dec: 0, kind: Kind::Next },
+    Adj { id: "third", name: "Molla centrale posteriore", path: "Chassis, Rear, Third Spring", keys: &["Chassis > Rear > ThirdSpring"], step: 1.0, min: 0.0, max: NO, unit: " N/mm", dec: 0, kind: Kind::Next },
+    Adj { id: "fspr", name: "Molle anteriori", path: "Chassis, Left Front e Right Front, Spring Rate", keys: &["Chassis > LeftFront > SpringRate", "Chassis > RightFront > SpringRate"], step: 1.0, min: 0.0, max: NO, unit: " N/mm", dec: 0, kind: Kind::Next },
+    Adj { id: "rspr", name: "Molle posteriori", path: "Chassis, Left Rear e Right Rear, Spring Rate", keys: &["Chassis > LeftRear > SpringRate", "Chassis > RightRear > SpringRate"], step: 1.0, min: 0.0, max: NO, unit: " N/mm", dec: 0, kind: Kind::Next },
 ];
 
 const HEIGHT: &str = "Dopo il cambio rimetti le altezze di prima con i puntoni (minimo 20 mm davanti, 30 dietro).";
+const LIGIER_HEIGHT: &str = "Dopo il cambio rimetti le altezze di prima con i puntoni (Pushrod Length Adj).";
 
 struct Rule {
     adj: &'static str,
@@ -96,8 +134,73 @@ const RULES: [(&str, &[Rule]); 10] = [
     ("kerb", &[r("fcomp", -1.0, "Più morbidi davanti: più presa e colpi più dolci.", "Inserimento un po' meno pronto."), RCOMP_SOFT]),
 ];
 
-fn adj(id: &str) -> Option<&'static Adj> {
-    ADJ.iter().find(|a| a.id == id)
+const L_RARB_SOFT: Rule = r("rarb", -1.0, "Più morbida dietro: le posteriori tengono di più.", "L'auto risponde più piano e può sottosterzare un po'.");
+const L_RARBSIZE_SOFT: Rule = r("rarbsize", -1.0, "Barra più sottile dietro: più presa al posteriore.", "Più rollio e sterzo meno pronto.");
+const L_RSPR_SOFT: Rule = r("rspr", -1.0, "Molle più morbide dietro: più presa quando apri il gas.", "Il posteriore si abbassa di più nel veloce e l'equilibrio cambia.");
+
+const LIGIER_RULES: [(&str, &[Rule]); 10] = [
+    ("under_slow", &[
+        r("farb", -1.0, "Più morbida davanti: le anteriori tengono di più.", "Più rollio e sterzo un po' meno pronto."),
+        r("rarb", 1.0, "Più rigida dietro: il posteriore aiuta l'auto a girare.", "Meno presa dietro, soprattutto in uscita."),
+        r("farbsize", -1.0, "Barra più sottile davanti: più presa alle anteriori.", "Più rollio e sterzo un po' meno pronto."),
+        r("diff", -1.0, "Meno precarico: l'auto gira meglio in ingresso e a centro curva.", "Posteriore meno fermo quando lasci il gas."),
+        r("fspr", -1.0, "Molle più morbide davanti: più presa meccanica.", "L'auto si abbassa di più davanti nel veloce."),
+    ]),
+    ("under_fast", &[
+        r("dive", 1.0, "Più carico davanti: l'equilibrio si sposta in avanti.", "Un po' di velocità in rettilineo, e il posteriore diventa più leggero nel veloce."),
+        r("flap", -1.0, "Meno carico dietro: l'anteriore pesa di più nel veloce, e in rettilineo guadagni.", "Posteriore più leggero nei curvoni."),
+        r("rw", -1.0, "Meno carico dietro, in modo più deciso del flap.", "Posteriore più leggero nei curvoni."),
+    ]),
+    ("over_slow", &[
+        L_RARB_SOFT,
+        r("farb", 1.0, "Più rigida davanti: l'equilibrio torna verso il posteriore.", "Meno presa davanti nelle curve lente."),
+        L_RARBSIZE_SOFT,
+        L_RSPR_SOFT,
+    ]),
+    ("over_fast", &[
+        r("gurney", 1.0, "Più carico dietro e più carico in tutto.", "Meno velocità in rettilineo."),
+        r("flap", 1.0, "Più carico dietro: il posteriore è più fermo nel veloce.", "Meno velocità in rettilineo."),
+        r("rw", 1.0, "Più carico dietro, in modo più deciso del flap.", "Meno velocità in rettilineo."),
+        r("dive", -1.0, "Meno carico davanti: l'equilibrio torna verso il posteriore.", "Meno velocità in tutte le curve veloci."),
+    ]),
+    ("brake", &[
+        r("bias", 1.0, "Più freno davanti: il posteriore resta più fermo in frenata.", "Le anteriori si bloccano più facilmente."),
+        r("rreb", 1.0, "Il posteriore si alza più piano quando freni: frenata più stabile.", "Troppa può staccare la gomma da terra sulle buche."),
+        r("diff", 1.0, "Più precarico: il posteriore è più fermo quando lasci il gas.", "Più sottosterzo in ingresso e a centro curva."),
+    ]),
+    ("lock", &[r("bias", -1.0, "Meno freno davanti: le anteriori si bloccano più tardi.", "Il posteriore è un po' meno stabile in frenata.")]),
+    ("traction", &[r("tc", 1.0, "Il controllo di trazione interviene prima: le posteriori pattinano meno.", "Se interviene troppo perdi spinta in uscita."), L_RARB_SOFT, L_RARBSIZE_SOFT, L_RSPR_SOFT]),
+    // il manuale non dice da che parte il puntone alza l'auto: si passa dalle molle centrali
+    ("bottom", &[
+        r("heave", 1.0, "Più rigida: davanti l'auto si abbassa meno in velocità, senza cambiare il rollio.", "Meno presa sullo sconnesso, e l'auto può saltellare."),
+        r("fspr", 1.0, "Molle più rigide davanti: l'auto si abbassa meno.", "Meno presa davanti nelle curve lente."),
+    ]),
+    ("bottom_rear", &[
+        r("third", 1.0, "Più rigida: dietro l'auto si abbassa meno in velocità, senza cambiare il rollio.", "Meno presa sullo sconnesso, e l'auto può saltellare."),
+        r("rspr", 1.0, "Molle più rigide dietro: l'auto si abbassa meno.", "Meno trazione in uscita dalle curve lente."),
+    ]),
+    ("kerb", &[
+        r("fcomp", -1.0, "Più morbidi davanti sui colpi: cordoli e buche si sentono meno.", "In velocità l'auto è meno ferma e può toccare."),
+        r("rcomp", -1.0, "Più morbidi dietro sui colpi: la ruota segue meglio cordoli e buche.", "In velocità l'auto è meno ferma e può toccare."),
+    ]),
+];
+
+type Rules = &'static [(&'static str, &'static [Rule])];
+/// Regolazioni e regole di un'auto: vuote se per quell'auto non ci sono ancora
+fn book(car: i64) -> (&'static [Adj], Rules) {
+    match car {
+        F4 => (&ADJ, &RULES),
+        LIGIER => (&LIGIER_ADJ, &LIGIER_RULES),
+        _ => (&[], &[]),
+    }
+}
+/// Per quest'auto il consiglio c'è?
+pub fn knows(car: i64) -> bool {
+    !book(car).0.is_empty()
+}
+
+fn adj(car: i64, id: &str) -> Option<&'static Adj> {
+    book(car).0.iter().find(|a| a.id == id)
 }
 
 /// Primo numero di un valore iRacing: «-17.0 mm» → -17
@@ -111,17 +214,25 @@ impl Adj {
     fn read(&self, v: &Values, bias: Option<f32>) -> Option<f64> {
         if self.id == "bias" {
             // la ripartizione si cambia anche in macchina: vale quella che usa l'auto
-            if let Some(b) = bias {
+            if let Some(b) = bias.filter(|b| (30.0..80.0).contains(b)) {
                 return Some((b as f64 * 10.0).round() / 10.0);
             }
         }
-        let mut it = self.keys.iter().map(|k| v.get(*k).and_then(|x| num(x)));
+        let mut it = self.keys.iter().map(|k| {
+            let x = v.get(*k)?;
+            match self.kind {
+                Kind::Words(w) => w.iter().position(|y| y.eq_ignore_ascii_case(x.trim())).map(|i| i as f64),
+                _ => num(x),
+            }
+        });
         let first = it.next()??;
         it.all(|x| x == Some(first)).then_some(first)
     }
 
     fn target(&self, from: f64, dir: f64) -> Option<f64> {
-        let to = if self.id.ends_with("spr") {
+        let to = if !matches!(self.kind, Kind::Step) {
+            from + dir * self.step
+        } else if self.id.ends_with("spr") {
             // lo scatto dopo tra quelli che esistono
             if dir > 0.0 { SPRINGS.iter().copied().find(|x| *x > from + 5.0)? } else { SPRINGS.iter().rev().copied().find(|x| *x < from - 5.0)? }
         } else if self.id == "rw" && dir < 0.0 {
@@ -134,11 +245,36 @@ impl Adj {
     }
 
     fn show(&self, x: f64, unit: bool) -> String {
+        if let Kind::Words(w) = self.kind {
+            return w.get(x as usize).unwrap_or(&"").to_string();
+        }
         format!("{x:.*}{}", self.dec, if unit { self.unit } else { "" }).replace('.', ",")
+    }
+
+    /// valore da mettere: se il passo non si conosce e non è ancora montato, a parole
+    fn goal(&self, from: f64, to: f64, set: bool) -> String {
+        match self.kind {
+            Kind::Next if !set => format!("il valore subito {}", if to > from { "sopra" } else { "sotto" }),
+            _ => self.show(to, true),
+        }
+    }
+    fn say_goal(&self, from: f64, to: f64, set: bool) -> String {
+        match self.kind {
+            Kind::Next if !set => format!("al valore subito {}", if to > from { "sopra" } else { "sotto" }),
+            _ => format!("a {}", self.say(to)),
+        }
     }
 
     /// parole per la voce: «106 newton»… bastano i numeri
     fn say(&self, x: f64) -> String {
+        if let Kind::Words(_) = self.kind {
+            return match self.show(x, false).as_str() {
+                "LDF" => "basso carico".into(),
+                "MDF" => "medio carico".into(),
+                "HDF" => "alto carico".into(),
+                w => w.to_lowercase(),
+            };
+        }
         format!("{x:.*}", self.dec).replace(',', ".").trim_end_matches(".0").replace('.', ",").replace('-', "meno ")
     }
 }
@@ -234,20 +370,20 @@ pub struct Now<'a> {
 
 /// Voci che cambiano da sole insieme alla modifica
 fn derived(key: &str, id: &str) -> bool {
-    const ALWAYS: [&str; 5] = ["CornerWeight", "RideHeight", "AeroCalculator", "FuelLevel", "CrossWeight"];
-    const HEIGHTS: [&str; 4] = ["PushrodOffset", "Camber", "Caster", "ToeIn"];
-    ALWAYS.iter().any(|x| key.contains(x)) || (matches!(id, "push" | "rpush" | "fspr" | "rspr") && HEIGHTS.iter().any(|x| key.contains(x)))
+    const ALWAYS: [&str; 9] = ["CornerWeight", "RideHeight", "AeroCalculator", "FuelLevel", "CrossWeight", "NoseWeight", "Defl", "HeadlightLedColor", "FuelLowWarning"];
+    const HEIGHTS: [&str; 6] = ["PushrodOffset", "PushrodLengthAdj", "PerchOffset", "Camber", "Caster", "ToeIn"];
+    ALWAYS.iter().any(|x| key.contains(x)) || (matches!(id, "push" | "rpush" | "fspr" | "rspr" | "heave" | "third") && HEIGHTS.iter().any(|x| key.contains(x)))
 }
 
 impl Book {
     /// Le strade per un problema, in ordine: via quelle al limite, già provate senza risultato o che non si leggono
     pub fn options(&self, problem: &str, n: &Now) -> Vec<Opt> {
-        let rules = RULES.iter().find(|(k, _)| *k == problem).map(|(_, r)| *r).unwrap_or(&[]);
+        let rules = book(n.car).1.iter().find(|(k, _)| *k == problem).map(|(_, r)| *r).unwrap_or(&[]);
         rules
             .iter()
             .filter(|r| !n.fixed || r.adj == "bias")
             .filter_map(|r| {
-                let a = adj(r.adj)?;
+                let a = adj(n.car, r.adj)?;
                 let from = a.read(n.values, n.bias)?;
                 let to = a.target(from, r.dir)?;
                 let tried = self.tries.iter().any(|t| {
@@ -262,16 +398,20 @@ impl Book {
                 if tried {
                     return None;
                 }
-                let lose = if r.adj.ends_with("spr") { format!("{} {HEIGHT}", r.lose) } else { r.lose.to_string() };
+                let lose = match (n.car, r.adj) {
+                    (F4, "fspr" | "rspr") => format!("{} {HEIGHT}", r.lose),
+                    (LIGIER, "fspr" | "rspr" | "heave" | "third") => format!("{} {LIGIER_HEIGHT}", r.lose),
+                    _ => r.lose.to_string(),
+                };
                 Some(Opt {
                     id: a.id,
                     name: a.name,
                     path: if n.fixed { "In macchina, con i tasti del bilanciamento freni" } else { a.path },
-                    from: a.show(from, false),
-                    to: a.show(to, true),
+                    from: a.show(from, matches!(a.kind, Kind::Next)),
+                    to: a.goal(from, to, false),
                     why: r.why,
                     lose,
-                    say: format!("{}: da {} a {}", a.name, a.say(from), a.say(to)),
+                    say: format!("{}: da {} {}", a.name, a.say(from), a.say_goal(from, to, false)),
                     nums: (from, to),
                     team: None,
                 })
@@ -318,7 +458,7 @@ impl Book {
     /// Setup letto da iRacing: cambio fatto, tolto o rimesso com'era. true = qualcosa è cambiato
     pub fn read(&mut self, car: i64, track: i64, values: &Values, bias: Option<f32>) -> bool {
         let Some(t) = self.trial.as_mut().filter(|t| t.car == car && t.track == track) else { return false };
-        let Some(a) = adj(&t.adj) else { return false };
+        let Some(a) = adj(car, &t.adj) else { return false };
         let Some(x) = a.read(values, bias) else { return false };
         let tol = a.step * 0.4;
         if t.back {
@@ -389,14 +529,14 @@ impl Book {
             .rev()
             .filter(|t| t.car == car && t.track == track && now.saturating_sub(t.at) < DAY)
             .filter_map(|t| {
-                let a = adj(&t.adj)?;
+                let a = adj(t.car, &t.adj)?;
                 let r = match t.result.as_str() {
                     "yes" => "Tenuta",
                     "eq" => "Uguale, tolta",
                     "no" => "Tolta",
                     _ => "Al limite, saltata",
                 };
-                Some((format!("{}: {} diventa {}", a.name, a.show(t.from, false), a.show(t.to, true)), r))
+                Some((format!("{}: {} diventa {}", a.name, a.show(t.from, false), a.goal(t.from, t.to, t.result != "lim")), r))
             })
             .collect()
     }
@@ -409,7 +549,7 @@ impl Trial {
     }
     /// L'uscita è con il setup di prima (false) o con quello nuovo (true)? None = un altro setup
     pub fn side(&self, d: &crate::diagnosi::Diag) -> Option<bool> {
-        let a = adj(&self.adj)?;
+        let a = adj(self.car, &self.adj)?;
         let x = a.read(&d.values, (d.bias > 0.0).then_some(d.bias))?;
         let near = |y: f64| (x - y).abs() < a.step * 0.4;
         if near(self.to) {
@@ -419,22 +559,23 @@ impl Trial {
         (near(self.from) && same).then_some(false)
     }
     pub fn json(&self, fixed: bool) -> serde_json::Value {
-        let Some(a) = adj(&self.adj) else { return serde_json::Value::Null };
+        let Some(a) = adj(self.car, &self.adj) else { return serde_json::Value::Null };
         serde_json::json!({
             "title": self.title, "watch": self.watch, "name": a.name, "path": if fixed { "In macchina, con i tasti del bilanciamento freni" } else { a.path },
-            "from": a.show(self.from, self.back), "to": a.show(self.to, true), "set": self.set, "laps": self.laps, "need": LAPS, "back": self.back, "feel": self.feel, "others": self.others,
+            "from": a.show(self.from, self.back), "to": a.goal(self.from, self.to, self.set), "set": self.set, "laps": self.laps, "need": LAPS, "back": self.back, "feel": self.feel, "others": self.others,
         })
     }
     pub fn say(&self) -> String {
-        let Some(a) = adj(&self.adj) else { return String::new() };
+        let Some(a) = adj(self.car, &self.adj) else { return String::new() };
         if self.back {
             return format!("Prima rimetti {} a {}", a.name.to_lowercase(), a.say(self.from));
         }
-        format!("{}: da {} a {}", a.name, a.say(self.from), a.say(self.to))
+        format!("{}: da {} {}", a.name, a.say(self.from), a.say_goal(self.from, self.to, self.set))
     }
     /// perché e cosa si può perdere
     pub fn reason(&self) -> String {
-        RULES
+        book(self.car)
+            .1
             .iter()
             .filter(|(k, _)| *k == self.problem)
             .flat_map(|(_, r)| r.iter())
@@ -492,7 +633,7 @@ mod tests {
         // ogni regola usa una regolazione che esiste e si legge
         for (k, r) in &RULES {
             assert!(!b.options(k, &now(&v)).is_empty(), "{k}");
-            assert!(r.iter().all(|r| adj(r.adj).is_some_and(|a| a.read(&v, None).is_some())), "{k}");
+            assert!(r.iter().all(|r| adj(F4, r.adj).is_some_and(|a| a.read(&v, None).is_some())), "{k}");
         }
         assert_eq!(b.options("bottom_rear", &now(&v))[0].to, "-16,0 mm");
         // barra al minimo, molle al minimo, ala a zero
@@ -558,5 +699,96 @@ mod tests {
         // si salva e si rilegge
         let t = serde_json::to_string(&b).unwrap();
         assert_eq!(serde_json::from_str::<Book>(&t).unwrap().tries.len(), 3);
+    }
+
+    /// setup vero della Ligier, senza dati personali
+    fn ligier() -> Values {
+        let mut v: Values = [
+            ("TiresAero > AeroSettings > FrontDivePlanes", "HDF"),
+            ("TiresAero > AeroSettings > DeckGurneySetting", "On"),
+            ("TiresAero > AeroSettings > RearWingAngle", "11.5°"),
+            ("TiresAero > AeroSettings > RearWingFlapAngle", "2.0 deg"),
+            ("Chassis > Front > ArbSetting", "Medium"),
+            ("Chassis > Rear > ArbSetting", "Medium"),
+            ("Chassis > Front > ArbSize", "14.5 mm"),
+            ("Chassis > Rear > ArbSize", "16.0 mm"),
+            ("Chassis > Front > HeaveSpring", "105 N/mm"),
+            ("Chassis > Front > HeaveSpringDefl", "13.6 mm 56.9 mm"),
+            ("Chassis > Front > PushrodLengthAdj", "16.5 mm"),
+            ("Chassis > Rear > ThirdSpring", "219 N/mm"),
+            ("Chassis > Rear > DiffPreload", "80 Nm"),
+            ("Chassis > BrakesInCarMisc > BrakePressureBias", "59.0%"),
+            ("Chassis > BrakesInCarMisc > TractionControl", "2 (TC)"),
+            ("Chassis > BrakesInCarMisc > CrossWeight", "49.9%"),
+        ]
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .into();
+        for (side, spring, ls, hs) in [("LeftFront", "166 N/mm", "24 clicks", "29 clicks"), ("RightFront", "166 N/mm", "24 clicks", "29 clicks"), ("LeftRear", "245 N/mm", "32 clicks", "46 clicks"), ("RightRear", "245 N/mm", "32 clicks", "46 clicks")] {
+            v.insert(format!("Chassis > {side} > SpringRate"), spring.into());
+            v.insert(format!("Dampers > {side}Damper > LsRbdDamping"), ls.into());
+            v.insert(format!("Dampers > {side}Damper > HsCompDamping"), hs.into());
+        }
+        v
+    }
+
+    #[test]
+    fn ligier_strade_e_prova() {
+        let (mut b, base) = (Book::default(), ligier());
+        let n = Now { car: LIGIER, ..now(&base) };
+        assert!(knows(LIGIER) && knows(F4) && !knows(1));
+        // stessi problemi della F4, ogni regolazione esiste e si legge
+        for ((k, r), (f, _)) in LIGIER_RULES.iter().zip(&RULES) {
+            assert_eq!(k, f);
+            assert!(!b.options(k, &n).is_empty(), "{k}");
+            assert!(r.iter().all(|r| adj(LIGIER, r.adj).is_some_and(|a| a.read(&base, None).is_some())), "{k}");
+            println!("{k}: {}", b.options(k, &n).iter().map(|o| format!("{} [{} → {}]", o.name, o.from, o.to)).collect::<Vec<_>>().join(" · "));
+        }
+        assert!(LIGIER_ADJ.iter().all(|a| LIGIER_RULES.iter().any(|(_, r)| r.iter().any(|r| r.adj == a.id))));
+        let o = b.options("under_slow", &n);
+        assert_eq!((ids(&o), o[0].from.as_str(), o[0].to.as_str()), (vec!["farb", "rarb", "farbsize", "diff", "fspr"], "Medium", "Soft"));
+        assert_eq!((o[2].from.as_str(), o[2].to.as_str(), o[2].say.as_str()), ("14,5 mm", "il valore subito sotto", "Barra antirollio anteriore, misura: da 14,5 al valore subito sotto"));
+        // alette già al massimo e gurney già montato: si passa all'ala
+        assert_eq!(ids(&b.options("under_fast", &n)), ["flap", "rw"]);
+        assert_eq!(ids(&b.options("over_fast", &n)), ["flap", "rw", "dive"]);
+        assert_eq!(b.options("traction", &n)[0].to, "3");
+        assert_eq!((b.options("kerb", &n)[0].to.as_str(), b.options("brake", &n)[1].to.as_str()), ("28 clic", "33 clic"));
+        assert_eq!(b.options("lock", &n)[0].to, "58,5%");
+        // una ripartizione dal vivo che non è una percentuale non vale
+        assert_eq!(b.options("lock", &Now { bias: Some(2.0), ..n })[0].from, "59,0");
+        assert_eq!(b.options("lock", &Now { fixed: true, ..n }).len(), 1);
+        assert!(b.options("traction", &Now { fixed: true, ..n }).is_empty());
+        assert!(b.options("bottom", &n)[0].lose.contains("Pushrod Length Adj"));
+
+        // passo sconosciuto: vale quello messo nel garage
+        let o = b.options("under_fast", &n);
+        b.start(&o[0], &n, "under_fast", "", "", "", &Default::default(), None);
+        assert_eq!(b.trial.as_ref().unwrap().json(false)["to"], "il valore subito sotto");
+        let mut v = base.clone();
+        v.insert("TiresAero > AeroSettings > RearWingFlapAngle".into(), "2.5 deg".into());
+        b.read(LIGIER, 1, &v, None);
+        assert!(!b.trial.as_ref().unwrap().set); // dalla parte sbagliata
+        v.insert("TiresAero > AeroSettings > RearWingFlapAngle".into(), "1.0 deg".into());
+        assert!(b.read(LIGIER, 1, &v, None));
+        assert_eq!(b.trial.as_ref().unwrap().json(false)["to"], "1,0°");
+        assert!(!b.lap(F4, 1) && b.lap(LIGIER, 1) && b.feel("no", LIGIER, 1) && b.decide(false, "no", LIGIER, 1, 1_000_000).is_some());
+        assert_eq!(b.trial.as_ref().unwrap().say(), "Prima rimetti flap dell'ala posteriore a 2");
+        assert!(b.read(LIGIER, 1, &base, None) && b.trial.is_none());
+        assert_eq!(b.history(LIGIER, 1, 1_000_001)[0].0, "Flap dell'ala posteriore: 2,0 diventa 1,0°");
+        assert_eq!(ids(&b.options("under_fast", &n)), ["rw"]);
+
+        // parole, e voci che si muovono da sole
+        let o = b.options("bottom", &n);
+        b.start(&o[0], &n, "bottom", "", "", "", &Default::default(), None);
+        v = base.clone();
+        v.insert("Chassis > Front > HeaveSpring".into(), "120 N/mm".into());
+        v.insert("Chassis > Front > HeaveSpringDefl".into(), "11.9 mm 56.9 mm".into());
+        v.insert("Chassis > Front > PushrodLengthAdj".into(), "16.0 mm".into());
+        assert!(b.read(LIGIER, 1, &v, None) && b.trial.as_ref().is_some_and(|t| t.set && !t.others));
+        assert!(b.trial.as_ref().unwrap().reason().starts_with("Più rigida: davanti"));
+        // parola che non si conosce o lati diversi: non si propone
+        v = base.clone();
+        v.insert("Chassis > Front > ArbSetting".into(), "?".into());
+        v.insert("Chassis > LeftFront > SpringRate".into(), "150 N/mm".into());
+        assert_eq!(ids(&b.options("under_slow", &Now { values: &v, ..n })), ["rarb", "farbsize", "diff"]);
     }
 }

@@ -873,14 +873,16 @@ impl Store {
     /// Le strade, nell'ordine che viene dalle prove del team
     fn options(&self, key: &str, now: &Now) -> Vec<Opt> {
         let mut l = self.advice.options(key, now);
-        self.team.order(key, &mut l);
+        if now.car == consiglio::F4 {
+            self.team.order(key, &mut l); // la memoria del team conosce solo la F4
+        }
         l
     }
 
     /// I problemi aperti di questa pista, quelli confermati dalla telemetria per primi
     fn cases(&self, at: u64) -> Vec<Case> {
         let now = self.now(at);
-        if now.car != consiglio::F4 {
+        if !consiglio::knows(now.car) {
             return vec![];
         }
         let mut out: Vec<Case> = vec![];
@@ -935,7 +937,7 @@ impl Store {
             })
             .collect();
         serde_json::json!({
-            "car": c.car_id == consiglio::F4,
+            "car": consiglio::knows(c.car_id),
             "cases": cases,
             "trial": self.advice.running(c.car_id, c.track_id).map(|t| {
                 let mut v = t.json(fixed);
@@ -968,7 +970,7 @@ impl Store {
         if let (Some(_), true, Some(l)) = (&t, secret, self.advice.tries.last_mut()) {
             l.sent = true; // prova fatta su un setup comprato: resta sul PC
         }
-        if let Some(t) = t.as_ref().filter(|_| keep) {
+        if let Some(t) = t.as_ref().filter(|t| keep && t.car == consiglio::F4) {
             self.start.keep(t.track, &t.adj, t.to); // la scheda dei valori segue
         }
         t
@@ -1092,8 +1094,8 @@ pub fn advise(action: &str) {
                 if let Some(t) = &run {
                     return if t.back || !t.set { format!("{}.", t.say()) } else { format!("Stai provando {}. Dimmi se va meglio, uguale o peggio.", t.say().to_lowercase()) };
                 }
-                if car != consiglio::F4 {
-                    return "Per ora il consiglio c'è solo per la Formula 4.".into();
+                if !consiglio::knows(car) {
+                    return "Per ora il consiglio c'è solo per la Formula 4 e la Ligier.".into();
                 }
                 let first = s.cases(secs()).into_iter().next();
                 match first {
@@ -1357,6 +1359,35 @@ mod tests {
         assert!(s.cases(at).is_empty() && s.advice_json()["car"] == false);
         // archivio di prima, senza le prove
         assert!(serde_json::from_str::<Store>(r#"{"notes":[],"ctx":{"trackId":3}}"#).unwrap().advice.trial.is_none());
+    }
+
+    /// Ligier JS P320: il consiglio c'è, la memoria del team e il setup di partenza no
+    #[test]
+    fn consiglio_ligier() {
+        use crate::diagnosi::{put, Diag, Zone};
+        let at = secs();
+        let mut s = Store::default();
+        s.ctx.session = "sub-2".into();
+        (s.ctx.track_id, s.ctx.car_id, s.ctx.fixed) = (987_656, consiglio::LIGIER, Some(false));
+        s.ctx.setup_run = [("Chassis > Front > ArbSetting", "Medium"), ("Chassis > Front > ArbSize", "14.5 mm"), ("Chassis > BrakesInCarMisc > BrakePressureBias", "59.0%")].map(|(k, v)| (k.to_string(), v.to_string())).into();
+        s.ctx.setup_now = s.ctx.setup_run.clone();
+        s.team.at = at; // il sito ha già risposto, ma per la F4
+        let n = s.add(said("under", "mid", "corner", 1, 2), "scheda", at - 60, "l".into()).unwrap();
+        put(Diag { at: at as i64 - 600, file: "prova-ligier".into(), track_id: 987_656, car_id: consiglio::LIGIER, laps: 8, balance: true, setup: n.setup.clone(), zones: vec![Zone { n: 1, s: 0.1, e: 0.15, apex: 0.12, min_spd: 70.0, under: [0.0, 0.7, 0.0], ..Default::default() }], ..Default::default() });
+        let c = s.cases(at);
+        assert_eq!((c[0].key.as_str(), c[0].stop), ("under_slow", None));
+        assert_eq!(c[0].opts.iter().map(|o| o.id).collect::<Vec<_>>(), ["farb", "farbsize"]);
+        assert!(c[0].opts.iter().all(|o| o.team.is_none()));
+        let j = s.advice_json();
+        assert_eq!((&j["car"], &j["cases"][0]["opts"][1]["to"]), (&serde_json::json!(true), &serde_json::json!("il valore subito sotto")));
+        assert!(s.try_it("under_slow", "farbsize", false).is_some());
+        s.ctx.setup_now.insert("Chassis > Front > ArbSize".into(), "13.0 mm".into());
+        let (car, track) = (s.ctx.car_id, s.ctx.track_id);
+        assert!(s.advice.read(car, track, &s.ctx.setup_now, None) && s.advice.lap(car, track) && s.advice.feel("yes", car, track));
+        assert_eq!(s.advice_json()["trial"]["to"], "13,0 mm");
+        assert!(s.decide(true).is_some());
+        s.advice.tries[0].verdict = "yes".into();
+        assert!(s.trials().is_empty() && s.shareable().is_none()); // niente verso il team
     }
 
     /// Prova con uscite vere: IBT_DIR, ultime IBT_MAX della F4 (solo lettura)
