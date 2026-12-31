@@ -603,41 +603,105 @@ pub fn init(app: &AppHandle) {
     *FILE.lock().unwrap() = Some(p);
     let app = app.clone();
     std::thread::spawn(move || {
-        let mut seen: Option<(PathBuf, u64)> = None;
-        let mut done: Option<(PathBuf, u64)> = None;
+        let mut w = Watch::new(dir.join("telemetria"));
         for k in 0u32.. {
-            std::thread::sleep(Duration::from_secs(5));
-            if k % 60 == 6 {
+            std::thread::sleep(Duration::from_secs(2));
+            if k % 150 == 15 {
                 send(&app);
+            }
+            // si tiene subito, anche mentre si legge tutta la cartella
+            if let Some(d) = ibt::dir() {
+                w.hold(&d);
             }
             if JOB.lock().unwrap().is_some() {
                 continue;
             }
-            if k % 12 == 11 {
+            if k % 30 == 29 {
                 clean_read(&app);
             }
-            // il file più recente, solo quando iRacing ha finito di scriverlo
-            let now = newest();
-            if now.is_some() && now == seen && now != done {
-                done = now.clone();
-                read_run(&app, &now.unwrap().0);
-            } else {
-                seen = now;
+            for p in w.ready() {
+                read_run(&app, &p);
+                w.release(&p);
             }
         }
     });
 }
 
-/// Il file di telemetria più recente (delle ultime 24 ore) e la sua grandezza
-fn newest() -> Option<(PathBuf, u64)> {
-    let (at, p, len) = std::fs::read_dir(ibt::dir()?)
-        .ok()?
-        .flatten()
-        .filter(|e| e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("ibt")))
-        .filter_map(|e| e.metadata().ok().and_then(|m| Some((m.modified().ok()?, e.path(), m.len()))))
-        .max_by_key(|x| x.0)?;
-    let age = at.elapsed().unwrap_or_default();
-    (age < Duration::from_secs(86400) && age > Duration::from_secs(4)).then_some((p, len))
+/// Garage 61 cancella i file di telemetria pochi secondi dopo la fine dell'uscita (31/12/2026: persa una gara intera).
+/// Appena iRacing crea un file se ne fa un secondo nome in una cartella nostra: stessi dati, niente spazio in più, e se
+/// altri cancellano il loro il nostro resta. Letto il file, il nostro nome si toglie; l'originale non si tocca mai.
+struct Watch {
+    dir: PathBuf,
+    /// file già guardati, con la grandezza che avevano
+    done: std::collections::HashMap<std::ffi::OsString, u64>,
+    /// file in attesa e la loro grandezza al giro prima
+    seen: std::collections::HashMap<PathBuf, u64>,
+    /// originali da leggere dove sono, quando il secondo nome non si può fare (Documenti su un altro disco)
+    direct: Vec<PathBuf>,
+    first: bool,
+}
+
+impl Watch {
+    fn new(dir: PathBuf) -> Watch {
+        let _ = std::fs::create_dir_all(&dir);
+        Watch { dir, done: Default::default(), seen: Default::default(), direct: vec![], first: true }
+    }
+
+    fn hold(&mut self, from: &Path) {
+        // la grandezza si chiede al file: quella dell'elenco della cartella resta indietro mentre iRacing scrive
+        let mut v: Vec<_> = ibts(from).into_iter().filter_map(|p| std::fs::metadata(&p).ok().and_then(|m| Some((m.modified().ok()?, m.len(), p)))).collect();
+        v.retain(|x| x.0.elapsed().unwrap_or_default() < Duration::from_secs(86400));
+        v.sort();
+        // all'apertura del programma si guarda solo l'ultimo
+        if std::mem::take(&mut self.first) {
+            for (_, n, p) in v.iter().rev().skip(1) {
+                self.done.insert(p.file_name().unwrap_or_default().into(), *n);
+            }
+        }
+        for (_, n, p) in v {
+            let Some(name) = p.file_name() else { continue };
+            let mine = self.dir.join(name);
+            if self.done.get(name) == Some(&n) || self.direct.contains(&p) || mine.exists() {
+                continue;
+            }
+            if std::fs::hard_link(&p, &mine).is_err() {
+                self.direct.push(p);
+            }
+        }
+    }
+
+    /// I file finiti: grandezza ferma da un giro all'altro e nessuno che ci scrive
+    fn ready(&mut self) -> Vec<PathBuf> {
+        let mut out = vec![];
+        for p in ibts(&self.dir).into_iter().chain(std::mem::take(&mut self.direct)) {
+            let Ok(m) = std::fs::metadata(&p) else { continue };
+            if self.seen.insert(p.clone(), m.len()) == Some(m.len()) && !being_written(&p) {
+                out.push(p);
+            } else if p.parent() != Some(&self.dir) {
+                self.direct.push(p);
+            }
+        }
+        out
+    }
+
+    fn release(&mut self, p: &Path) {
+        let n = self.seen.remove(p).unwrap_or(0);
+        self.done.insert(p.file_name().unwrap_or_default().into(), n);
+        if p.parent() == Some(&self.dir) {
+            let _ = std::fs::remove_file(p);
+        }
+    }
+}
+
+fn ibts(dir: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("ibt"))).collect()
+}
+
+/// Un altro programma ha il file aperto per scriverci: aprirlo «senza che altri scrivano» non riesce
+fn being_written(p: &Path) -> bool {
+    use std::os::windows::fs::OpenOptionsExt;
+    const READ_AND_DELETE: u32 = 1 | 4;
+    std::fs::OpenOptions::new().read(true).share_mode(READ_AND_DELETE).open(p).is_err()
 }
 
 /// Legge un file e ne fa il riassunto. None = file che non si legge; Err = uscita senza abbastanza giri puliti
@@ -677,7 +741,7 @@ fn read_run(app: &AppHandle, p: &Path) {
             // riassunti delle versioni prima, senza i tempi curva per curva: se il file c'è ancora si rilegge
             let old: Vec<String> = with(|s| s.runs.iter().filter(|r| r.track_id == track && r.car_id == car && r.splits.is_empty() && at - r.at < 6 * 3600).map(|r| r.file.clone()).collect());
             for f in old {
-                if let Some(Ok(n)) = p.parent().and_then(|d| summary(&d.join(f))) {
+                if let Some(Ok(n)) = ibt::dir().and_then(|d| summary(&d.join(f))) {
                     with(|s| keep(s, n));
                 }
             }
@@ -919,7 +983,7 @@ pub fn per_lap(track: i64, car: i64) -> Option<f32> {
     with(|s| s.runs.iter().rev().find(|d| d.track_id == track && d.car_id == car && d.per_lap > 0.0).map(|d| d.per_lap))
 }
 
-/// Confronto di un commento con l'uscita a cui si riferisce: la più recente cominciata prima del commento
+/// Confronto di un commento con l'uscita a cui si riferisce: la più recente cominciata prima del commento, se no la prima dopo
 pub fn check(track: i64, car: i64, at: u64, setup: &str, said: &crate::assetto::Said, pct: Option<f64>) -> Option<(&'static str, String)> {
     run_of(track, car, at, setup, |d| d.verdict(said, pct))
 }
@@ -945,9 +1009,13 @@ pub fn locks(track: i64, car: i64, now: u64) -> Option<(i64, String, f64)> {
 
 fn run_of<T>(track: i64, car: i64, at: u64, setup: &str, f: impl FnOnce(&Diag) -> T) -> Option<T> {
     with(|s| {
-        let d = s.runs.iter().rev().find(|d| d.track_id == track && d.car_id == car && d.at <= at as i64)?;
+        let at = at as i64;
+        let here = |d: &&Diag| d.track_id == track && d.car_id == car;
         // oltre 6 ore è un'altra giornata; con un altro setup non si confronta
-        (at as i64 - d.at < 6 * 3600 && (setup.is_empty() || d.setup == setup)).then(|| f(d))
+        let before = s.runs.iter().rev().filter(here).find(|d| d.at <= at).filter(|d| at - d.at < 6 * 3600 && (setup.is_empty() || d.setup == setup));
+        // commento lasciato prima di partire (in griglia, ai box): vale la prima uscita dopo, con lo stesso setup
+        let after = || s.runs.iter().filter(here).find(|d| d.at > at && d.at - at < 6 * 3600 && !setup.is_empty() && d.setup == setup);
+        before.or_else(after).map(f)
     })
 }
 
@@ -1205,6 +1273,60 @@ mod tests {
         d.balance = false;
         assert_eq!(d.verdict(&said("under", "", "all", 0), None).0, "na");
         assert_eq!(d.verdict(&said("traction", "", "corner", 3), None).0, "yes");
+    }
+
+    /// Commento in griglia: la gara comincia dopo
+    #[test]
+    fn commento_prima_della_gara() {
+        let run = |file: &str, at: i64, setup: &str, laps: usize| Diag { file: file.into(), track_id: 987_656, car_id: 165, at, setup: setup.into(), laps, ..Default::default() };
+        let laps = |at: u64, setup: &str| run_of(987_656, 165, at, setup, |d| d.laps);
+        put(run("dopo-altro-setup.ibt", 1_000_100, "b", 5));
+        assert_eq!(laps(1_000_000, "a"), None);
+        put(run("gara.ibt", 1_000_200, "a", 6));
+        assert_eq!(laps(1_000_000, "a"), Some(6));
+        put(run("prima.ibt", 999_000, "a", 7));
+        assert_eq!(laps(1_000_000, "a"), Some(7)); // quella prima vale di più
+        assert_eq!(laps(1_000_300, "a"), Some(6));
+        assert_eq!(laps(900_000, "a"), None); // un'altra giornata
+    }
+
+    /// Come fa Garage 61: il file sparisce appena finito, ma si legge lo stesso; l'originale di chi lo tiene resta
+    #[test]
+    fn telemetria_cancellata_da_altri() {
+        use std::io::Write;
+        let base = std::env::temp_dir().join(format!("rare-g61-{}", std::process::id()));
+        let (from, mine) = (base.join("telemetry"), base.join("nostra"));
+        std::fs::create_dir_all(&from).unwrap();
+        for f in ["vecchio.ibt", "ultimo.ibt"] {
+            std::fs::write(from.join(f), f).unwrap();
+            std::thread::sleep(Duration::from_millis(30));
+        }
+        let mut w = Watch::new(mine.clone());
+        w.hold(&from);
+        // all'apertura solo l'ultimo
+        assert_eq!(ibts(&mine), [mine.join("ultimo.ibt")]);
+        assert!(w.ready().is_empty());
+        assert_eq!(w.ready(), [mine.join("ultimo.ibt")]);
+        w.release(&mine.join("ultimo.ibt"));
+        assert!(from.join("ultimo.ibt").exists() && ibts(&mine).is_empty());
+        w.hold(&from);
+        assert!(ibts(&mine).is_empty()); // già letto
+
+        // iRacing scrive una gara: finché è aperto non è pronto, anche se la grandezza è ferma
+        let mut f = std::fs::File::create(from.join("gara.ibt")).unwrap();
+        f.write_all(b"primi giri").unwrap();
+        w.hold(&from);
+        assert!(w.ready().is_empty() && w.ready().is_empty());
+        f.write_all(b", ultimi giri").unwrap();
+        drop(f);
+        std::fs::remove_file(from.join("gara.ibt")).unwrap(); // Garage 61
+        w.hold(&from);
+        w.ready();
+        assert_eq!(w.ready(), [mine.join("gara.ibt")]);
+        assert_eq!(std::fs::read(mine.join("gara.ibt")).unwrap(), b"primi giri, ultimi giri");
+        w.release(&mine.join("gara.ibt"));
+        assert!(ibts(&mine).is_empty() && ibts(&from).len() == 2);
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     /// Copia dell'archivio vero (DIAG_FILE, solo lettura): l'altezza cambia solo per la Super Formula Lights
