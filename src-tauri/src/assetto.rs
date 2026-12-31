@@ -269,30 +269,25 @@ pub fn init(app: &AppHandle) {
     });
 }
 
-/// S5 · I setup di F4, Ligier e Super Formula Lights nei file di telemetria nuovi: pista, valori, fisso o libero. Quanti ne ha trovati
+/// S5 · I setup delle auto con la scheda nei file di telemetria nuovi: pista, valori, fisso o libero. Quanti ne ha trovati
 fn scan(dir: &std::path::Path) -> usize {
-    let (f4, lig, sfl) = with(|s| (s.start.seen, s.start.seen_ligier, s.start.seen_sfl));
-    let from = f4.min(lig).min(sfl);
+    let seen = with(|s| consiglio::CARS.map(|c| (c, s.start.seen(c))));
+    let from = seen.iter().map(|x| x.1).min().unwrap_or(0);
     let when = |p: &std::path::Path| std::fs::metadata(p).ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok().map(|d| d.as_secs());
     let mut v: Vec<(u64, PathBuf)> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("ibt"))).filter_map(|p| Some((when(&p)?, p))).filter(|x| x.0 > from).collect();
     v.sort();
     let mut n = 0;
     for (at, p) in v {
-        let hit = crate::ibt::head(&p).filter(|(_, y)| y.contains("FrontMainplaneAngle") || y.contains("FrontDivePlanes") || y.contains("RearBeamWing")).and_then(|(start, y)| {
+        let hit = crate::ibt::head(&p).filter(|(_, y)| ["FrontMainplaneAngle", "FrontDivePlanes", "RearBeamWing", "InCarDials"].iter().any(|k| y.contains(k))).and_then(|(start, y)| {
             let y = irsdk::legacy_form(&y);
             let (track, car) = ids(&y);
             let fixed = irsdk::yaml_value(&y, "IsFixedSetup", None)?.trim() == "1";
             let name = irsdk::yaml_value(&y, "TrackDisplayName", None).unwrap_or_default();
-            let new = match car {
-                consiglio::F4 => at > f4,
-                consiglio::LIGIER => at > lig,
-                consiglio::SFL => at > sfl,
-                _ => false,
-            };
+            let new = seen.iter().any(|x| x.0 == car && at > x.1);
             new.then(|| with(|s| s.start.learn(car, track, name.trim(), fixed, start.max(0) as u64, &crate::laprec::setup_values(&y))))
         });
         n += (hit == Some(true)) as usize;
-        with(|s| (s.start.seen, s.start.seen_ligier, s.start.seen_sfl) = (f4.max(at), lig.max(at), sfl.max(at)));
+        with(|s| consiglio::CARS.iter().for_each(|c| s.start.saw(*c, at)));
     }
     n
 }
@@ -1111,7 +1106,7 @@ pub fn advise(action: &str) {
                     return if t.back || !t.set { format!("{}.", t.say()) } else { format!("Stai provando {}. Dimmi se va meglio, uguale o peggio.", t.say().to_lowercase()) };
                 }
                 if !consiglio::knows(car) {
-                    return "Per ora il consiglio c'è solo per la Formula 4, la Ligier e la Super Formula Lights.".into();
+                    return "Per ora il consiglio c'è solo per la Formula 4, la Ligier, la Super Formula Lights e la Ferrari 296 GT3.".into();
                 }
                 let first = s.cases(secs()).into_iter().next();
                 match first {
@@ -1578,25 +1573,26 @@ mod tests {
         std::fs::write(std::env::var("DUMP").unwrap(), serde_json::to_string(&out).unwrap()).unwrap();
     }
 
-    /// Super Formula Lights sulla copia dell'archivio vero delle uscite (COPIA): quali basi per una pista nuova?
+    /// Un'altra auto (AUTO) sulla copia dell'archivio vero delle uscite (COPIA): quali basi per una pista nuova?
     #[test]
     #[ignore]
-    fn sfl_dai_riassunti_veri() {
+    fn dai_riassunti_veri() {
+        let car: i64 = std::env::var("AUTO").map_or(consiglio::SFL, |x| x.parse().unwrap());
         let j: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(std::env::var("COPIA").unwrap()).unwrap()).unwrap();
         let runs: Vec<crate::diagnosi::Diag> = serde_json::from_value(j["runs"].clone()).unwrap();
-        let mine: Vec<_> = runs.iter().filter(|d| d.car_id == consiglio::SFL).collect();
-        println!("{} uscite, lette {}", mine.len(), mine.iter().filter(|d| partenza::sheet_of(consiglio::SFL, &d.values).is_some()).count());
+        let mine: Vec<_> = runs.iter().filter(|d| d.car_id == car).collect();
+        println!("{} uscite, lette {}", mine.len(), mine.iter().filter(|d| partenza::sheet_of(car, &d.values).is_some()).count());
         let mut sh = partenza::Shelf::default();
         assert!(sh.learn_runs(&runs));
         let v = mine.last().unwrap().values.clone();
-        let now = partenza::Now { car: consiglio::SFL, track: 999_999, name: "Nuova", values: &v, at: secs(), per_lap: None, trying: None };
+        let now = partenza::Now { car: car, track: 999_999, name: "Nuova", values: &v, at: secs(), per_lap: None, trying: None };
         let mut out = serde_json::Map::new();
         out.insert("nuova".into(), sh.json(&now));
         println!("{:#}", out["nuova"]);
         sh.set("two", "1", &now);
         out.insert("prova".into(), sh.json(&now));
         let t = partenza::Now { track: mine.last().unwrap().track_id, ..now };
-        sh.ensure(consiglio::SFL, t.track, secs(), &[]);
+        sh.ensure(car, t.track, secs(), &[]);
         out.insert("nota".into(), sh.json(&t));
         println!("{} / {} {}/{}", out["nota"]["title"], out["nota"]["why"], out["nota"]["ok"], out["nota"]["tot"]);
         std::fs::write(std::env::var("DUMP").unwrap(), serde_json::to_string(&out).unwrap()).unwrap();
