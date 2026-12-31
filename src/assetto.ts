@@ -25,11 +25,11 @@ type Cmp = {
 type Trial = { feel: string; cmp: Cmp | null;  title: string; watch: string; name: string; path: string; from: string; to: string; set: boolean; laps: number; need: number; back: boolean; others: boolean };
 type Advice = { car: boolean; cases: Case[]; trial: Trial | null; log: [string, string][] };
 /** S5 (bozza approvata il 30/12/2026): setup di partenza, src-tauri/src/partenza.rs */
-type Two = { names: string[]; from: string[]; same: number; rows: [string, string, string][] };
+type Two = { names: string[]; from: string[]; made: boolean; same: number; rows: [string, string, string][] };
 type Row = { name: string; value: string; state: "" | "ok" | "no" | "try" | "free"; now: string | null; note: string };
-type Start = { others: [number, string][]; read: boolean; mates: [string, string][]; mate: Mate | null } & (
-  | { state: "pick"; two: Two | null }
-  | { state: "sheet"; variant: string; laps: number; title: string; why: string; ok: number; tot: number; chosen: boolean; pages: { name: string; rows: Row[] }[]; duel: { pick: number; names: string[]; laps: [number, number]; need: number; cmp: Cmp | null } | null }
+type Start = { hint: string; others: [number, string][]; read: boolean; mates: [string, string][]; mate: Mate | null } & (
+  | { state: "pick"; car: string; two: Two | null }
+  | { state: "sheet"; safe: string; variant: string; laps: number; title: string; why: string; ok: number; tot: number; chosen: boolean; pages: { name: string; rows: Row[] }[]; duel: { pick: number; names: string[]; laps: [number, number]; need: number; cmp: Cmp | null } | null }
 );
 type Corner = { s: number; a: number; e: number };
 type State = {
@@ -177,16 +177,16 @@ function startHead(b: Start): string {
 function start(b: Start): string {
   const from = b.mate ? mate(b.mate) : "";
   const list = b.others.length + b.mates.length
-    ? `<label class="field as-from">${b.state === "pick" ? "Oppure parti da una pista a tua scelta" : "Parti da un altro setup"} <select id="as-base"><option value="">Scegli la pista (ala davanti, ala dietro)</option>${b.mates.length ? `<optgroup label="Del team, su questa pista">${b.mates.map(([i, n]) => `<option value="team:${esc(i)}">Il setup di ${esc(n)}</option>`).join("")}</optgroup><optgroup label="Tuoi">` : ""}${b.others.map(([i, t]) => `<option value="${i}">${esc(t)}</option>`).join("")}${b.mates.length ? "</optgroup>" : ""}</select></label>`
+    ? `<label class="field as-from">${b.state === "pick" ? "Oppure parti da una pista a tua scelta" : "Parti da un altro setup"} <select id="as-base"><option value="">Scegli la pista (${b.hint})</option>${b.mates.length ? `<optgroup label="Del team, su questa pista">${b.mates.map(([i, n]) => `<option value="team:${esc(i)}">Il setup di ${esc(n)}</option>`).join("")}</optgroup><optgroup label="Tuoi">` : ""}${b.others.map(([i, t]) => `<option value="${i}">${esc(t)}</option>`).join("")}${b.mates.length ? "</optgroup>" : ""}</select></label>`
     : "";
   if (b.state === "pick") {
     const t = b.two;
     return `${from}<p>Qui non hai ancora un setup. <b>Prima guarda nel garage</b>, in «iRacing Setups», se c'è quello di questa pista: è il punto di partenza migliore.</p>
       ${b.read ? `<div class="as-act">${go("now", "", "Ho caricato quello di iRacing", true)}</div>` : ""}
       ${t ? `<p class="as-gap">Se non c'è, prova queste due basi. Le confronta il programma.</p>
-      <table class="as-sig as-two"><thead><tr><th></th>${t.names.map((n, i) => `<th><b>${esc(n)}</b>come a ${esc(t.from[i])}</th>`).join("")}</tr></thead><tbody>${t.rows.map(([n, x, y]) => `<tr><th>${esc(n)}</th><td>${esc(x)}</td><td>${esc(y)}</td></tr>`).join("")}</tbody></table>
-      <p class="small">Gli altri ${t.same} valori sono uguali.</p>
-      <div class="as-act">${go("two", 0, "Parto da Più carico", !b.read)}${go("two", 1, "Parto da Più scarico")}</div>` : `<p class="small">Su questo PC non ho ancora trovato setup di F4 di altre piste.</p>`}${list}`;
+      <table class="as-sig as-two"><thead><tr><th></th>${t.names.map((n, i) => `<th><b>${esc(n)}</b>${esc(t.from[i])}</th>`).join("")}</tr></thead><tbody>${t.rows.map(([n, x, y]) => `<tr><th>${esc(n)}</th><td>${esc(x)}</td><td>${esc(y)}</td></tr>`).join("")}</tbody></table>
+      <p class="small">Gli altri ${t.same} valori sono uguali.${t.made ? " La seconda l'ha calcolata il programma seguendo il manuale: su questo PC non ha ancora girato. Se l'auto ti sembra troppo leggera, torna alla prima." : ""}</p>
+      <div class="as-act">${go("two", 0, "Parto da Più carico", !b.read)}${go("two", 1, "Parto da Più scarico")}</div>` : `<p class="small">Due basi da proporti non le ho ancora: servono setup della ${b.car} usati su altre piste, su questo PC.</p>`}${list}`;
   }
   const d = b.duel;
   let duel = "";
@@ -201,7 +201,7 @@ function start(b: Start): string {
   return `${from}<div class="as-src"><b>${esc(b.title)}</b><span>${esc(b.why)}</span></div>
     <div class="as-pick" role="group" aria-label="Versione">${VARIANTS.map(([k, t]) => `<button type="button" data-start="variant" data-v="${k}" class="${k === b.variant ? "on" : ""}" aria-pressed="${k === b.variant}">${t}</button>`).join("")}</div>
     ${b.variant === "qual" ? `<div class="as-laps"><span>Giri lanciati: <b>${b.laps}</b></span>${go("laps", b.laps - 1, "Uno in meno")}${go("laps", b.laps + 1, "Uno in più")}</div>` : ""}
-    ${b.variant === "safe" ? `<p class="small">Posteriore più fermo: meno ala davanti e più freno davanti. In curva perdi un po' di velocità.</p>` : ""}
+    ${b.variant === "safe" ? `<p class="small">Posteriore più fermo: ${b.safe} e più freno davanti. In curva perdi un po' di velocità.</p>` : ""}
     ${duel}
     <p>${!b.read ? "Il programma non riesce a leggere il setup montato: il controllo funziona con le unità metriche di iRacing e con destra e sinistra uguali." : b.ok === b.tot ? "I valori del garage sono quelli della scheda: puoi uscire." : "Metti questi valori nel garage e premi Apply: il programma li controlla da solo."}</p>
     ${b.pages.map((p) => `<div class="as-pg"><h3>${esc(p.name)}</h3>${p.rows.map((r) => `<div><i class="${r.state}" role="img" aria-label="${{ ok: "Giusto", no: "Da correggere", try: "In prova", free: "A tua scelta", "": "Non letto" }[r.state]}"></i><span>${esc(r.name)}</span><b>${esc(r.value)}</b>${r.state === "no" && r.now ? `<small class="no">Nel garage c'è ${esc(r.now)}.</small>` : ""}${r.note ? `<small>${esc(r.note)}</small>` : ""}</div>`).join("")}</div>`).join("")}

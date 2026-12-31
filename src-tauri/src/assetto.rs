@@ -262,23 +262,29 @@ pub fn init(app: &AppHandle) {
     });
 }
 
-/// S5 · I setup di F4 nei file di telemetria nuovi: pista, valori, fisso o libero. Quanti ne ha trovati
+/// S5 · I setup di F4 e Ligier nei file di telemetria nuovi: pista, valori, fisso o libero. Quanti ne ha trovati
 fn scan(dir: &std::path::Path) -> usize {
-    let from = with(|s| s.start.seen);
+    let (f4, lig) = with(|s| (s.start.seen, s.start.seen_ligier));
+    let from = f4.min(lig);
     let when = |p: &std::path::Path| std::fs::metadata(p).ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok().map(|d| d.as_secs());
     let mut v: Vec<(u64, PathBuf)> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("ibt"))).filter_map(|p| Some((when(&p)?, p))).filter(|x| x.0 > from).collect();
     v.sort();
     let mut n = 0;
     for (at, p) in v {
-        let hit = crate::ibt::head(&p).filter(|(_, y)| y.contains("FrontMainplaneAngle")).and_then(|(start, y)| {
+        let hit = crate::ibt::head(&p).filter(|(_, y)| y.contains("FrontMainplaneAngle") || y.contains("FrontDivePlanes")).and_then(|(start, y)| {
             let y = irsdk::legacy_form(&y);
             let (track, car) = ids(&y);
             let fixed = irsdk::yaml_value(&y, "IsFixedSetup", None)?.trim() == "1";
             let name = irsdk::yaml_value(&y, "TrackDisplayName", None).unwrap_or_default();
-            (car == consiglio::F4).then(|| with(|s| s.start.learn(track, name.trim(), fixed, start.max(0) as u64, &crate::laprec::setup_values(&y))))
+            let new = match car {
+                consiglio::F4 => at > f4,
+                consiglio::LIGIER => at > lig,
+                _ => false,
+            };
+            new.then(|| with(|s| s.start.learn(car, track, name.trim(), fixed, start.max(0) as u64, &crate::laprec::setup_values(&y))))
         });
         n += (hit == Some(true)) as usize;
-        with(|s| s.start.seen = s.start.seen.max(at));
+        with(|s| (s.start.seen, s.start.seen_ligier) = (s.start.seen.max(at), s.start.seen_ligier.max(at)));
     }
     n
 }
@@ -531,8 +537,8 @@ impl Watch {
                 }
                 if on_track && !pit && c.setup_run != c.setup_now {
                     c.setup_run = c.setup_now.clone();
-                    if let (consiglio::F4, Some(fixed)) = (c.car_id, c.fixed) {
-                        st.start.learn(c.track_id, &c.track, fixed, secs(), &c.setup_run);
+                    if let Some(fixed) = c.fixed {
+                        st.start.learn(c.car_id, c.track_id, &c.track, fixed, secs(), &c.setup_run);
                     }
                 }
                 st.advice.read(st.ctx.car_id, st.ctx.track_id, &st.ctx.setup_now, st.ctx.bias)
@@ -972,8 +978,8 @@ impl Store {
         if let (Some(_), true, Some(l)) = (&t, secret, self.advice.tries.last_mut()) {
             l.sent = true; // prova fatta su un setup comprato: resta sul PC
         }
-        if let Some(t) = t.as_ref().filter(|t| keep && t.car == consiglio::F4) {
-            self.start.keep(t.track, &t.adj, t.to); // la scheda dei valori segue
+        if let Some(t) = t.as_ref().filter(|_| keep) {
+            self.start.keep(t.car, t.track, &t.adj, t.to); // la scheda dei valori segue
         }
         t
     }
@@ -982,18 +988,19 @@ impl Store {
     fn start_now(&self) -> partenza::Now<'_> {
         let c = &self.ctx;
         let trying = self.advice.running(c.car_id, c.track_id).filter(|t| t.set && !t.back).map(|t| t.adj.as_str());
-        partenza::Now { track: c.track_id, name: &c.track, values: &c.setup_now, at: secs(), per_lap: crate::diagnosi::per_lap(c.track_id, c.car_id), trying }
+        partenza::Now { car: c.car_id, track: c.track_id, name: &c.track, values: &c.setup_now, at: secs(), per_lap: crate::diagnosi::per_lap(c.track_id, c.car_id), trying }
     }
 
-    /// Setup di partenza: solo FIA F4 e solo dove il setup si può cambiare. true = scheda nuova, da salvare
+    /// Setup di partenza: solo FIA F4 e Ligier, e solo dove il setup si può cambiare. true = scheda nuova, da salvare
     fn start_json(&mut self) -> (serde_json::Value, bool) {
-        if self.ctx.car_id != consiglio::F4 || self.ctx.fixed != Some(false) {
+        if !partenza::knows(self.ctx.car_id) || self.ctx.fixed != Some(false) {
             return (serde_json::Value::Null, false);
         }
-        let new = self.start.ensure(self.ctx.track_id, secs(), &self.advice.tries);
+        let new = self.start.ensure(self.ctx.car_id, self.ctx.track_id, secs(), &self.advice.tries);
         let now = self.start_now();
         let mut j = self.start.json(&now);
-        let mates = self.team.mates(now.track);
+        // la memoria del team è solo della F4
+        let mates = if now.car == consiglio::F4 { self.team.mates(now.track) } else { vec![] };
         j["mates"] = mates.iter().map(|m| serde_json::json!([m.id, m.name])).collect();
         // in evidenza uno solo: il più recente che il pilota non ha già visto
         j["mate"] = mates.iter().filter(|m| !self.team.skipped(m)).find_map(|m| self.start.versus(m, &now).map(|v| serde_json::json!({ "id": m.id, "name": m.name, "laps": m.laps, "temp": m.temp, "wet": m.wet, "kept": m.kept, "at": m.at, "rows": v["rows"], "same": v["same"] }))).unwrap_or_default();
@@ -1424,7 +1431,7 @@ mod tests {
         let mut s = Store::default();
         (s.ctx.track_id, s.ctx.car_id, s.ctx.fixed, s.ctx.track) = (987_655, consiglio::F4, Some(false), "Suzuka".into());
         s.ctx.setup_run = partenza::tests::raw(2, 8, false);
-        s.start.learn(987_655, "Suzuka", false, 1_800_000_000, &s.ctx.setup_run);
+        s.start.learn(consiglio::F4, 987_655, "Suzuka", false, 1_800_000_000, &s.ctx.setup_run);
         let v = s.ctx.setup_run.clone();
         (0..5).for_each(|_| s.start.lap(987_655, &v));
         let mut team = Team::default();
@@ -1433,7 +1440,7 @@ mod tests {
         team.set("bought", &r, 1);
         assert!(team.bought(987_655, &partenza::sheet(&v).unwrap()) && team.queue().0.is_empty());
         // lo stesso setup, ma è quello fisso di iRacing
-        s.start.learn(1, "Monza", true, 1_800_000_000, &v);
+        s.start.learn(consiglio::F4, 1, "Monza", true, 1_800_000_000, &v);
         assert!(s.shareable().is_none());
         s.ctx.fixed = Some(true);
         assert!(s.shareable().is_none());
@@ -1514,17 +1521,17 @@ mod tests {
         assert_eq!(scan(&crate::ibt::dir().unwrap()), 0); // già letti
         with(|s| {
             let e = BTreeMap::new();
-            let now = partenza::Now { track: 999_999, name: "Nuova", values: &e, at: secs(), per_lap: None, trying: None };
+            let now = partenza::Now { car: consiglio::F4, track: 999_999, name: "Nuova", values: &e, at: secs(), per_lap: None, trying: None };
             let j = s.start.json(&now);
             println!("{} piste, basi {} e {}", j["others"].as_array().unwrap().len(), j["two"]["from"], j["two"]["rows"]);
             // DUMP = file dove scrivere gli stati della scheda, per guardarla
             let Ok(f) = std::env::var("DUMP") else { return };
             let v = |name: &str| s.start.values_of(name);
             let mut out = vec![("nuova", s.start.json(&partenza::Now { values: &v("Suzuka"), ..now }))];
-            let suz = |values, per_lap, trying| partenza::Now { track: s.start.track_of("Suzuka"), name: "Suzuka", values, at: secs(), per_lap, trying };
+            let suz = |values, per_lap, trying| partenza::Now { car: consiglio::F4, track: s.start.track_of("Suzuka"), name: "Suzuka", values, at: secs(), per_lap, trying };
             let mut sh: partenza::Shelf = serde_json::from_str(&serde_json::to_string(&s.start).unwrap()).unwrap();
             let (a, b) = (v("Suzuka"), v("Phillip Island"));
-            sh.ensure(s.start.track_of("Suzuka"), secs(), &[]);
+            sh.ensure(consiglio::F4, s.start.track_of("Suzuka"), secs(), &[]);
             out.push(("giusta", sh.json(&suz(&a, None, None))));
             out.push(("sbagliata", sh.json(&suz(&b, None, Some("rarb")))));
             sh.set("variant", "qual", &suz(&a, Some(1.72), None));
@@ -1533,5 +1540,32 @@ mod tests {
             out.push(("prova", sh.json(&suz(&a, None, None))));
             std::fs::write(f, serde_json::to_string(&serde_json::Map::from_iter(out.into_iter().map(|(k, x)| (k.to_string(), x)))).unwrap()).unwrap();
         });
+    }
+
+    /// Ligier su una copia dell'archivio vero (COPIA): legge il setup montato? DUMP = dove scrivere gli stati della scheda
+    #[test]
+    #[ignore]
+    fn ligier_dal_file_vero() {
+        let mut s: Store = serde_json::from_str(&std::fs::read_to_string(std::env::var("COPIA").unwrap()).unwrap()).unwrap();
+        println!("auto {} pista {} fisso {:?}, archivio F4 con {} setup", s.ctx.car_id, s.ctx.track, s.ctx.fixed, s.start.json(&partenza::Now { car: consiglio::F4, ..s.start_now() })["others"].as_array().unwrap().len());
+        assert_eq!(s.ctx.car_id, consiglio::LIGIER);
+        let v = s.ctx.setup_now.clone();
+        assert!(partenza::sheet_of(consiglio::LIGIER, &v).is_some());
+        let mut out = serde_json::Map::new();
+        s.ctx.fixed = Some(false);
+        out.insert("nuova".into(), s.start_json().0);
+        let mut go = |s: &mut Store, k: &str, x: &str, name: &str| {
+            let mut shelf = std::mem::take(&mut s.start);
+            shelf.set(k, x, &s.start_now());
+            s.start = shelf;
+            out.insert(name.into(), s.start_json().0);
+        };
+        go(&mut s, "two", "1", "prova");
+        go(&mut s, "now", "", "montato");
+        go(&mut s, "variant", "safe", "sicura");
+        for (k, j) in &out {
+            println!("{k}: {} {}/{} {}", j["title"], j["ok"], j["tot"], j["two"]);
+        }
+        std::fs::write(std::env::var("DUMP").unwrap(), serde_json::to_string(&out).unwrap()).unwrap();
     }
 }

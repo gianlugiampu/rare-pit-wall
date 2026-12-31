@@ -276,6 +276,12 @@ pub fn knows(car: i64) -> bool {
     !book(car).0.is_empty()
 }
 
+/// Per le prove: le regolazioni del consiglio lette in questo setup
+#[cfg(test)]
+pub fn readable(car: i64, v: &Values) -> Vec<(&'static str, f64)> {
+    book(car).0.iter().filter_map(|a| Some((a.id, a.read(v, None)?))).collect()
+}
+
 fn adj(car: i64, id: &str) -> Option<&'static Adj> {
     book(car).0.iter().find(|a| a.id == id)
 }
