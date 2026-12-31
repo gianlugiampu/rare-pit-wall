@@ -106,6 +106,11 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.87.0": [
+    "Tre GTP nella scheda Assetto: Porsche 963, BMW M Hybrid V8 e Ferrari 499P. Lasci un commento, la telemetria controlla e «Cosa cambio?» propone una modifica alla volta.",
+    "Per le stesse auto ci sono il setup di partenza a setup libero e la memoria del team, con i setup dei compagni sulla stessa pista.",
+    "Della Ferrari 499P il manuale di iRacing non c'è: niente consigli su barre antirollio, ammortizzatori e puntone dietro. Se in pista un consiglio va al contrario, dillo a Gianluca.",
+  ],
   "0.86.0": [
     "Altre cinque GT3 nella scheda Assetto: Ford Mustang, Acura NSX EVO 22, Mercedes-AMG 2020, McLaren 720S EVO e BMW M4 EVO. Lasci un commento, la telemetria controlla e «Cosa cambio?» propone una modifica alla volta.",
     "Per le stesse auto ci sono il setup di partenza a setup libero e la memoria del team, con i setup dei compagni sulla stessa pista.",
