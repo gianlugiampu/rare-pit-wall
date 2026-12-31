@@ -106,6 +106,10 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.79.0": [
+    "Setup di partenza anche per la Ligier JS P320, a setup libero: nella scheda Assetto trovi i valori da mettere nel garage, e il programma controlla se sono giusti.",
+    "Ligier su una pista nuova: due basi da provare, più carico e più scarico, e il programma confronta i giri. Finché non c'è un setup più scarico già usato, la seconda la calcola il programma seguendo il manuale: è da provare.",
+  ],
   "0.78.0": [
     "Telemetria con Garage 61 acceso: Garage 61 cancella il file pochi secondi dopo l'uscita e la scheda Assetto restava senza dati. Ora Rare Pit Wall lo legge lo stesso.",
     "Commento lasciato prima di partire, per esempio in griglia: ora vale per l'uscita che segue, se il setup è lo stesso.",
