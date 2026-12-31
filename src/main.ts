@@ -106,6 +106,11 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.86.0": [
+    "Altre cinque GT3 nella scheda Assetto: Ford Mustang, Acura NSX EVO 22, Mercedes-AMG 2020, McLaren 720S EVO e BMW M4 EVO. Lasci un commento, la telemetria controlla e «Cosa cambio?» propone una modifica alla volta.",
+    "Per le stesse auto ci sono il setup di partenza a setup libero e la memoria del team, con i setup dei compagni sulla stessa pista.",
+    "Dove il manuale di iRacing è vecchio o si contraddice non c'è consiglio: barre e ammortizzatori della BMW, barra anteriore della McLaren, ABS della Mercedes. Se in pista capisci il verso, dillo a Gianluca.",
+  ],
   "0.85.0": [
     "Ferrari 296 GT3 adattata al garage di oggi: «Cosa cambio?», setup di partenza e memoria del team leggono di nuovo tutti i valori. Le altezze si scrivono in mm, e nella scheda ci sono anche lo spazio dai tamponi e la misura delle barre.",
     "Porsche 911 GT3 R, Lamborghini Temerario e Ferrari 296: il setup di partenza impara anche dai file di telemetria già sul PC. Prima li saltava, al primo avvio li rilegge.",
