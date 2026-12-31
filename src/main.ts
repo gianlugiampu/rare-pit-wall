@@ -106,6 +106,11 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.84.0": [
+    "Lamborghini Temerario GT3 nella scheda Assetto: lasci un commento, la telemetria controlla e «Cosa cambio?» propone una modifica alla volta tra ala, altezze, molle, freni, ABS, controllo di trazione e differenziale.",
+    "Lamborghini Temerario, setup di partenza a setup libero e memoria del team: i valori da mettere nel garage, due basi da provare sulle piste nuove e i setup dei compagni sulla stessa pista.",
+    "Per barre e ammortizzatori della Temerario non ci sono ancora consigli: se in garage hai visto se il numero più alto è più rigido o più morbido, dillo a Gianluca.",
+  ],
   "0.83.0": [
     "Porsche 911 GT3 R (992) nella scheda Assetto: lasci un commento, la telemetria controlla e «Cosa cambio?» propone una modifica alla volta. Dopo la prova confronta i giri prima e dopo.",
     "Porsche 911 GT3 R, setup di partenza a setup libero e memoria del team: i valori da mettere nel garage, presi dai setup che hai già usato, e quelli dei compagni sulla stessa pista.",
