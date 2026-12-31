@@ -106,6 +106,11 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.85.0": [
+    "Ferrari 296 GT3 adattata al garage di oggi: «Cosa cambio?», setup di partenza e memoria del team leggono di nuovo tutti i valori. Le altezze si scrivono in mm, e nella scheda ci sono anche lo spazio dai tamponi e la misura delle barre.",
+    "Porsche 911 GT3 R, Lamborghini Temerario e Ferrari 296: il setup di partenza impara anche dai file di telemetria già sul PC. Prima li saltava, al primo avvio li rilegge.",
+    "Ferrari 296: iRacing ha cambiato gli ammortizzatori dopo il suo manuale. Se una modifica fa il contrario di quello che c'è scritto, scrivilo nel commento.",
+  ],
   "0.84.0": [
     "Lamborghini Temerario GT3 nella scheda Assetto: lasci un commento, la telemetria controlla e «Cosa cambio?» propone una modifica alla volta tra ala, altezze, molle, freni, ABS, controllo di trazione e differenziale.",
     "Lamborghini Temerario, setup di partenza a setup libero e memoria del team: i valori da mettere nel garage, due basi da provare sulle piste nuove e i setup dei compagni sulla stessa pista.",
