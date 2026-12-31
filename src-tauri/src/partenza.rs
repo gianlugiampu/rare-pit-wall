@@ -170,30 +170,33 @@ const SFL_ITEMS: [Item; 39] = [
     i("diff", "Precarico", DIFF, &["Chassis > Differential > Preload"], " Nm", 0),
 ];
 
-const DIAL: &str = "Chassis, In-Car Dials";
 const GEARS: &str = "Chassis, Gears/Differential";
 /// Ferrari 296 GT3: destra e sinistra insieme, il manuale le vuole uguali. «Low» e «High friction» e i rapporti IMSA vengono dal manuale,
-/// non ancora visti in un setup. Fuori: gomme da asciutto o bagnato, luci, pagina del cruscotto e i valori calcolati
-const FERRARI_ITEMS: [Item; 31] = [
+/// non ancora visti in un setup. Nomi dal garage di dicembre 2026; della misura delle barre si sono viste «Large» e «Small». Fuori: gomme da asciutto o bagnato, luci, pagina del cruscotto e i valori calcolati
+const FERRARI_ITEMS: [Item; 35] = [
     i("cold", "Pressione iniziale, tutte", AERO, &["TiresAero > LeftFront > StartingPressure", "TiresAero > RightFront > StartingPressure", "TiresAero > LeftRear > StartingPressure", "TiresAero > RightRear > StartingPressure"], " kPa", 0),
-    i("farb", "Barra anteriore", FRONT, &["Chassis > Front > ArbBlades"], "°", 0),
-    i("ftoe", "Convergenza anteriore, totale", FRONT, &["Chassis > Front > TotalToeIn"], " mm", 1),
-    i("fcyl", "Pompa freno anteriore", FRONT, &["Chassis > Front > FrontMasterCyl"], " mm", 1),
-    i("rcyl", "Pompa freno posteriore", FRONT, &["Chassis > Front > RearMasterCyl"], " mm", 1),
-    w("pads", "Pastiglie dei freni", FRONT, &["Chassis > Front > BrakePads"], &["Low friction", "Medium friction", "High friction"]),
-    i("bias", "Ripartizione dei freni", DIAL, &["Chassis > InCarDials > BrakePressureBias"], "%", 1),
-    i("abs", "ABS", DIAL, &["Chassis > InCarDials > AbsSetting"], "", 0),
-    i("tc", "Controllo di trazione", DIAL, &["Chassis > InCarDials > TractionControlSetting"], "", 0),
-    i("gas", "Forma del gas", DIAL, &["Chassis > InCarDials > ThrottleShapeSetting"], "", 0),
-    i("fperch", "Appoggio delle molle anteriori", FW, &["Chassis > LeftFront > SpringPerchOffset", "Chassis > RightFront > SpringPerchOffset"], " mm", 2),
+    i("farb", "Barra anteriore", FBL, &["Chassis > FrontBrakesLights > ArbBlades"], "°", 0),
+    w("farbsize", "Barra anteriore, misura", FBL, &["Chassis > FrontBrakesLights > ArbOptions"], &["Small", "Medium", "Large"]),
+    i("ftoe", "Convergenza anteriore, totale", FBL, &["Chassis > FrontBrakesLights > TotalToeIn"], " mm", 1),
+    i("fcyl", "Pompa freno anteriore", FBL, &["Chassis > FrontBrakesLights > FrontMasterCyl"], " mm", 1),
+    i("rcyl", "Pompa freno posteriore", FBL, &["Chassis > FrontBrakesLights > RearMasterCyl"], " mm", 1),
+    w("pads", "Pastiglie dei freni", FBL, &["Chassis > FrontBrakesLights > BrakePads"], &["Low friction", "Medium friction", "High friction"]),
+    i("bias", "Ripartizione dei freni", ICA, &["Chassis > InCarAdjustments > BrakePressureBias"], "%", 1),
+    i("abs", "ABS", ICA, &["Chassis > InCarAdjustments > AbsSetting"], "", 0),
+    i("tc", "Controllo di trazione", ICA, &["Chassis > InCarAdjustments > TcSetting"], "", 0),
+    i("gas", "Forma del gas", ICA, &["Chassis > InCarAdjustments > ThrottleShapeSetting"], "", 0),
+    i("frh", "Altezza anteriore", FW, &["Chassis > LeftFront > RideHeight", "Chassis > RightFront > RideHeight"], " mm", 1),
+    i("fbump", "Spazio dai tamponi, davanti", FW, &["Chassis > LeftFront > BumpRubberGap", "Chassis > RightFront > BumpRubberGap"], " mm", 0),
     i("fspr", "Molle anteriori", FW, &["Chassis > LeftFront > SpringRate", "Chassis > RightFront > SpringRate"], " N/mm", 0),
     i("fcam", "Campanatura anteriore", FW, &["Chassis > LeftFront > Camber", "Chassis > RightFront > Camber"], "°", 1),
-    i("rperch", "Appoggio delle molle posteriori", RW, &["Chassis > LeftRear > SpringPerchOffset", "Chassis > RightRear > SpringPerchOffset"], " mm", 2),
+    i("rrh", "Altezza posteriore", RW, &["Chassis > LeftRear > RideHeight", "Chassis > RightRear > RideHeight"], " mm", 1),
+    i("rbump", "Spazio dai tamponi, dietro", RW, &["Chassis > LeftRear > BumpRubberGap", "Chassis > RightRear > BumpRubberGap"], " mm", 0),
     i("rspr", "Molle posteriori", RW, &["Chassis > LeftRear > SpringRate", "Chassis > RightRear > SpringRate"], " N/mm", 0),
     i("rcam", "Campanatura posteriore", RW, &["Chassis > LeftRear > Camber", "Chassis > RightRear > Camber"], "°", 1),
     i("rtoe", "Convergenza posteriore", RW, &["Chassis > LeftRear > ToeIn", "Chassis > RightRear > ToeIn"], " mm", 1),
     i("fuel", "Benzina", REAR, &["Chassis > Rear > FuelLevel"], " L", 0),
     i("rarb", "Barra posteriore", REAR, &["Chassis > Rear > ArbBlades"], "°", 0),
+    w("rarbsize", "Barra posteriore, misura", REAR, &["Chassis > Rear > ArbOptions"], &["Small", "Medium", "Large"]),
     i("rw", "Ala posteriore", REAR, &["Chassis > Rear > RearWingAngle"], "°", 0),
     w("gears", "Rapporti", GEARS, &["Chassis > GearsDifferential > GearStack"], &["IMSA Short", "FIA", "IMSA Daytona"]),
     i("faces", "Facce di attrito", GEARS, &["Chassis > GearsDifferential > FrictionFaces"], "", 0),
@@ -504,12 +507,20 @@ pub struct Now<'a> {
 
 impl Shelf {
     /// Fin dove sono stati letti i file di telemetria per quest'auto
+    /// Il garage di un'auto è cambiato: le schede salvate con le voci di prima non si leggono più
+    pub fn tidy(&mut self) {
+        self.bases.retain(|b| whole(b.car, &b.v));
+        if self.plan.as_ref().is_some_and(|p| !whole(p.car, &p.v)) {
+            self.plan = None;
+        }
+    }
     pub fn seen(&self, car: i64) -> u64 {
         match car {
             F4 => self.seen,
             LIGIER => self.seen_ligier,
             SFL => self.seen_sfl,
-            _ => self.seen_more.get(&car).copied().unwrap_or(0),
+            // col segno meno: la 0.82–0.84 scorreva i file delle GT3 senza leggere il garage nuovo, si riguardano una volta
+            _ => self.seen_more.get(&-car).copied().unwrap_or(0),
         }
     }
     pub fn saw(&mut self, car: i64, at: u64) {
@@ -517,7 +528,7 @@ impl Shelf {
             F4 => &mut self.seen,
             LIGIER => &mut self.seen_ligier,
             SFL => &mut self.seen_sfl,
-            _ => self.seen_more.entry(car).or_default(),
+            _ => self.seen_more.entry(-car).or_default(),
         };
         *x = at.max(*x);
     }
@@ -1244,7 +1255,7 @@ pub mod tests {
         v
     }
 
-    /// il setup vero della Ferrari a Misano, senza dati personali; `it` = come lo scriverebbe iRacing in italiano
+    /// un setup inventato della Ferrari, scritto come fa il garage di dicembre 2026; `it` = come lo scriverebbe iRacing in italiano
     pub fn ferrari(rw: i32, it: bool) -> Values {
         let t = |a: &str, b: &str| if it { b.to_string() } else { a.to_string() };
         let mut v = Values::new();
@@ -1261,10 +1272,14 @@ pub mod tests {
                 "pads" => t("Medium friction", "Medio attrito"),
                 "bias" => "49.1%".into(),
                 "abs" => "4 (ABS)".into(),
-                "tc" => "4 (TC1+TC2)".into(),
+                "tc" => "4 (TC)".into(),
                 "gas" => "1 (PED)".into(),
-                "fperch" => "38.50 mm".into(),
-                "rperch" => "72.75 mm".into(),
+                "farbsize" => t("Large", "Grande"),
+                "rarbsize" => t("Small", "Piccola"),
+                "fbump" => "14 mm".into(),
+                "rbump" => "28 mm".into(),
+                "frh" => "52.4 mm".into(),
+                "rrh" => "66.1 mm".into(),
                 "fspr" => "280 N/mm".into(),
                 "rspr" => "190 N/mm".into(),
                 "fcam" => t("-4.0 deg", "-4.0 g"),
@@ -1288,11 +1303,11 @@ pub mod tests {
     fn ferrari_scheda() {
         let v = ferrari(10, false);
         let a = sheet_of(FERRARI, &v).unwrap();
-        assert_eq!((Some(&a), a.len()), (sheet_of(FERRARI, &ferrari(10, true)).as_ref(), 31));
+        assert_eq!((Some(&a), a.len()), (sheet_of(FERRARI, &ferrari(10, true)).as_ref(), 35));
         assert_eq!(car_of(&v), Some(FERRARI));
         assert!(CARS.iter().all(|c| *c == FERRARI || sheet_of(*c, &v).is_none()));
         let show = |id: &str| item(FERRARI, id).unwrap().show(a[id]);
-        assert_eq!(["farb", "pads", "abs", "tc", "fperch", "fcam", "rw", "gears"].map(show), ["15°", "Medium friction", "4", "4", "38,50 mm", "−4,0°", "10°", "FIA"]);
+        assert_eq!(["farb", "pads", "abs", "tc", "frh", "farbsize", "fcam", "rw", "gears"].map(show), ["15°", "Medium friction", "4", "4", "52,4 mm", "Large", "−4,0°", "10°", "FIA"]);
         // le regolazioni del consiglio leggono gli stessi numeri
         let l = crate::consiglio::readable(FERRARI, &v);
         assert_eq!(l.len(), 16);
@@ -1307,19 +1322,19 @@ pub mod tests {
         s.learn(FERRARI, 5, "Misano", false, T, &v);
         // ABS, controllo di trazione e freni si cambiano guidando: è lo stesso setup
         let mut w = v.clone();
-        w.insert("Chassis > InCarDials > AbsSetting".into(), "6 (ABS)".into());
-        w.insert("Chassis > InCarDials > BrakePressureBias".into(), "50.7%".into());
+        w.insert("Chassis > InCarAdjustments > AbsSetting".into(), "6 (ABS)".into());
+        w.insert("Chassis > InCarAdjustments > BrakePressureBias".into(), "50.7%".into());
         assert!(same_of(FERRARI, &a, &sheet_of(FERRARI, &w).unwrap()));
         let j = s.json(&n(9, &e));
         assert_eq!((&j["two"]["rows"], &j["two"]["made"], &j["others"]), (&json!([["Ala posteriore", "10°", "8°"]]), &json!(true), &json!([[0, "Misano, setup libero (10°)"]])));
         s.set("two", "1", &n(9, &v));
         let less = ferrari(8, false);
-        assert_eq!((s.json(&n(9, &v))["ok"].clone(), s.json(&n(9, &less))["ok"].clone()), (json!(29), json!(30)));
+        assert_eq!((s.json(&n(9, &v))["ok"].clone(), s.json(&n(9, &less))["ok"].clone()), (json!(33), json!(34)));
         // pista conosciuta: versione sicura con più ala
         assert!(s.ensure(FERRARI, 5, T + FRESH + 60, &[]));
         s.set("variant", "safe", &n(5, &v));
         let j = s.json(&n(5, &v));
-        assert_eq!((row(&j, "Ala posteriore")["value"].clone(), row(&j, "Ripartizione dei freni")["value"].clone(), &j["tot"]), (json!("11°"), json!("49,6%"), &json!(30)));
+        assert_eq!((row(&j, "Ala posteriore")["value"].clone(), row(&j, "Ripartizione dei freni")["value"].clone(), &j["tot"]), (json!("11°"), json!("49,6%"), &json!(34)));
         // un setup più scarico vero prende il posto di quello calcolato
         s.learn(FERRARI, 6, "Monza", false, T, &ferrari(4, false));
         assert_eq!(s.json(&n(9, &v))["two"]["from"], json!(["come a Misano", "come a Monza"]));
@@ -1327,6 +1342,17 @@ pub mod tests {
         s.saw(FERRARI, 7);
         s.saw(FERRARI, 3);
         assert_eq!((s.seen(FERRARI), s.seen(F4)), (7, 0));
+
+        // archivio della 0.84: via le schede con le voci vecchie, e i file già scorsi si riguardano
+        let mut old = Shelf::default();
+        old.learn(FERRARI, 5, "Misano", false, T, &v);
+        old.learn(FERRARI, 6, "Monza", false, T, &v);
+        assert!(old.ensure(FERRARI, 5, T + FRESH + 60, &[]));
+        old.seen_more.insert(FERRARI, 9);
+        old.bases[0].v.remove("frh");
+        old.plan.as_mut().unwrap().v.remove("frh");
+        old.tidy();
+        assert_eq!((old.bases.len(), old.plan.is_none(), old.seen(FERRARI)), (1, true, 0));
     }
 
     /// un setup inventato della Porsche, scritto come fa il garage di dicembre 2026; `it` = in italiano
@@ -1548,6 +1574,25 @@ pub mod tests {
         assert!(s.json(&n(9))["two"].is_null());
         s.learn_runs(&[d(7, "Fuji", T, sfl(2, 20, 25, 14, false))]);
         assert!(s.json(&n(9))["two"].is_null());
+    }
+
+    /// Garage letti da iRacing (GARAGE = cartella con <carId>.yaml): la scheda e il consiglio li leggono per intero? DUMP per il sito
+    #[test]
+    #[ignore]
+    fn garage_veri() {
+        let mut out: Vec<Value> = vec![];
+        for p in std::fs::read_dir(std::env::var("GARAGE").unwrap()).unwrap().flatten().map(|e| e.path()) {
+            let car: i64 = p.file_stem().unwrap().to_str().unwrap().parse().unwrap();
+            let v = crate::laprec::setup_values(&crate::irsdk::legacy_form(&format!("\n{}", std::fs::read_to_string(&p).unwrap())));
+            let bad: Vec<&str> = items(car).iter().filter(|i| i.read(&v).is_none()).map(|i| i.id).collect();
+            println!("{car}: {} valori, voci che non si leggono {bad:?}, auto riconosciuta {:?}, consiglio {}", v.len(), car_of(&v), crate::consiglio::readable(car, &v).len());
+            let Some(mut s) = sheet_of(car, &v) else { continue };
+            s.remove("fuel");
+            let shown: serde_json::Map<String, Value> = items(car).iter().filter(|i| i.id != "fuel").map(|i| (i.id.to_string(), json!([i.name, i.page, i.show(s[i.id])]))).collect();
+            println!("{}", shown.values().map(|x| format!("{} {}", x[0], x[2])).collect::<Vec<_>>().join(" · "));
+            out.push(json!({ "car": car, "sheet": s, "shown": shown }));
+        }
+        std::fs::write(std::env::var("DUMP").unwrap(), serde_json::to_string(&out).unwrap()).unwrap();
     }
 
     /// Setup veri (COPIA dell'archivio delle uscite) come andrebbero al sito e come li scrive il programma, da confrontare con il sito

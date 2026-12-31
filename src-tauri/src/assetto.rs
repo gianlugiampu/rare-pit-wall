@@ -239,7 +239,9 @@ pub fn init(app: &AppHandle) {
     let _ = std::fs::create_dir_all(&dir);
     let p = dir.join("assetto.json");
     let old: Option<Store> = std::fs::read_to_string(&p).ok().and_then(|t| serde_json::from_str(&t).ok());
-    *STORE.lock().unwrap() = Some(old.unwrap_or_default());
+    let mut old = old.unwrap_or_default();
+    old.start.tidy();
+    *STORE.lock().unwrap() = Some(old);
     *FILE.lock().unwrap() = Some(p);
     std::thread::spawn({
         let app = app.clone();
@@ -278,7 +280,7 @@ fn scan(dir: &std::path::Path) -> usize {
     v.sort();
     let mut n = 0;
     for (at, p) in v {
-        let hit = crate::ibt::head(&p).filter(|(_, y)| ["FrontMainplaneAngle", "FrontDivePlanes", "RearBeamWing", "InCarDials"].iter().any(|k| y.contains(k))).and_then(|(start, y)| {
+        let hit = crate::ibt::head(&p).filter(|(_, y)| ["FrontMainplaneAngle", "FrontDivePlanes", "RearBeamWing", "InCarAdjustments"].iter().any(|k| y.contains(k))).and_then(|(start, y)| {
             let y = irsdk::legacy_form(&y);
             let (track, car) = ids(&y);
             let fixed = irsdk::yaml_value(&y, "IsFixedSetup", None)?.trim() == "1";

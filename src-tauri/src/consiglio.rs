@@ -2,7 +2,7 @@
 //! Qui ci sono le regole e la prova in corso; commenti, pista e comandi sono in assetto.rs.
 //! FIA F4: i versi delle regolazioni vengono dal manuale iRacing V3 (docs/claude/piano-setup.md del sito);
 //! Ligier JS P320 (31/12/2026): stesso metodo, versi dal suo manuale (docs/claude/manuali-setup.md del sito);
-//! Ferrari 296 GT3 (31/12/2026): la prima GT3, stesso metodo, versi dal manuale V4;
+//! Ferrari 296 GT3 (31/12/2026): la prima GT3, stesso metodo, versi dal manuale V4, nomi e altezze dal garage di dicembre 2026;
 //! Porsche 911 GT3 R (992) (31/12/2026): versi dal manuale V2, nomi e altezze dal garage di dicembre 2026 (il manuale è rimasto agli appoggi);
 //! Lamborghini Temerario GT3 (31/12/2026): senza manuale, solo le regolazioni con lo stesso verso su tutte le GT3;
 //! l'ordine e la grandezza dei passi sono una scelta nostra, da rivedere con l'esperienza dei piloti.
@@ -122,16 +122,17 @@ const SFL_ADJ: [Adj; 14] = [
 ];
 
 /// Ferrari 296 GT3: versi dal manuale iRacing V4. Il manuale non dice di quanto si muovono barre, molle e precarico: «il valore subito
-/// sopra» o «sotto». Le altezze si regolano con gli appoggi delle molle, e il numero più alto abbassa l'auto. ABS da 8 a 12 è da bagnato
+/// sopra» o «sotto». I nomi vengono dal garage di dicembre 2026: le altezze
+/// si scrivono in mm (il manuale è rimasto agli appoggi delle molle). ABS da 8 a 12 è da bagnato
 const FERRARI_ADJ: [Adj; 16] = [
-    Adj { id: "farb", name: "Barra antirollio anteriore", path: "Chassis, Front, ARB Blades", keys: &["Chassis > Front > ArbBlades"], step: 1.0, min: 0.0, max: NO, unit: "°", dec: 0, kind: Kind::Next },
+    Adj { id: "farb", name: "Barra antirollio anteriore", path: "Chassis, Front/Brakes/Lights, ARB Blades", keys: &["Chassis > FrontBrakesLights > ArbBlades"], step: 1.0, min: 0.0, max: NO, unit: "°", dec: 0, kind: Kind::Next },
     Adj { id: "rarb", name: "Barra antirollio posteriore", path: "Chassis, Rear, ARB Blades", keys: &["Chassis > Rear > ArbBlades"], step: 1.0, min: 0.0, max: NO, unit: "°", dec: 0, kind: Kind::Next },
     Adj { id: "rw", name: "Ala posteriore", path: "Chassis, Rear, Rear Wing Angle", keys: &["Chassis > Rear > RearWingAngle"], step: 1.0, min: -NO, max: NO, unit: "°", dec: 0, kind: Kind::Step },
-    Adj { id: "rperch", name: "Appoggio delle molle posteriori", path: "Chassis, Left Rear e Right Rear, Spring Perch Offset", keys: &["Chassis > LeftRear > SpringPerchOffset", "Chassis > RightRear > SpringPerchOffset"], step: 2.0, min: -NO, max: NO, unit: " mm", dec: 2, kind: Kind::Step },
-    Adj { id: "fperch", name: "Appoggio delle molle anteriori", path: "Chassis, Left Front e Right Front, Spring Perch Offset", keys: &["Chassis > LeftFront > SpringPerchOffset", "Chassis > RightFront > SpringPerchOffset"], step: 2.0, min: -NO, max: NO, unit: " mm", dec: 2, kind: Kind::Step },
-    Adj { id: "bias", name: "Ripartizione dei freni", path: "Chassis, In-Car Dials, Brake Pressure Bias", keys: &["Chassis > InCarDials > BrakePressureBias"], step: 0.5, min: 0.0, max: 100.0, unit: "%", dec: 1, kind: Kind::Step },
-    Adj { id: "abs", name: "ABS", path: "Chassis, In-Car Dials, ABS Setting", keys: &["Chassis > InCarDials > AbsSetting"], step: 1.0, min: 2.0, max: 7.0, unit: "", dec: 0, kind: Kind::Step },
-    Adj { id: "tc", name: "Controllo di trazione", path: "Chassis, In-Car Dials, Traction Control Setting", keys: &["Chassis > InCarDials > TractionControlSetting"], step: 1.0, min: 2.0, max: 12.0, unit: "", dec: 0, kind: Kind::Step },
+    Adj { id: "rrh", name: "Altezza posteriore", path: "Chassis, Left Rear e Right Rear, Ride Height", keys: &["Chassis > LeftRear > RideHeight", "Chassis > RightRear > RideHeight"], step: 2.0, min: 50.0, max: 92.5, unit: " mm", dec: 1, kind: Kind::Step },
+    Adj { id: "frh", name: "Altezza anteriore", path: "Chassis, Left Front e Right Front, Ride Height", keys: &["Chassis > LeftFront > RideHeight", "Chassis > RightFront > RideHeight"], step: 1.0, min: 50.0, max: NO, unit: " mm", dec: 1, kind: Kind::Step },
+    Adj { id: "bias", name: "Ripartizione dei freni", path: "Chassis, In-Car Adjustments, Brake Pressure Bias", keys: &["Chassis > InCarAdjustments > BrakePressureBias"], step: 0.5, min: 0.0, max: 100.0, unit: "%", dec: 1, kind: Kind::Step },
+    Adj { id: "abs", name: "ABS", path: "Chassis, In-Car Adjustments, ABS Setting", keys: &["Chassis > InCarAdjustments > AbsSetting"], step: 1.0, min: 2.0, max: 7.0, unit: "", dec: 0, kind: Kind::Step },
+    Adj { id: "tc", name: "Controllo di trazione", path: "Chassis, In-Car Adjustments, TC Setting", keys: &["Chassis > InCarAdjustments > TcSetting"], step: 1.0, min: 2.0, max: 12.0, unit: "", dec: 0, kind: Kind::Step },
     Adj { id: "diff", name: "Precarico del differenziale", path: "Chassis, Gears/Differential, Diff Preload", keys: &["Chassis > GearsDifferential > DiffPreload"], step: 1.0, min: 0.0, max: NO, unit: " Nm", dec: 0, kind: Kind::Next },
     Adj { id: "flc", name: "Compressione lenta degli ammortizzatori anteriori", path: "Dampers, Front Dampers, Low Speed Compression Damping", keys: &["Dampers > FrontDampers > LowSpeedCompressionDamping"], step: 1.0, min: 0.0, max: 11.0, unit: " clic", dec: 0, kind: Kind::Step },
     Adj { id: "freb", name: "Estensione lenta degli ammortizzatori anteriori", path: "Dampers, Front Dampers, Low Speed Rebound Damping", keys: &["Dampers > FrontDampers > LowSpeedReboundDamping"], step: 1.0, min: 0.0, max: 11.0, unit: " clic", dec: 0, kind: Kind::Step },
@@ -180,7 +181,6 @@ const TEMERARIO_ADJ: [Adj; 9] = [
 const HEIGHT: &str = "Dopo il cambio rimetti le altezze di prima con i puntoni (minimo 20 mm davanti, 30 dietro).";
 const LIGIER_HEIGHT: &str = "Dopo il cambio rimetti le altezze di prima con i puntoni (Pushrod Length Adj).";
 const SFL_HEIGHT: &str = "Dopo il cambio rimetti le altezze di prima con i puntoni (P-rod Length Offset).";
-const FERRARI_HEIGHT: &str = "Dopo il cambio rimetti le altezze di prima con gli appoggi (Spring Perch Offset).";
 
 struct Rule {
     adj: &'static str,
@@ -342,12 +342,14 @@ const FERRARI_RULES: [(&str, &[Rule]); 10] = [
     ]),
     ("under_fast", &[
         r("rw", -1.0, "Meno ala dietro: l'anteriore pesa di più nel veloce, e in rettilineo guadagni.", "Posteriore più leggero nei curvoni."),
-        r("rperch", -1.0, "Un numero più basso alza l'auto dietro: nel veloce l'equilibrio si sposta in avanti.", "Posteriore più leggero nel veloce e in frenata. L'altezza dietro non può superare 92,5 mm."),
+        r("frh", -1.0, "Davanti più bassa: più carico, e l'equilibrio si sposta in avanti.", "Il fondo può toccare. Sotto 50 mm iRacing non la accetta."),
+        r("rrh", 1.0, "Dietro più alta: nel veloce l'equilibrio si sposta in avanti.", "Posteriore più leggero nel veloce e in frenata."),
     ]),
     ("over_slow", &[G_RARB_SOFT, r("farb", 1.0, "Più rigida davanti: l'equilibrio torna verso il posteriore.", "Meno presa davanti nelle curve lente."), G_RSPR_SOFT]),
     ("over_fast", &[
         r("rw", 1.0, "Più ala dietro: il posteriore è più fermo nel veloce.", "Meno velocità in rettilineo."),
-        r("rperch", 1.0, "Un numero più alto abbassa l'auto dietro: nel veloce l'equilibrio torna verso il posteriore.", "Un po' meno carico in tutto. L'altezza dietro non può scendere sotto 50 mm."),
+        r("rrh", -1.0, "Dietro più bassa: nel veloce l'equilibrio torna verso il posteriore.", "Un po' meno carico in tutto."),
+        r("frh", 1.0, "Davanti più alta: l'equilibrio torna verso il posteriore.", "Un po' meno carico in tutto."),
     ]),
     ("brake", &[
         r("bias", 1.0, "Più freno davanti: il posteriore resta più fermo in frenata.", "Le anteriori si bloccano più facilmente."),
@@ -365,11 +367,11 @@ const FERRARI_RULES: [(&str, &[Rule]); 10] = [
         r("diff", -1.0, "Meno precarico: il posteriore scivola meno quando apri il gas.", "Posteriore meno fermo quando lasci il gas."),
     ]),
     ("bottom", &[
-        r("fperch", -1.0, "Un numero più basso alza l'auto davanti: il fondo tocca di meno.", "Meno carico, soprattutto davanti."),
+        r("frh", 1.0, "Davanti più alta: il fondo tocca di meno.", "Meno carico, soprattutto davanti."),
         r("fspr", 1.0, "Molle più rigide davanti: in velocità l'auto si abbassa meno.", "Meno presa davanti nelle curve lente."),
     ]),
     ("bottom_rear", &[
-        r("rperch", -1.0, "Un numero più basso alza l'auto dietro: il fondo tocca di meno.", "Posteriore più leggero nel veloce. L'altezza dietro non può superare 92,5 mm."),
+        r("rrh", 1.0, "Dietro più alta: il fondo tocca di meno.", "Posteriore più leggero nel veloce."),
         r("rspr", 1.0, "Molle più rigide dietro: in velocità l'auto si abbassa meno.", "Meno presa in uscita dalle curve lente."),
     ]),
     ("kerb", &[
@@ -501,7 +503,7 @@ pub fn num(s: &str) -> Option<f64> {
 /// iRacing in italiano scrive «Media», «DF alto», «Extra corto» invece di «Medium», «High DF», «Extra Short»: si confronta il
 /// significato di ogni parola, in qualunque ordine. Visti davvero: morbida, media/medio, alto, corto, lunga, nessuno; gli altri sono previsti
 fn meaning(x: &str) -> String {
-    const STEMS: [(&str, &[&str]); 12] = [
+    const STEMS: [(&str, &[&str]); 14] = [
         ("soft", &["morbid"]),
         ("medium", &["medi"]),
         ("hard", &["stiff", "rigid", "dur"]),
@@ -510,6 +512,8 @@ fn meaning(x: &str) -> String {
         ("short", &["cort"]),
         ("long", &["lung", "tall"]),
         ("none", &["nessun"]),
+        ("small", &["piccol"]),
+        ("large", &["grand"]),
         ("friction", &["attrit"]),
         ("disconnected", &["scolleg", "disconn"]),
         ("off", &["spent", "disattiv"]),
@@ -760,7 +764,6 @@ impl Book {
                     (F4, "fspr" | "rspr") => format!("{} {HEIGHT}", r.lose),
                     (LIGIER, "fspr" | "rspr" | "heave" | "third") => format!("{} {LIGIER_HEIGHT}", r.lose),
                     (SFL, "fspr" | "rspr") => format!("{} {SFL_HEIGHT}", r.lose),
-                    (FERRARI, "fspr" | "rspr") => format!("{} {FERRARI_HEIGHT}", r.lose),
                     _ => r.lose.to_string(),
                 };
                 Some(Opt {
@@ -1224,10 +1227,10 @@ mod tests {
         }
         assert!(FERRARI_ADJ.iter().all(|a| FERRARI_RULES.iter().any(|(_, r)| r.iter().any(|r| r.adj == a.id))));
         let to = |k: &str, i: usize| b.options(k, &n)[i].to.clone();
-        assert_eq!([to("under_slow", 0), to("under_fast", 0), to("under_fast", 1), to("lock", 1), to("traction", 0)], ["il valore subito sotto", "9°", "70,75 mm", "5", "5"]);
+        assert_eq!([to("under_slow", 0), to("under_fast", 0), to("under_fast", 1), to("under_fast", 2), to("bottom", 0), to("lock", 1), to("traction", 0)], ["il valore subito sotto", "9°", "51,4 mm", "68,1 mm", "53,4 mm", "5", "5"]);
         // l'ala va anche sotto zero; l'ABS non passa alle posizioni da bagnato
         let go = |id: &str, x: f64, d: f64| adj(FERRARI, id).unwrap().target(x, d);
-        assert_eq!((go("rw", 0.0, -1.0), go("abs", 7.0, 1.0), go("abs", 9.0, 1.0), go("tc", 12.0, 1.0)), (Some(-1.0), None, None, None));
+        assert_eq!((go("rw", 0.0, -1.0), go("abs", 7.0, 1.0), go("abs", 9.0, 1.0), go("tc", 12.0, 1.0), go("frh", 50.4, -1.0), go("rrh", 92.0, 1.0)), (Some(-1.0), None, None, None, None, None));
         // la prova dell'ala: il calcolatore aerodinamico e le luci si muovono da soli
         let o = b.options("under_fast", &n);
         b.start(&o[0], &n, "under_fast", "", "", "", &Default::default(), None);
@@ -1235,7 +1238,7 @@ mod tests {
         v.insert("Chassis > Rear > RearWingAngle".into(), "9 degrees".into());
         v.insert("TiresAero > AeroBalanceCalc > RearWingAngle".into(), "9 degrees".into());
         v.insert("TiresAero > AeroBalanceCalc > FrontDownforce".into(), "42.1%".into());
-        v.insert("Chassis > Front > NightLedStrip".into(), "Purple".into());
+        v.insert("Chassis > FrontBrakesLights > NightLedStripColor".into(), "Purple".into());
         assert!(b.read(FERRARI, 1, &v, None) && b.trial.as_ref().is_some_and(|t| t.set && !t.others));
     }
 
