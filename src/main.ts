@@ -106,6 +106,11 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.82.0": [
+    "Ferrari 296 GT3, la prima GT3 nella scheda Assetto: lasci un commento, la telemetria controlla e «Cosa cambio?» propone una modifica alla volta, dall'ala all'ABS. Dopo la prova confronta i giri prima e dopo.",
+    "Ferrari 296 GT3, setup di partenza a setup libero: i valori da mettere nel garage, presi dai setup che hai già usato. Su una pista nuova trovi due basi. Finché ne conosce una sola, la più scarica la calcola il programma: due gradi di ala in meno.",
+    "Ferrari 296 GT3, memoria del team: condividi il tuo setup e trovi quelli dei compagni sulla stessa pista.",
+  ],
   "0.81.0": [
     "Memoria del team anche per Ligier JS P320 e Super Formula Lights: condividi il tuo setup, trovi quelli dei compagni sulla stessa pista e nel consiglio vedi com'è andata agli altri. Ogni auto ha la sua memoria.",
     "Setup comprati più protetti: i valori restano sul tuo PC anche se li ritocchi in modo diverso tra destra e sinistra.",
