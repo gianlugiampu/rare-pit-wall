@@ -306,10 +306,11 @@ const PAGES: Page[] = [
         ["Le parole del garage", "Se usi iRacing in italiano, la scheda scrive comunque i valori in inglese: «High DF» è «DF alto», «Medium» è «Media», «Position 2» è «Posizione 2»."],
         ["Quando non c'è", "Con il setup fisso la scheda non compare: nel garage non puoi cambiare niente."],
       ]) +
-      kv("Memoria del team (solo FIA F4)", [
+      kv("Memoria del team (FIA F4, Ligier JS P320 e Super Formula Lights)", [
         ["Condividere un setup", "Dopo 5 giri puliti a setup libero il programma chiede di chi è. <b>È del team</b>: i compagni lo trovano con il tuo nome, senza la benzina. <b>Solo per me</b>: il programma non lo propone a nessuno. Puoi toglierlo dal team quando vuoi."],
         ["Setup comprati", "Premi <b>È comprato</b>: resta sul tuo PC, anche se lo ritocchi. Il programma non può riconoscerli da solo."],
         ["Setup dei compagni", "Se un compagno ne ha condiviso uno su quella pista lo trovi in cima al Setup di partenza, con i valori diversi dal tuo."],
+        ["Ogni auto per conto suo", "Quello che funziona con un'auto non cambia i consigli delle altre."],
         ["Modifiche provate", "Nel consiglio vedi com'è andata agli altri piloti. Con due piloti «meglio» e nessuno «peggio» una modifica sale tra le prime. I risultati delle tue prove li vede il team, con il tuo nome."],
       ]) +
       kv("Cosa sapere", [

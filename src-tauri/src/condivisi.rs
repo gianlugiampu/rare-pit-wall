@@ -3,15 +3,22 @@
 //! Modifiche provate: conta l'esito del confronto. Due piloti «meglio» e nessuno «peggio» = affidabile, sale per prima.
 //! Qui ci sono le regole; invio e comandi sono in assetto.rs, il sito risponde da /api/pitwall/setup-team.
 
-use crate::consiglio::{Opt, Try, F4};
+use crate::consiglio::{Opt, Try, Values, F4};
 use crate::partenza::{self, Sheet};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::collections::BTreeMap;
 
 /// giri puliti prima di chiedere se condividerlo
 const LAPS: u32 = crate::consiglio::LAPS;
-/// un setup comprato e poi ritoccato resta comprato: fino a tante voci diverse, sulla stessa pista
-const TOUCHED: usize = 4;
+/// un setup comprato e poi ritoccato resta comprato: fino a una voce diversa su cinque, sulla stessa pista (F4: 4)
+fn touched(car: i64) -> usize {
+    partenza::count(car) / 5
+}
+/// archivi salvati quando c'era solo la F4
+fn f4() -> i64 {
+    F4
+}
 
 /// Una modifica tenuta, dentro un setup condiviso
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -25,6 +32,8 @@ pub struct Change {
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
 #[serde(default)]
 struct Mine {
+    #[serde(default = "f4")]
+    car: i64,
     track: i64,
     name: String,
     sheet: Sheet,
@@ -42,6 +51,8 @@ struct Mine {
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
 #[serde(default)]
 struct Mark {
+    #[serde(default = "f4")]
+    car: i64,
     track: i64,
     sheet: Sheet,
     bought: bool,
@@ -51,6 +62,8 @@ struct Mark {
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
 #[serde(default)]
 pub struct Mate {
+    #[serde(default = "f4")]
+    pub car: i64,
     pub id: String,
     pub name: String,
     pub me: bool,
@@ -78,6 +91,8 @@ struct Vote {
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
 #[serde(default)]
 struct Way {
+    #[serde(default = "f4")]
+    car: i64,
     problem: String,
     adj: String,
     dir: f64,
@@ -108,12 +123,13 @@ pub struct Team {
     skip: Vec<String>,
     setups: Vec<Mate>,
     ways: Vec<Way>,
-    /// ultima risposta del sito (0 = mai: la memoria non compare)
-    pub at: u64,
+    /// ultima risposta del sito per ogni auto (senza, la memoria non compare)
+    pub seen: BTreeMap<i64, u64>,
 }
 
 /// Il setup con cui si è girato, da condividere o no
 pub struct Run<'a> {
+    pub car: i64,
     pub track: i64,
     pub name: &'a str,
     pub sheet: Sheet,
@@ -121,6 +137,19 @@ pub struct Run<'a> {
     pub temp: Option<f32>,
     pub wet: bool,
     pub changes: Vec<Change>,
+}
+
+impl Run<'_> {
+    fn on(&self, car: i64, track: i64) -> bool {
+        (self.car, self.track) == (car, track)
+    }
+    fn is(&self, s: &Sheet) -> bool {
+        partenza::same_of(self.car, s, &self.sheet)
+    }
+    /// uguale o solo ritoccato
+    fn like(&self, s: &Sheet) -> bool {
+        partenza::apart_of(self.car, s, &self.sheet) <= touched(self.car)
+    }
 }
 
 #[derive(PartialEq, Clone, Copy, Debug)]
@@ -176,40 +205,52 @@ fn join(l: &[String]) -> String {
 }
 
 /// Le modifiche tenute che sono ancora in questo setup, una per voce (10 → 8 → 6 diventa 10 → 6)
-pub fn changes(tries: &[Try], track: i64, sheet: &Sheet) -> Vec<Change> {
+pub fn changes(tries: &[Try], car: i64, track: i64, sheet: &Sheet) -> Vec<Change> {
     let mut out: Vec<Change> = vec![];
-    for t in tries.iter().filter(|t| t.car == F4 && t.track == track && t.result == "yes") {
+    for t in tries.iter().filter(|t| t.car == car && t.track == track && t.result == "yes") {
         match out.iter_mut().find(|c| c.adj == t.adj) {
-            Some(c) if partenza::near(&t.adj, c.to, t.from) => c.to = t.to,
+            Some(c) if partenza::near(car, &t.adj, c.to, t.from) => c.to = t.to,
             Some(c) => (c.from, c.to) = (t.from, t.to),
             None => out.push(Change { adj: t.adj.clone(), from: t.from, to: t.to }),
         }
     }
-    out.retain(|c| !partenza::near(&c.adj, c.from, c.to) && sheet.get(&c.adj).is_some_and(|x| partenza::near(&c.adj, *x, c.to)));
+    out.retain(|c| !partenza::near(car, &c.adj, c.from, c.to) && sheet.get(&c.adj).is_some_and(|x| partenza::near(car, &c.adj, *x, c.to)));
     out
 }
 
 impl Team {
     /// Comprato, o comprato e poi ritoccato
-    pub fn bought(&self, track: i64, s: &Sheet) -> bool {
-        self.marks.iter().any(|m| m.bought && m.track == track && partenza::apart(&m.sheet, s) <= TOUCHED)
+    pub fn bought(&self, car: i64, track: i64, s: &Sheet) -> bool {
+        self.marks.iter().any(|m| m.bought && (m.car, m.track) == (car, track) && partenza::apart_of(car, &m.sheet, s) <= touched(car))
+    }
+    /// Questi valori devono restare sul PC? Se la scheda non li legge tutti, sulla pista di un setup comprato si tengono lo stesso
+    pub fn secret(&self, track: i64, v: &Values) -> bool {
+        let Some(car) = partenza::car_of(v) else { return false };
+        match partenza::sheet_of(car, v) {
+            Some(s) => self.bought(car, track, &s),
+            None => self.marks.iter().any(|m| m.bought && (m.car, m.track) == (car, track)),
+        }
     }
 
-    fn live(&self, track: i64) -> Option<&Mine> {
-        self.mine.iter().find(|m| m.track == track && !m.gone)
+    fn live(&self, r: &Run) -> Option<&Mine> {
+        self.mine.iter().find(|m| r.on(m.car, m.track) && !m.gone)
+    }
+    /// ultima risposta del sito per quest'auto, 0 = mai
+    pub fn at(&self, car: i64) -> u64 {
+        self.seen.get(&car).copied().unwrap_or(0)
     }
 
     /// "" = niente da chiedere
     fn state(&self, r: &Run) -> &'static str {
-        if self.bought(r.track, &r.sheet) {
+        if self.bought(r.car, r.track, &r.sheet) {
             return "bought";
         }
-        let own = self.marks.iter().any(|m| !m.bought && m.track == r.track && partenza::same(&m.sheet, &r.sheet));
-        match self.live(r.track) {
-            Some(m) if partenza::same(&m.sheet, &r.sheet) && m.changes == r.changes => "shared",
+        let own = self.marks.iter().any(|m| !m.bought && r.on(m.car, m.track) && r.is(&m.sheet));
+        match self.live(r) {
+            Some(m) if r.is(&m.sheet) && m.changes == r.changes => "shared",
             Some(_) if own => "other",
             // il setup di un compagno, così com'è: è già del team
-            _ if self.setups.iter().any(|x| !x.me && x.track == r.track && partenza::same(&x.sheet, &r.sheet)) => "",
+            _ if self.setups.iter().any(|x| !x.me && r.on(x.car, x.track) && r.is(&x.sheet)) => "",
             _ if own => "mine",
             _ if r.laps < LAPS => "",
             Some(_) => "update",
@@ -222,15 +263,15 @@ impl Team {
         if state.is_empty() {
             return Value::Null;
         }
-        let changes: Vec<String> = r.changes.iter().filter_map(|c| partenza::change(&c.adj, c.from, c.to)).collect();
-        json!({ "state": state, "track": r.name, "laps": r.laps, "changes": changes, "sent": self.live(r.track).is_none_or(|m| m.sent) })
+        let changes: Vec<String> = r.changes.iter().filter_map(|c| partenza::change(r.car, &c.adj, c.from, c.to)).collect();
+        json!({ "state": state, "track": r.name, "laps": r.laps, "changes": changes, "sent": self.live(r).is_none_or(|m| m.sent) })
     }
 
     /// I tasti: "share" | "bought" | "mine" | "remove" | "free" (non è comprato)
     pub fn set(&mut self, key: &str, r: &Run, at: u64) {
-        let drop_marks = |t: &mut Team| t.marks.retain(|m| m.track != r.track || if m.bought { partenza::apart(&m.sheet, &r.sheet) > TOUCHED } else { !partenza::same(&m.sheet, &r.sheet) });
+        let drop_marks = |t: &mut Team| t.marks.retain(|m| !r.on(m.car, m.track) || if m.bought { !r.like(&m.sheet) } else { !r.is(&m.sheet) });
         let mark = |t: &mut Team, bought: bool| {
-            t.marks.push(Mark { track: r.track, sheet: r.sheet.clone(), bought });
+            t.marks.push(Mark { car: r.car, track: r.track, sheet: r.sheet.clone(), bought });
             let n = t.marks.len().saturating_sub(100);
             t.marks.drain(..n);
         };
@@ -238,23 +279,23 @@ impl Team {
             // solo quando il programma l'ha chiesto o si può ancora fare: mai uno comprato
             "share" if ["ask", "update", "mine", "other"].contains(&self.state(r)) => {
                 drop_marks(self);
-                self.mine.retain(|m| m.track != r.track);
+                self.mine.retain(|m| !r.on(m.car, m.track));
                 let mut sheet = r.sheet.clone();
                 sheet.remove("fuel");
-                self.mine.push(Mine { track: r.track, name: r.name.into(), sheet, laps: r.laps, temp: r.temp, wet: r.wet, changes: r.changes.clone(), at, ..Default::default() });
+                self.mine.push(Mine { car: r.car, track: r.track, name: r.name.into(), sheet, laps: r.laps, temp: r.temp, wet: r.wet, changes: r.changes.clone(), at, ..Default::default() });
             }
             "bought" | "mine" => {
                 drop_marks(self);
                 mark(self, key == "bought");
                 // quello condiviso era lo stesso: esce dal team
                 if key == "bought" {
-                    for m in self.mine.iter_mut().filter(|m| m.track == r.track && partenza::apart(&m.sheet, &r.sheet) <= TOUCHED) {
+                    for m in self.mine.iter_mut().filter(|m| r.on(m.car, m.track) && r.like(&m.sheet)) {
                         (m.gone, m.sent) = (true, false);
                     }
                 }
             }
             "remove" => {
-                for m in self.mine.iter_mut().filter(|m| m.track == r.track) {
+                for m in self.mine.iter_mut().filter(|m| r.on(m.car, m.track)) {
                     (m.gone, m.sent) = (true, false);
                 }
                 drop_marks(self);
@@ -266,8 +307,8 @@ impl Team {
     }
 
     /// Setup dei compagni su questa pista, i più recenti prima
-    pub fn mates(&self, track: i64) -> Vec<&Mate> {
-        let mut l: Vec<&Mate> = self.setups.iter().filter(|m| !m.me && m.track == track).collect();
+    pub fn mates(&self, car: i64, track: i64) -> Vec<&Mate> {
+        let mut l: Vec<&Mate> = self.setups.iter().filter(|m| !m.me && (m.car, m.track) == (car, track)).collect();
         l.sort_by_key(|m| std::cmp::Reverse(m.at));
         l
     }
@@ -287,11 +328,11 @@ impl Team {
     }
 
     /// Le strade del consiglio con quello che sa il team: affidabili prima, andate peggio in fondo, nessuna sparisce
-    pub fn order(&self, problem: &str, opts: &mut [Opt]) {
-        if self.at == 0 {
+    pub fn order(&self, car: i64, problem: &str, opts: &mut [Opt]) {
+        if self.at(car) == 0 {
             return;
         }
-        let way = |o: &Opt| self.ways.iter().find(|w| w.problem == problem && w.adj == o.id && w.dir * (o.nums.1 - o.nums.0) > 0.0 && !w.votes.is_empty());
+        let way = |o: &Opt| self.ways.iter().find(|w| w.car == car && w.problem == problem && w.adj == o.id && w.dir * (o.nums.1 - o.nums.0) > 0.0 && !w.votes.is_empty());
         for o in opts.iter_mut() {
             o.team = Some(way(o).map(Way::line).unwrap_or(Line { votes: vec![], text: "Non l'ha ancora provata nessuno.".into() }));
         }
@@ -305,7 +346,7 @@ impl Team {
     /// Da mandare al sito: (setup condivisi, setup tolti)
     pub fn queue(&self) -> (Vec<Value>, Vec<Value>) {
         let (gone, new): (Vec<&Mine>, Vec<&Mine>) = self.mine.iter().filter(|m| !m.sent).partition(|m| m.gone);
-        let id = |m: &Mine| json!({ "trackId": m.track, "carId": F4, "track": m.name, "at": m.at });
+        let id = |m: &Mine| json!({ "trackId": m.track, "carId": m.car, "track": m.name, "at": m.at });
         let full = |m: &Mine| {
             let mut v = id(m);
             for (k, x) in [("sheet", json!(m.sheet)), ("laps", json!(m.laps)), ("temp", json!(m.temp)), ("wet", json!(m.wet)), ("changes", json!(m.changes))] {
@@ -318,22 +359,24 @@ impl Team {
 
     /// Il sito ha salvato quello che c'era in coda (se intanto non è cambiato)
     pub fn done(&mut self, share: &[Value], gone: &[Value]) {
-        let hit = |l: &[Value], m: &Mine| l.iter().any(|v| v["trackId"] == m.track && v["at"] == m.at);
+        let hit = |l: &[Value], m: &Mine| l.iter().any(|v| v["trackId"] == m.track && v["carId"] == m.car && v["at"] == m.at);
         self.mine.retain(|m| !(m.gone && hit(gone, m)));
         for m in self.mine.iter_mut().filter(|m| !m.gone && hit(share, m)) {
             m.sent = true;
         }
     }
 
-    /// Risposta del sito. Anche un altro PC può aver condiviso o tolto il mio setup
-    pub fn learn(&mut self, c: Cloud, at: u64) {
-        self.at = at;
-        self.ways = c.ways;
-        self.setups = c.setups.into_iter().filter(|m| partenza::whole(&m.sheet)).collect();
-        self.mine.retain(|m| !m.sent || self.setups.iter().any(|x| x.me && x.track == m.track));
-        for x in self.setups.iter().filter(|x| x.me) {
-            if !self.mine.iter().any(|m| m.track == x.track) {
-                self.mine.push(Mine { track: x.track, sheet: x.sheet.clone(), laps: x.laps, temp: x.temp, wet: x.wet, at: x.at, sent: true, ..Default::default() });
+    /// Risposta del sito per un'auto. Anche un altro PC può aver condiviso o tolto il mio setup
+    pub fn learn(&mut self, car: i64, c: Cloud, at: u64) {
+        self.seen.insert(car, at);
+        self.ways.retain(|w| w.car != car);
+        self.ways.extend(c.ways.into_iter().map(|w| Way { car, ..w }));
+        self.setups.retain(|m| m.car != car);
+        self.setups.extend(c.setups.into_iter().filter(|m| partenza::whole(car, &m.sheet)).map(|m| Mate { car, ..m }));
+        self.mine.retain(|m| m.car != car || !m.sent || self.setups.iter().any(|x| x.me && (x.car, x.track) == (m.car, m.track)));
+        for x in self.setups.iter().filter(|x| x.me && x.car == car) {
+            if !self.mine.iter().any(|m| (m.car, m.track) == (car, x.track)) {
+                self.mine.push(Mine { car, track: x.track, sheet: x.sheet.clone(), laps: x.laps, temp: x.temp, wet: x.wet, at: x.at, sent: true, ..Default::default() });
             }
         }
     }
@@ -346,7 +389,7 @@ mod tests {
     use crate::partenza::{sheet, tests::raw};
 
     fn run(rw: i32, laps: u32) -> Run<'static> {
-        Run { track: 5, name: "Suzuka", sheet: sheet(&raw(2, rw, false)).unwrap(), laps, temp: Some(29.0), wet: false, changes: vec![] }
+        Run { car: F4, track: 5, name: "Suzuka", sheet: sheet(&raw(2, rw, false)).unwrap(), laps, temp: Some(29.0), wet: false, changes: vec![] }
     }
     fn vote(name: &str, outcome: &str) -> Vote {
         Vote { name: name.into(), me: false, outcome: outcome.into(), track: "Suzuka".into() }
@@ -354,7 +397,7 @@ mod tests {
     fn mate(id: &str, me: bool, rw: i32) -> Mate {
         let mut s = sheet(&raw(2, rw, false)).unwrap();
         s.remove("fuel");
-        Mate { id: id.into(), name: "Anna".into(), me, track: 5, sheet: s, laps: 41, at: 10, ..Default::default() }
+        Mate { car: F4, id: id.into(), name: "Anna".into(), me, track: 5, sheet: s, laps: 41, at: 10, ..Default::default() }
     }
 
     #[test]
@@ -397,7 +440,7 @@ mod tests {
             t.set("share", &run(rw, 9), 3); // anche ritoccato
             assert_eq!((t.state(&run(rw, 9)), t.queue().0.len()), ("bought", 0));
         }
-        assert!(!t.bought(6, &run(8, 9).sheet)); // un'altra pista
+        assert!(!t.bought(F4, 6, &run(8, 9).sheet)); // un'altra pista
         t.set("free", &run(6, 9), 4);
         assert_eq!(t.state(&run(8, 9)), "ask");
     }
@@ -406,13 +449,13 @@ mod tests {
     fn modifiche_tenute() {
         let t = |adj: &str, from, to, result: &str| Try { car: F4, track: 5, adj: adj.into(), from, to, result: result.into(), ..Default::default() };
         let l = [t("rw", 10.0, 8.0, "yes"), t("farb", 5.0, 4.0, "no"), t("rw", 8.0, 6.0, "yes"), t("fw", 1.0, 3.0, "yes")];
-        assert_eq!(changes(&l, 5, &run(6, 9).sheet), [Change { adj: "rw".into(), from: 10.0, to: 6.0 }]); // l'ala davanti non è più quella
-        assert!(changes(&l, 6, &run(6, 9).sheet).is_empty());
-        assert_eq!(partenza::change("rw", 10.0, 6.0).unwrap(), "Ala posteriore da 10° a 6°");
+        assert_eq!(changes(&l, F4, 5, &run(6, 9).sheet), [Change { adj: "rw".into(), from: 10.0, to: 6.0 }]); // l'ala davanti non è più quella
+        assert!(changes(&l, F4, 6, &run(6, 9).sheet).is_empty());
+        assert_eq!(partenza::change(F4, "rw", 10.0, 6.0).unwrap(), "Ala posteriore da 10° a 6°");
         // tenere un'altra modifica: chiede se aggiornare
         let mut m = Team::default();
         m.set("share", &run(6, 9), 1);
-        assert_eq!(m.state(&Run { changes: changes(&l, 5, &run(6, 9).sheet), ..run(6, 9) }), "update");
+        assert_eq!(m.state(&Run { changes: changes(&l, F4, 5, &run(6, 9).sheet), ..run(6, 9) }), "update");
     }
 
     #[test]
@@ -425,13 +468,13 @@ mod tests {
         let now = Now { car: F4, track: 5, values: &v, bias: None, fixed: false, at: 1 };
         let ids = |t: &Team| {
             let mut o = Book::default().options("under_slow", &now);
-            t.order("under_slow", &mut o);
+            t.order(F4, "under_slow", &mut o);
             o.into_iter().map(|o| (o.id, o.team.map(|l| l.text).unwrap_or_default())).collect::<Vec<_>>()
         };
         let mut t = Team::default();
         assert_eq!(ids(&t), [("farb", String::new()), ("rarb", String::new()), ("fspr", String::new())]); // sito mai sentito
-        let way = |adj: &str, dir, votes| Way { problem: "under_slow".into(), adj: adj.into(), dir, votes };
-        t.learn(Cloud { setups: vec![], ways: vec![way("rarb", 1.0, vec![vote("Anna", "better")]), way("fspr", 1.0, vec![vote("Anna", "better"), vote("Bruno", "better")])] }, 9);
+        let way = |adj: &str, dir, votes| Way { car: F4, problem: "under_slow".into(), adj: adj.into(), dir, votes };
+        t.learn(F4, Cloud { setups: vec![], ways: vec![way("rarb", 1.0, vec![vote("Anna", "better")]), way("fspr", 1.0, vec![vote("Anna", "better"), vote("Bruno", "better")])] }, 9);
         let o = ids(&t);
         assert_eq!(o.iter().map(|x| x.0).collect::<Vec<_>>(), ["farb", "rarb", "fspr"]); // uno solo non basta, il verso opposto non conta
         assert_eq!((o[0].1.as_str(), o[1].1.as_str()), ("Non l'ha ancora provata nessuno.", "Meglio per Anna (Suzuka). Serve un altro pilota per fidarsi."));
@@ -449,17 +492,71 @@ mod tests {
         let mut half = mate("x", false, 4);
         half.sheet.remove("rw");
         // condiviso da un altro PC, un compagno, uno incompleto
-        t.learn(Cloud { setups: vec![mate("io", true, 8), mate("a", false, 6), half], ways: vec![] }, 9);
-        assert_eq!((t.state(&run(8, 9)), t.state(&run(6, 9)), t.mates(5).len(), t.mate("io").is_none()), ("shared", "", 1, true));
+        t.learn(F4, Cloud { setups: vec![mate("io", true, 8), mate("a", false, 6), half], ways: vec![] }, 9);
+        assert_eq!((t.state(&run(8, 9)), t.state(&run(6, 9)), t.mates(F4, 5).len(), t.mate("io").is_none()), ("shared", "", 1, true));
         t.skip("a");
         assert!(t.skipped(t.mate("a").unwrap()));
         t.setups[1].at = 99;
         assert!(!t.skipped(t.mate("a").unwrap()));
         // tolto altrove
-        t.learn(Cloud::default(), 10);
+        t.learn(F4, Cloud::default(), 10);
         assert_eq!(t.state(&run(8, 9)), "ask");
         // la risposta vera del sito
         let c: Cloud = serde_json::from_str(r#"{"setups":[{"id":"u","name":"Anna","me":false,"track":5,"sheet":{"rw":8},"laps":3,"temp":null,"wet":false,"kept":0,"at":5}],"ways":[{"problem":"lock","adj":"bias","dir":-1,"votes":[{"name":"Anna","me":false,"outcome":"better","track":"Suzuka"}]}]}"#).unwrap();
         assert_eq!((c.setups[0].laps, c.ways[0].dir), (3, -1.0));
+    }
+
+    /// Ogni auto ha la sua memoria, anche sulla stessa pista
+    #[test]
+    fn auto_diverse() {
+        use crate::consiglio::{LIGIER, SFL};
+        use crate::partenza::{sheet_of, tests::{ligier, sfl}};
+        let of = |car, v: &Values| Run { car, track: 5, name: "Suzuka", sheet: sheet_of(car, v).unwrap(), laps: 9, temp: None, wet: false, changes: vec![] };
+        let (lv, sv) = (ligier("HDF", "On", "11.5°"), sfl(2, 20, 23, 11, false));
+        let (l, s) = (of(LIGIER, &lv), of(SFL, &sv));
+        let mut t = Team::default();
+        for r in [&run(8, 9), &l, &s] {
+            assert_eq!(t.state(r), "ask");
+            t.set("share", r, 1);
+        }
+        let (q, g) = t.queue();
+        assert_eq!(q.iter().map(|x| x["carId"].as_i64().unwrap()).collect::<Vec<_>>(), [F4, LIGIER, SFL]);
+        assert!(q.iter().all(|x| x["sheet"].get("fuel").is_none()));
+        t.done(&q[1..2], &g);
+        assert_eq!(t.queue().0.len(), 2);
+        t.done(&q, &g);
+        // il sito risponde per la Ligier: le altre restano com'erano
+        let mut m = Mate { id: "a".into(), name: "Anna".into(), track: 5, sheet: sheet_of(LIGIER, &ligier("MDF", "On", "11.5°")).unwrap(), ..Default::default() };
+        m.sheet.remove("fuel");
+        let way = |v: Vec<Vote>| Way { problem: "over_slow".into(), adj: "rarb".into(), dir: -1.0, votes: v, ..Default::default() };
+        t.learn(LIGIER, Cloud { setups: vec![m], ways: vec![way(vec![vote("Anna", "better"), vote("Bruno", "better")])] }, 9);
+        assert_eq!((t.state(&l), t.state(&s), t.state(&run(8, 9))), ("ask", "shared", "shared")); // il mio della Ligier non c'è più
+        assert_eq!((t.mates(LIGIER, 5).len(), t.mates(SFL, 5).len(), t.at(SFL)), (1, 0, 0));
+        let first = |t: &Team, car, v: &Values| {
+            let mut o = Book::default().options("over_slow", &Now { car, track: 5, values: v, bias: None, fixed: false, at: 1 });
+            t.order(car, "over_slow", &mut o);
+            o[0].clone()
+        };
+        let o = first(&t, LIGIER, &lv);
+        assert!(o.id == "rarb" && o.team.unwrap().text.ends_with("Per questo è tra le prime."));
+        assert!(first(&t, SFL, &sv).team.is_none()); // per lei il sito non ha ancora risposto
+        t.learn(SFL, Cloud::default(), 9);
+        assert_eq!(first(&t, SFL, &sv).team.unwrap().text, "Non l'ha ancora provata nessuno.");
+        // comprato: vale solo per quell'auto, anche con destra e sinistra diverse
+        t.set("bought", &s, 2);
+        let mut odd = sv.clone();
+        odd.insert("Chassis > LeftRear > SpringRate".into(), "149 N/mm".into());
+        assert!(sheet_of(SFL, &odd).is_none() && t.secret(5, &odd) && t.secret(5, &sv) && !t.secret(6, &sv) && !t.secret(5, &lv));
+        // il setup del compagno, scelto come base
+        let mut shelf = partenza::Shelf::default();
+        let n = partenza::Now { car: LIGIER, track: 5, name: "Suzuka", values: &lv, at: 9, per_lap: None, trying: None };
+        let a = t.mates(LIGIER, 5)[0];
+        let v = shelf.versus(a, &n).unwrap();
+        assert_eq!((&v["rows"], &v["same"]), (&json!([["Alette anteriori", "HDF", "MDF"]]), &json!(39)));
+        shelf.from_mate(a, &n);
+        assert_eq!(shelf.json(&n)["title"], "Il setup di Anna");
+        // archivio di prima: tutto della F4
+        let old: Team = serde_json::from_str(r#"{"marks":[{"track":5,"bought":true,"sheet":{}}],"ways":[{"problem":"lock","adj":"bias","dir":-1.0,"votes":[]}],"at":7}"#).unwrap();
+        assert_eq!((old.marks[0].car, old.ways[0].car, old.at(F4)), (F4, F4, 0));
     }
 }

@@ -317,7 +317,7 @@ fn send(app: &AppHandle) {
                     .map(|n| {
                         let mut v = serde_json::to_value(n).unwrap_or_default();
                         // un setup comprato resta sul PC: parte solo il commento
-                        let own = |v: &&BTreeMap<String, String>| !partenza::sheet(v).is_some_and(|x| s.team.bought(n.track_id, &x));
+                        let own = |v: &&BTreeMap<String, String>| !s.team.secret(n.track_id, v);
                         v["setup"] = serde_json::to_value(s.setups.get(&n.setup).filter(own)).unwrap_or_default();
                         v
                     })
@@ -383,12 +383,13 @@ fn sync(app: &AppHandle) {
             posted = true;
             save();
         }
-        // solo per chi usa la F4: per le altre auto non c'è ancora niente
-        if with(|s| s.ctx.car_id == consiglio::F4 && (posted || secs().saturating_sub(s.team.at) > EVERY)) {
-            let res = crate::http().get(&url).query(&[("car", consiglio::F4)]).bearer_auth(token).timeout(Duration::from_secs(20)).send().await;
+        // solo l'auto di adesso
+        let car = with(|s| s.ctx.car_id);
+        if partenza::knows(car) && (posted || with(|s| secs().saturating_sub(s.team.at(car)) > EVERY)) {
+            let res = crate::http().get(&url).query(&[("car", car)]).bearer_auth(token).timeout(Duration::from_secs(20)).send().await;
             if let Some(r) = res.ok().filter(|r| r.status().is_success()) {
                 if let Ok(c) = r.json::<condivisi::Cloud>().await {
-                    with(|s| s.team.learn(c, secs()));
+                    with(|s| s.team.learn(car, c, secs()));
                     save();
                 }
             }
@@ -404,7 +405,7 @@ fn trial_id(t: &consiglio::Try) -> String {
 
 /// Setup comprato? Allora i suoi valori non escono dal PC
 pub fn bought(track: i64, values: &BTreeMap<String, String>) -> bool {
-    partenza::sheet(values).is_some_and(|x| with(|s| s.team.bought(track, &x)))
+    with(|s| s.team.secret(track, values))
 }
 
 fn changed(app: &AppHandle) {
@@ -887,9 +888,7 @@ impl Store {
     /// Le strade, nell'ordine che viene dalle prove del team
     fn options(&self, key: &str, now: &Now) -> Vec<Opt> {
         let mut l = self.advice.options(key, now);
-        if now.car == consiglio::F4 {
-            self.team.order(key, &mut l); // la memoria del team conosce solo la F4
-        }
+        self.team.order(now.car, key, &mut l);
         l
     }
 
@@ -981,7 +980,7 @@ impl Store {
     fn decide(&mut self, keep: bool) -> Option<consiglio::Trial> {
         let v = self.cmp().map(|c| c.kind).unwrap_or("");
         let run = self.advice.running(self.ctx.car_id, self.ctx.track_id);
-        let secret = run.and_then(|t| partenza::sheet(t.before())).is_some_and(|x| self.team.bought(self.ctx.track_id, &x));
+        let secret = run.is_some_and(|t| self.team.secret(self.ctx.track_id, t.before()));
         let t = self.advice.decide(keep, v, self.ctx.car_id, self.ctx.track_id, secs());
         if let (Some(_), true, Some(l)) = (&t, secret, self.advice.tries.last_mut()) {
             l.sent = true; // prova fatta su un setup comprato: resta sul PC
@@ -1007,32 +1006,32 @@ impl Store {
         let new = self.start.ensure(self.ctx.car_id, self.ctx.track_id, secs(), &self.advice.tries);
         let now = self.start_now();
         let mut j = self.start.json(&now);
-        // la memoria del team è solo della F4
-        let mates = if now.car == consiglio::F4 { self.team.mates(now.track) } else { vec![] };
+        let mates = self.team.mates(now.car, now.track);
         j["mates"] = mates.iter().map(|m| serde_json::json!([m.id, m.name])).collect();
         // in evidenza uno solo: il più recente che il pilota non ha già visto
         j["mate"] = mates.iter().filter(|m| !self.team.skipped(m)).find_map(|m| self.start.versus(m, &now).map(|v| serde_json::json!({ "id": m.id, "name": m.name, "laps": m.laps, "temp": m.temp, "wet": m.wet, "kept": m.kept, "at": m.at, "rows": v["rows"], "same": v["same"] }))).unwrap_or_default();
         (j, new)
     }
 
-    /// S6 · il setup con cui ha girato, se si può condividere: F4, setup libero, non uno fisso di iRacing
+    /// S6 · il setup con cui ha girato, se si può condividere: auto con la scheda, setup libero, non uno fisso di iRacing
     fn shareable(&self) -> Option<condivisi::Run<'_>> {
         let c = &self.ctx;
-        if c.car_id != consiglio::F4 || c.fixed != Some(false) || c.track_id == 0 {
+        let car = c.car_id;
+        if c.fixed != Some(false) || c.track_id == 0 {
             return None;
         }
-        let sheet = partenza::sheet(&c.setup_run).filter(|s| !self.start.stock(s))?;
-        let runs: Vec<_> = crate::diagnosi::since(c.track_id, c.car_id, 0).into_iter().filter(|d| partenza::sheet(&d.values).is_some_and(|s| partenza::same(&s, &sheet))).collect();
+        let sheet = partenza::sheet_of(car, &c.setup_run).filter(|s| !self.start.stock(car, s))?;
+        let runs: Vec<_> = crate::diagnosi::since(c.track_id, car, 0).into_iter().filter(|d| partenza::sheet_of(car, &d.values).is_some_and(|s| partenza::same_of(car, &s, &sheet))).collect();
         // giri dalla telemetria o contati dal vivo: sono gli stessi, vale il numero più alto
         let laps: usize = runs.iter().map(|d| d.laps).sum();
         let temp = if laps > 0 { Some(runs.iter().map(|d| d.temp * d.laps as f32).sum::<f32>() / laps as f32) } else { c.track_temp };
-        Some(condivisi::Run { track: c.track_id, name: &c.track, laps: (laps as u32).max(self.start.laps(c.track_id, &sheet)), temp, wet: runs.iter().any(|d| d.wet), changes: condivisi::changes(&self.advice.tries, c.track_id, &sheet), sheet })
+        Some(condivisi::Run { car, track: c.track_id, name: &c.track, laps: (laps as u32).max(self.start.laps(car, c.track_id, &sheet)), temp, wet: runs.iter().any(|d| d.wet), changes: condivisi::changes(&self.advice.tries, car, c.track_id, &sheet), sheet })
     }
 
     /// Prove finite da mandare: solo quelle con un esito del confronto («non si può dire» non conta)
     fn trials(&self) -> Vec<serde_json::Value> {
         let name = |t: &consiglio::Try| if t.track == self.ctx.track_id { self.ctx.track.clone() } else { String::new() };
-        let l = self.advice.tries.iter().filter(|t| !t.sent && t.car == consiglio::F4 && matches!(t.verdict.as_str(), "yes" | "no" | "mix") && t.from != t.to);
+        let l = self.advice.tries.iter().filter(|t| !t.sent && partenza::knows(t.car) && matches!(t.verdict.as_str(), "yes" | "no" | "mix") && t.from != t.to);
         l.take(40).map(|t| serde_json::json!({ "id": trial_id(t), "at": t.at, "trackId": t.track, "carId": t.car, "track": name(t), "problem": t.problem, "adj": t.adj, "from": t.from, "to": t.to, "verdict": t.verdict })).collect()
     }
 
@@ -1058,9 +1057,9 @@ const FIXED: &str = "Con il setup fisso qui non puoi cambiare niente. Meglio gua
 /// Giro pulito finito: conta per la modifica in prova
 pub fn on_clean_lap() {
     with(|s| {
-        let (track, v) = (s.ctx.track_id, std::mem::take(&mut s.ctx.setup_run));
-        if s.ctx.car_id == consiglio::F4 && s.ctx.fixed == Some(false) {
-            s.start.lap(track, &v);
+        let (car, track, v) = (s.ctx.car_id, s.ctx.track_id, std::mem::take(&mut s.ctx.setup_run));
+        if s.ctx.fixed == Some(false) {
+            s.start.lap(car, track, &v);
         }
         s.ctx.setup_run = v;
     });
@@ -1378,7 +1377,7 @@ mod tests {
         assert!(serde_json::from_str::<Store>(r#"{"notes":[],"ctx":{"trackId":3}}"#).unwrap().advice.trial.is_none());
     }
 
-    /// Ligier JS P320: il consiglio c'è, la memoria del team e il setup di partenza no
+    /// Ligier JS P320: il consiglio c'è, e la prova finita va al team
     #[test]
     fn consiglio_ligier() {
         use crate::diagnosi::{put, Diag, Zone};
@@ -1388,7 +1387,7 @@ mod tests {
         (s.ctx.track_id, s.ctx.car_id, s.ctx.fixed) = (987_656, consiglio::LIGIER, Some(false));
         s.ctx.setup_run = [("Chassis > Front > ArbSetting", "Medium"), ("Chassis > Front > ArbSize", "14.5 mm"), ("Chassis > BrakesInCarMisc > BrakePressureBias", "59.0%")].map(|(k, v)| (k.to_string(), v.to_string())).into();
         s.ctx.setup_now = s.ctx.setup_run.clone();
-        s.team.at = at; // il sito ha già risposto, ma per la F4
+        s.team.learn(consiglio::F4, condivisi::Cloud::default(), at); // il sito ha già risposto, ma per la F4
         let n = s.add(said("under", "mid", "corner", 1, 2), "scheda", at - 60, "l".into()).unwrap();
         put(Diag { at: at as i64 - 600, file: "prova-ligier".into(), track_id: 987_656, car_id: consiglio::LIGIER, laps: 8, balance: true, setup: n.setup.clone(), zones: vec![Zone { n: 1, s: 0.1, e: 0.15, apex: 0.12, min_spd: 70.0, under: [0.0, 0.7, 0.0], ..Default::default() }], ..Default::default() });
         let c = s.cases(at);
@@ -1404,7 +1403,9 @@ mod tests {
         assert_eq!(s.advice_json()["trial"]["to"], "13,0 mm");
         assert!(s.decide(true).is_some());
         s.advice.tries[0].verdict = "yes".into();
-        assert!(s.trials().is_empty() && s.shareable().is_none()); // niente verso il team
+        let l = s.trials();
+        assert_eq!((l.len(), &l[0]["carId"], &l[0]["adj"]), (1, &serde_json::json!(consiglio::LIGIER), &serde_json::json!("farbsize")));
+        assert!(s.shareable().is_none()); // setup non completo
     }
 
     /// Prova con uscite vere: IBT_DIR, otto uscite di IBT_CAR, di solito la F4 (solo lettura)
@@ -1441,12 +1442,12 @@ mod tests {
         s.ctx.setup_run = partenza::tests::raw(2, 8, false);
         s.start.learn(consiglio::F4, 987_655, "Suzuka", false, 1_800_000_000, &s.ctx.setup_run);
         let v = s.ctx.setup_run.clone();
-        (0..5).for_each(|_| s.start.lap(987_655, &v));
+        (0..5).for_each(|_| s.start.lap(consiglio::F4, 987_655, &v));
         let mut team = Team::default();
         let r = s.shareable().unwrap();
         assert_eq!((r.laps, s.team.json(&r)["state"].as_str()), (5, Some("ask")));
         team.set("bought", &r, 1);
-        assert!(team.bought(987_655, &partenza::sheet(&v).unwrap()) && team.queue().0.is_empty());
+        assert!(team.bought(consiglio::F4, 987_655, &partenza::sheet(&v).unwrap()) && team.queue().0.is_empty());
         // lo stesso setup, ma è quello fisso di iRacing
         s.start.learn(consiglio::F4, 1, "Monza", true, 1_800_000_000, &v);
         assert!(s.shareable().is_none());

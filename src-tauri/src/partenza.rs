@@ -91,12 +91,12 @@ const LIGIER_ITEMS: [Item; 41] = [
     w("farb", "Barra anteriore, regolazione", FRONT, &["Chassis > Front > ArbSetting"], &["Soft", "Medium", "Hard"]),
     i("ftoe", "Convergenza anteriore", FRONT, &["Chassis > Front > ToeIn"], " mm", 1),
     i("fspr", "Molle anteriori", FW, &["Chassis > LeftFront > SpringRate", "Chassis > RightFront > SpringRate"], " N/mm", 0),
-    i("lfp", "Appoggio molla, sinistra", FW, &["Chassis > LeftFront > SpringPerchOffset"], " mm", 1),
-    i("rfp", "Appoggio molla, destra", FW, &["Chassis > RightFront > SpringPerchOffset"], " mm", 1),
+    i("lfp", "Appoggio molla anteriore, sinistra", FW, &["Chassis > LeftFront > SpringPerchOffset"], " mm", 1),
+    i("rfp", "Appoggio molla anteriore, destra", FW, &["Chassis > RightFront > SpringPerchOffset"], " mm", 1),
     i("fcam", "Campanatura anteriore", FW, &["Chassis > LeftFront > Camber", "Chassis > RightFront > Camber"], "°", 1),
     i("rspr", "Molle posteriori", RW, &["Chassis > LeftRear > SpringRate", "Chassis > RightRear > SpringRate"], " N/mm", 0),
-    i("lrp", "Appoggio molla, sinistra", RW, &["Chassis > LeftRear > SpringPerchOffset"], " mm", 1),
-    i("rrp", "Appoggio molla, destra", RW, &["Chassis > RightRear > SpringPerchOffset"], " mm", 1),
+    i("lrp", "Appoggio molla posteriore, sinistra", RW, &["Chassis > LeftRear > SpringPerchOffset"], " mm", 1),
+    i("rrp", "Appoggio molla posteriore, destra", RW, &["Chassis > RightRear > SpringPerchOffset"], " mm", 1),
     i("rcam", "Campanatura posteriore", RW, &["Chassis > LeftRear > Camber", "Chassis > RightRear > Camber"], "°", 1),
     i("rtoe", "Convergenza posteriore", RW, &["Chassis > LeftRear > ToeIn", "Chassis > RightRear > ToeIn"], " mm", 1),
     i("fcyl", "Pompa freno anteriore", MISC, &["Chassis > BrakesInCarMisc > FrontMasterCyl"], " mm", 1),
@@ -235,36 +235,37 @@ impl Item {
 pub fn sheet_of(car: i64, v: &Values) -> Option<Sheet> {
     items(car).iter().map(|i| Some((i.id.to_string(), i.read(v)?))).collect::<Option<Sheet>>().filter(|s| !s.is_empty())
 }
-/// Lo stesso per la F4: la memoria del team (S6) è solo sua
+/// Di quale auto è questo setup, anche se un valore non si legge (per esempio destra e sinistra diverse)
+pub fn car_of(v: &Values) -> Option<i64> {
+    [F4, LIGIER, SFL].into_iter().find(|c| items(*c).iter().all(|i| v.contains_key(i.keys[0])))
+}
+/// Quante voci ha la scheda
+pub fn count(car: i64) -> usize {
+    items(car).len()
+}
+#[cfg(test)]
 pub fn sheet(v: &Values) -> Option<Sheet> {
     sheet_of(F4, v)
 }
 
 /// Quante voci sono diverse. Benzina, freni e controllo di trazione si cambiano a ogni uscita: non contano
-fn apart_of(car: i64, a: &Sheet, b: &Sheet) -> usize {
+pub fn apart_of(car: i64, a: &Sheet, b: &Sheet) -> usize {
     items(car).iter().filter(|i| !matches!(i.id, "fuel" | "bias" | "tc")).filter(|i| !matches!((a.get(i.id), b.get(i.id)), (Some(x), Some(y)) if i.same(*x, *y))).count()
 }
-fn same_of(car: i64, a: &Sheet, b: &Sheet) -> bool {
+pub fn same_of(car: i64, a: &Sheet, b: &Sheet) -> bool {
     apart_of(car, a, b) == 0
 }
-/// Per la F4: stesso setup?
-pub fn same(a: &Sheet, b: &Sheet) -> bool {
-    same_of(F4, a, b)
+/// Stesso valore, per questa voce
+pub fn near(car: i64, id: &str, a: f64, b: f64) -> bool {
+    item(car, id).is_some_and(|i| i.same(a, b))
 }
-pub fn apart(a: &Sheet, b: &Sheet) -> usize {
-    apart_of(F4, a, b)
+/// Ci sono tutte le voci (la benzina non si condivide)
+pub fn whole(car: i64, s: &Sheet) -> bool {
+    knows(car) && items(car).iter().all(|i| i.id == "fuel" || s.get(i.id).is_some_and(|x| x.is_finite()))
 }
-/// Stesso valore, per questa voce della F4
-pub fn near(id: &str, a: f64, b: f64) -> bool {
-    item(F4, id).is_some_and(|i| i.same(a, b))
-}
-/// Ci sono tutte le voci della F4 (la benzina non si condivide)
-pub fn whole(s: &Sheet) -> bool {
-    ITEMS.iter().all(|i| i.id == "fuel" || s.get(i.id).is_some_and(|x| x.is_finite()))
-}
-/// F4: «Ala posteriore da 10° a 8°»
-pub fn change(id: &str, from: f64, to: f64) -> Option<String> {
-    item(F4, id).map(|i| format!("{} da {} a {}", i.name, i.show(from), i.show(to)))
+/// «Ala posteriore da 10° a 8°»
+pub fn change(car: i64, id: &str, from: f64, to: f64) -> Option<String> {
+    item(car, id).map(|i| format!("{} da {} a {}", i.name, i.show(from), i.show(to)))
 }
 /// L'aerodinamica in breve, per scegliere una pista dall'elenco
 fn wings(car: i64, v: &Sheet) -> String {
@@ -437,40 +438,40 @@ impl Shelf {
         self.bases.len() > was
     }
 
-    /// Un giro pulito con questo setup di F4
-    pub fn lap(&mut self, track: i64, values: &Values) {
-        let Some(v) = sheet(values) else { return };
-        if let Some(b) = self.bases.iter_mut().find(|b| b.car == F4 && b.track == track && !b.fixed && same(&b.v, &v)) {
+    /// Un giro pulito con questo setup
+    pub fn lap(&mut self, car: i64, track: i64, values: &Values) {
+        let Some(v) = sheet_of(car, values) else { return };
+        if let Some(b) = self.bases.iter_mut().find(|b| b.car == car && b.track == track && !b.fixed && same_of(car, &b.v, &v)) {
             b.laps += 1;
         }
     }
-    pub fn laps(&self, track: i64, v: &Sheet) -> u32 {
-        self.bases.iter().find(|b| b.car == F4 && b.track == track && !b.fixed && same(&b.v, v)).map_or(0, |b| b.laps)
+    pub fn laps(&self, car: i64, track: i64, v: &Sheet) -> u32 {
+        self.bases.iter().find(|b| b.car == car && b.track == track && !b.fixed && same_of(car, &b.v, v)).map_or(0, |b| b.laps)
     }
     /// È un setup fisso di iRacing: ce l'hanno già tutti
-    pub fn stock(&self, v: &Sheet) -> bool {
-        self.bases.iter().any(|b| b.car == F4 && b.fixed && same(&b.v, v))
+    pub fn stock(&self, car: i64, v: &Sheet) -> bool {
+        self.bases.iter().any(|b| b.car == car && b.fixed && same_of(car, &b.v, v))
     }
 
     /// S6 · Parte dal setup di un compagno. La benzina non arriva: resta quella che c'è
     pub fn from_mate(&mut self, m: &crate::condivisi::Mate, n: &Now) {
         let mut v = m.sheet.clone();
-        let fuel = sheet(n.values).and_then(|s| s.get("fuel").copied()).or_else(|| self.bases.iter().filter(|b| b.car == F4).max_by_key(|b| b.at).and_then(|b| b.v.get("fuel").copied()));
+        let fuel = sheet_of(n.car, n.values).and_then(|s| s.get("fuel").copied()).or_else(|| self.bases.iter().filter(|b| b.car == n.car).max_by_key(|b| b.at).and_then(|b| b.v.get("fuel").copied()));
         v.insert("fuel".into(), fuel.unwrap_or(15.0));
         let why = "L'ha condiviso con il team. Provalo: ogni pilota guida in modo diverso.".into();
-        self.plan = Some(Plan { car: F4, track: n.track, at: n.at, chosen: true, v, title: format!("Il setup di {}", m.name), why, variant: "race".into(), laps: 3, mate: m.id.clone(), ..Default::default() });
+        self.plan = Some(Plan { car: n.car, track: n.track, at: n.at, chosen: true, v, title: format!("Il setup di {}", m.name), why, variant: "race".into(), laps: 3, mate: m.id.clone(), ..Default::default() });
     }
     /// Il mio (scheda, o quello montato) e quello del compagno: solo le righe diverse. None = è già lui, o è uguale
     pub fn versus(&self, m: &crate::condivisi::Mate, n: &Now) -> Option<Value> {
-        let plan = self.plan.as_ref().filter(|p| p.car == F4 && p.track == n.track);
+        let plan = self.plan.as_ref().filter(|p| p.car == n.car && p.track == n.track);
         if plan.is_some_and(|p| p.mate == m.id) {
             return None;
         }
-        let Some(mine) = plan.map(|p| p.source(p.two.as_ref().map(|t| t.pick)).clone().into_iter().chain(p.over.clone()).collect::<Sheet>()).or_else(|| sheet(n.values)) else {
+        let Some(mine) = plan.map(|p| p.source(p.two.as_ref().map(|t| t.pick)).clone().into_iter().chain(p.over.clone()).collect::<Sheet>()).or_else(|| sheet_of(n.car, n.values)) else {
             return Some(json!({ "rows": [], "same": 0 }));
         };
-        let rows: Vec<[String; 3]> = ITEMS.iter().filter(|i| i.id != "fuel" && !i.same(mine[i.id], m.sheet[i.id])).map(|i| [i.name.to_string(), i.show(mine[i.id]), i.show(m.sheet[i.id])]).collect();
-        (!rows.is_empty()).then(|| json!({ "same": ITEMS.len() - 1 - rows.len(), "rows": rows }))
+        let rows: Vec<[String; 3]> = items(n.car).iter().filter(|i| i.id != "fuel" && !i.same(mine[i.id], m.sheet[i.id])).map(|i| [i.name.to_string(), i.show(mine[i.id]), i.show(m.sheet[i.id])]).collect();
+        (!rows.is_empty()).then(|| json!({ "same": count(n.car) - 1 - rows.len(), "rows": rows }))
     }
 
     /// La base di una pista già fatta: prima quella vinta, poi il setup libero più usato, poi quello fisso più recente
@@ -918,7 +919,7 @@ pub mod tests {
     }
 
     /// il setup della Ligier come lo scrive iRacing (valori veri di un setup letto, con destra e sinistra diverse)
-    fn ligier(dive: &str, gurney: &str, rw: &str) -> Values {
+    pub fn ligier(dive: &str, gurney: &str, rw: &str) -> Values {
         let mut v = Values::new();
         for i in &LIGIER_ITEMS {
             for k in i.keys {
@@ -1038,7 +1039,7 @@ pub mod tests {
     }
 
     /// Super Formula Lights come la scrive iRacing (valori di un setup vero); `it` = gioco in italiano
-    fn sfl(pack: i32, fw: i32, rw: i32, beam: i32, it: bool) -> Values {
+    pub fn sfl(pack: i32, fw: i32, rw: i32, beam: i32, it: bool) -> Values {
         let t = |en: &'static str, ita: &'static str| if it { ita } else { en };
         let mut v = Values::new();
         for i in &SFL_ITEMS {
@@ -1145,5 +1146,32 @@ pub mod tests {
         assert!(s.json(&n(9))["two"].is_null());
         s.learn_runs(&[d(7, "Fuji", T, sfl(2, 20, 25, 14, false))]);
         assert!(s.json(&n(9))["two"].is_null());
+    }
+
+    /// Setup veri (COPIA dell'archivio delle uscite) come andrebbero al sito e come li scrive il programma, da confrontare con il sito
+    #[test]
+    #[ignore]
+    fn schede_per_il_sito() {
+        let j: Value = serde_json::from_str(&std::fs::read_to_string(std::env::var("COPIA").unwrap()).unwrap()).unwrap();
+        let runs: Vec<Diag> = serde_json::from_value(j["runs"].clone()).unwrap();
+        let mut out: Vec<Value> = vec![];
+        let mut seen: Vec<(i64, i64, Sheet)> = vec![];
+        for d in &runs {
+            let Some(mut s) = sheet_of(d.car_id, &d.values) else { continue };
+            assert_eq!(car_of(&d.values), Some(d.car_id));
+            for (_, _, x) in seen.iter().filter(|x| (x.0, x.1) == (d.car_id, d.track_id)) {
+                let n = apart_of(d.car_id, x, &s);
+                if n > 0 {
+                    println!("auto {} pista {}: {n} voci diverse", d.car_id, d.track_id);
+                }
+            }
+            seen.push((d.car_id, d.track_id, s.clone()));
+            s.remove("fuel");
+            assert!(whole(d.car_id, &s));
+            let shown: serde_json::Map<String, Value> = items(d.car_id).iter().filter(|i| i.id != "fuel").map(|i| (i.id.to_string(), json!([i.name, i.page, i.show(s[i.id])]))).collect();
+            out.push(json!({ "car": d.car_id, "sheet": s, "shown": shown }));
+        }
+        println!("{} setup", out.len());
+        std::fs::write(std::env::var("DUMP").unwrap(), serde_json::to_string(&out).unwrap()).unwrap();
     }
 }
