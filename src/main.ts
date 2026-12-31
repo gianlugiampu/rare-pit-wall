@@ -106,6 +106,11 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.83.0": [
+    "Porsche 911 GT3 R (992) nella scheda Assetto: lasci un commento, la telemetria controlla e «Cosa cambio?» propone una modifica alla volta. Dopo la prova confronta i giri prima e dopo.",
+    "Porsche 911 GT3 R, setup di partenza a setup libero e memoria del team: i valori da mettere nel garage, presi dai setup che hai già usato, e quelli dei compagni sulla stessa pista.",
+    "Ferrari 296 GT3: iRacing ha cambiato il garage delle GT3 e la scheda Assetto della Ferrari va ancora adattata. Se ti propone valori di giugno 2025, non usarli.",
+  ],
   "0.82.0": [
     "Ferrari 296 GT3, la prima GT3 nella scheda Assetto: lasci un commento, la telemetria controlla e «Cosa cambio?» propone una modifica alla volta, dall'ala all'ABS. Dopo la prova confronta i giri prima e dopo.",
     "Ferrari 296 GT3, setup di partenza a setup libero: i valori da mettere nel garage, presi dai setup che hai già usato. Su una pista nuova trovi due basi. Finché ne conosce una sola, la più scarica la calcola il programma: due gradi di ala in meno.",
