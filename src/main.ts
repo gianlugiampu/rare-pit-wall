@@ -106,6 +106,10 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.81.0": [
+    "Memoria del team anche per Ligier JS P320 e Super Formula Lights: condividi il tuo setup, trovi quelli dei compagni sulla stessa pista e nel consiglio vedi com'è andata agli altri. Ogni auto ha la sua memoria.",
+    "Setup comprati più protetti: i valori restano sul tuo PC anche se li ritocchi in modo diverso tra destra e sinistra.",
+  ],
   "0.80.0": [
     "Setup di partenza anche per la Super Formula Lights, a setup libero: i valori da mettere nel garage, presi dai setup che hai già usato. Su una pista nuova trovi due basi da provare, più carico e più scarico.",
     "iRacing in italiano: il programma ora legge anche le voci del garage scritte a parole («Media», «Posizione 2», «DF alto»). Prima, con la Super Formula Lights, mancava il consiglio sulla barra posteriore.",
