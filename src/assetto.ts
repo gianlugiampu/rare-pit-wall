@@ -224,7 +224,7 @@ function verdict(t: Trial, c: Cmp): string {
 
 function advice(a: Advice): string {
   const log = a.log.length ? `<div class="as-lab">Prove fatte</div><ul class="as-log">${a.log.map(([t, r]) => `<li><b>${esc(t)}</b> · ${esc(r)}</li>`).join("")}</ul>` : "";
-  if (!a.car) return `<p class="small">Per ora il consiglio c'è solo per FIA F4, Ligier JS P320, Super Formula Lights e Ferrari 296 GT3.</p>`;
+  if (!a.car) return `<p class="small">Per ora il consiglio c'è solo per FIA F4, Ligier JS P320, Super Formula Lights, Ferrari 296 GT3 e Porsche 911 GT3 R (992).</p>`;
   const t = a.trial;
   if (t?.back)
     return `<div class="as-tip"><b>${esc(t.name)}: rimetti il valore di prima</b><div class="as-val">${esc(t.from)}</div><p>Nel garage: <b>${esc(t.path)}</b>. Quando il programma lo legge ti propone la strada dopo.</p><div class="as-act"><button type="button" class="ghost" data-ans="stop">L'ho rimesso</button></div></div>${log}`;

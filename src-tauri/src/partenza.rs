@@ -6,7 +6,7 @@
 //! Ligier: finché si conosce un solo setup, «più scarico» è lo stesso con meno alette e senza gurney (scelta di Gianluca, 31/12/2026).
 //! Ferrari: allo stesso modo, due gradi di ala in meno.
 
-use crate::consiglio::{blades, num, pair, position, word_at, Try, Values, CARS, F4, FERRARI, LIGIER, SFL};
+use crate::consiglio::{blades, num, pair, position, word_at, Try, Values, CARS, F4, FERRARI, LIGIER, PORSCHE, SFL};
 use crate::diagnosi::Diag;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -208,12 +208,52 @@ const FERRARI_ITEMS: [Item; 31] = [
     i("rhr", "Posteriori, estensione veloce", DAMP, &["Dampers > RearDampers > HighSpeedReboundDamping"], " clic", 0),
 ];
 
+const FBL: &str = "Chassis, Front/Brakes/Lights";
+const ICA: &str = "Chassis, In-Car Adjustments";
+/// nomi dal garage di dicembre 2026. L'altezza dello splitter viene da sola dalle altezze; dei rapporti si è visto solo «FIA»
+const PORSCHE_ITEMS: [Item; 33] = [
+    i("cold", "Pressione iniziale, tutte", AERO, &["TiresAero > LeftFront > StartingPressure", "TiresAero > RightFront > StartingPressure", "TiresAero > LeftRear > StartingPressure", "TiresAero > RightRear > StartingPressure"], " kPa", 0),
+    i("farb", "Barra anteriore", FBL, &["Chassis > FrontBrakesLights > ArbSetting"], "", 0),
+    i("fcyl", "Pompa freno anteriore", FBL, &["Chassis > FrontBrakesLights > FrontMasterCyl"], " mm", 1),
+    i("rcyl", "Pompa freno posteriore", FBL, &["Chassis > FrontBrakesLights > RearMasterCyl"], " mm", 1),
+    w("pads", "Pastiglie dei freni", FBL, &["Chassis > FrontBrakesLights > BrakePads"], &["Low friction", "Medium friction", "High friction"]),
+    i("fuel", "Benzina", FBL, &["Chassis > FrontBrakesLights > FuelLevel"], " L", 0),
+    i("bias", "Ripartizione dei freni", ICA, &["Chassis > InCarAdjustments > BrakePressureBias"], "%", 1),
+    i("abs", "ABS", ICA, &["Chassis > InCarAdjustments > AbsSetting"], "", 0),
+    i("tc", "Controllo di trazione", ICA, &["Chassis > InCarAdjustments > TcSetting"], "", 0),
+    i("gas", "Forma del gas", ICA, &["Chassis > InCarAdjustments > ThrottleShapeSetting"], "", 0),
+    i("fbump", "Spazio dai tamponi, davanti", FW, &["Chassis > LeftFront > BumpRubberGap", "Chassis > RightFront > BumpRubberGap"], " mm", 0),
+    i("frh", "Altezza anteriore", FW, &["Chassis > LeftFront > RideHeight", "Chassis > RightFront > RideHeight"], " mm", 1),
+    i("fspr", "Molle anteriori", FW, &["Chassis > LeftFront > SpringRate", "Chassis > RightFront > SpringRate"], " N/mm", 0),
+    i("fcam", "Campanatura anteriore", FW, &["Chassis > LeftFront > Camber", "Chassis > RightFront > Camber"], "°", 1),
+    i("ftoe", "Convergenza anteriore, per ruota", FW, &["Chassis > LeftFront > ToeIn", "Chassis > RightFront > ToeIn"], " mm", 1),
+    i("rbump", "Spazio dai tamponi, dietro", RW, &["Chassis > LeftRear > BumpRubberGap", "Chassis > RightRear > BumpRubberGap"], " mm", 0),
+    i("rrh", "Altezza posteriore", RW, &["Chassis > LeftRear > RideHeight", "Chassis > RightRear > RideHeight"], " mm", 1),
+    i("rspr", "Molle posteriori", RW, &["Chassis > LeftRear > SpringRate", "Chassis > RightRear > SpringRate"], " N/mm", 0),
+    i("rcam", "Campanatura posteriore", RW, &["Chassis > LeftRear > Camber", "Chassis > RightRear > Camber"], "°", 1),
+    i("rtoe", "Convergenza posteriore, per ruota", RW, &["Chassis > LeftRear > ToeIn", "Chassis > RightRear > ToeIn"], " mm", 1),
+    i("rarb", "Barra posteriore", REAR, &["Chassis > Rear > RarbSetting"], "", 0),
+    i("rw", "Ala posteriore", REAR, &["Chassis > Rear > WingSetting"], "°", 1),
+    w("gears", "Rapporti", GEARS, &["Chassis > GearsDifferential > GearStack"], &["IMSA Short", "FIA", "IMSA Daytona", "Short", "Daytona"]),
+    i("faces", "Facce di attrito", GEARS, &["Chassis > GearsDifferential > FrictionFaces"], "", 0),
+    i("diff", "Precarico del differenziale", GEARS, &["Chassis > GearsDifferential > DiffPreload"], " Nm", 0),
+    i("flc", "Anteriori, compressione lenta", DAMP, &["Dampers > FrontDampers > LowSpeedCompressionDamping"], " clic", 0),
+    i("fcomp", "Anteriori, compressione veloce", DAMP, &["Dampers > FrontDampers > HighSpeedCompressionDamping"], " clic", 0),
+    i("freb", "Anteriori, estensione lenta", DAMP, &["Dampers > FrontDampers > LowSpeedReboundDamping"], " clic", 0),
+    i("fhr", "Anteriori, estensione veloce", DAMP, &["Dampers > FrontDampers > HighSpeedReboundDamping"], " clic", 0),
+    i("rlc", "Posteriori, compressione lenta", DAMP, &["Dampers > RearDampers > LowSpeedCompressionDamping"], " clic", 0),
+    i("rcomp", "Posteriori, compressione veloce", DAMP, &["Dampers > RearDampers > HighSpeedCompressionDamping"], " clic", 0),
+    i("rreb", "Posteriori, estensione lenta", DAMP, &["Dampers > RearDampers > LowSpeedReboundDamping"], " clic", 0),
+    i("rhr", "Posteriori, estensione veloce", DAMP, &["Dampers > RearDampers > HighSpeedReboundDamping"], " clic", 0),
+];
+
 fn items(car: i64) -> &'static [Item] {
     match car {
         F4 => &ITEMS,
         LIGIER => &LIGIER_ITEMS,
         SFL => &SFL_ITEMS,
         FERRARI => &FERRARI_ITEMS,
+        PORSCHE => &PORSCHE_ITEMS,
         _ => &[],
     }
 }
@@ -267,6 +307,10 @@ impl Item {
         format!("{x:.*}{}", self.dec, self.unit).replace('.', ",").replace('-', "−")
     }
     fn same(&self, a: f64, b: f64) -> bool {
+        // le altezze si muovono di un decimo o due da sole (benzina, molle)
+        if matches!(self.id, "frh" | "rrh") {
+            return (a - b).abs() < 0.25;
+        }
         (a - b).abs() < if self.dec == 0 { 0.5 } else { 0.6 * 0.1f64.powi(self.dec as i32) }
     }
 }
@@ -311,7 +355,7 @@ pub fn change(car: i64, id: &str, from: f64, to: f64) -> Option<String> {
 fn wings(car: i64, v: &Sheet) -> String {
     let ids: &[&str] = match car {
         LIGIER => &["dive", "rw"],
-        FERRARI => &["rw"],
+        FERRARI | PORSCHE => &["rw"],
         _ => &["fw", "rw"],
     };
     ids.iter().map(|id| item(car, id).map(|i| i.show(v[*id])).unwrap_or_default()).collect::<Vec<_>>().join(", ")
@@ -701,6 +745,7 @@ impl Shelf {
             LIGIER => ("Ligier JS P320", "alette, ala dietro", "un gradino in meno di alette davanti"),
             SFL => ("Super Formula Lights", "flap davanti, flap dietro", "un grado in meno di flap davanti"),
             FERRARI => ("Ferrari 296 GT3", "ala dietro", "un grado in più di ala dietro"),
+            PORSCHE => ("Porsche 911 GT3 R (992)", "ala dietro", "uno scatto in meno di barra dietro"),
             _ => ("FIA F4", "ala davanti, ala dietro", "meno ala davanti"),
         };
         let Some(p) = self.plan.as_ref().filter(|p| p.car == n.car && p.track == n.track) else {
@@ -846,6 +891,10 @@ impl Plan {
                 v.entry("bias".into()).and_modify(|x| *x += 0.5);
                 if self.car == FERRARI {
                     v.entry("rw".into()).and_modify(|x| *x += 1.0);
+                }
+                // quali angoli di ala esistono non si sa ancora: più presa dietro con la barra
+                if self.car == PORSCHE {
+                    v.entry("rarb".into()).and_modify(|x| *x = (*x - 1.0).max(1.0));
                 }
             }
             _ => {}
@@ -1239,6 +1288,85 @@ pub mod tests {
         s.saw(FERRARI, 7);
         s.saw(FERRARI, 3);
         assert_eq!((s.seen(FERRARI), s.seen(F4)), (7, 0));
+    }
+
+    /// un setup inventato della Porsche, scritto come fa il garage di dicembre 2026; `it` = in italiano
+    pub fn porsche(rw: &str, it: bool) -> Values {
+        let t = |a: &str, b: &str| if it { b.to_string() } else { a.to_string() };
+        let mut v = Values::new();
+        for i in &PORSCHE_ITEMS {
+            let x = match i.id {
+                "cold" => "158 kPa".into(),
+                "farb" => "4".into(),
+                "rarb" => "5".into(),
+                "rw" => format!("{rw} {}", t("degrees", "gradi")),
+                "ftoe" => "-1.0 mm".into(),
+                "rtoe" => "+1.0 mm".into(),
+                "fcyl" => "20.6 mm".into(),
+                "rcyl" => "19.1 mm".into(),
+                "pads" => t("Medium friction", "Medio attrito"),
+                "bias" => "50.0%".into(),
+                "abs" => "4 (ABS)".into(),
+                "tc" => "4 (TC)".into(),
+                "gas" => "2".into(),
+                "fbump" => "15 mm".into(),
+                "rbump" => "30 mm".into(),
+                "frh" => "50.6 mm".into(),
+                "rrh" => "72.0 mm".into(),
+                "fspr" => "240 N/mm".into(),
+                "rspr" => "300 N/mm".into(),
+                "fcam" => t("-3.8 deg", "-3.8 g"),
+                "rcam" => t("-2.8 deg", "-2.8 g"),
+                "fuel" => "60.0 L".into(),
+                "gears" => "FIA".into(),
+                "faces" => "10".into(),
+                "diff" => "90 Nm".into(),
+                "flc" | "rlc" => t("5 clicks", "5 clic"),
+                "fcomp" | "rreb" => t("10 clicks", "10 clic"),
+                "freb" => t("6 clicks", "6 clic"),
+                "fhr" => t("8 clicks", "8 clic"),
+                "rcomp" => t("4 clicks", "4 clic"),
+                _ => t("7 clicks", "7 clic"),
+            };
+            i.keys.iter().for_each(|k| {
+                v.insert(k.to_string(), x.clone());
+            });
+        }
+        v
+    }
+
+    #[test]
+    fn porsche_scheda() {
+        let v = porsche("11.7", true);
+        let a = sheet_of(PORSCHE, &v).unwrap();
+        assert_eq!((Some(&a), a.len()), (sheet_of(PORSCHE, &porsche("11.7", false)).as_ref(), PORSCHE_ITEMS.len()));
+        assert_eq!(car_of(&v), Some(PORSCHE));
+        assert!(CARS.iter().all(|c| *c == PORSCHE || sheet_of(*c, &v).is_none()));
+        let show = |id: &str| item(PORSCHE, id).unwrap().show(a[id]);
+        assert_eq!(["farb", "pads", "tc", "frh", "ftoe", "rw", "gears"].map(show), ["4", "Medium friction", "4", "50,6 mm", "−1,0 mm", "11,7°", "FIA"]);
+        let l = crate::consiglio::readable(PORSCHE, &v);
+        assert_eq!(l.len(), 16);
+        assert!(l.iter().all(|(id, x)| item(PORSCHE, id).unwrap().same(a[*id], *x)));
+
+        let mut s = Shelf::default();
+        let n = |track, v| Now { car: PORSCHE, ..now(track, v, T + FRESH + 60) };
+        // un solo setup: le due basi non si inventano, si parte da quello che c'è
+        s.learn(PORSCHE, 5, "Suzuka", false, T, &v);
+        let j = s.json(&n(9, &v));
+        assert_eq!((&j["two"], &j["others"]), (&Value::Null, &json!([[0, "Suzuka, setup libero (11,7°)"]])));
+        // un decimo di altezza non è un altro setup
+        let mut w = v.clone();
+        for k in ["Left", "Right"] {
+            w.insert(format!("Chassis > {k}Front > RideHeight"), "50.5 mm".into());
+        }
+        assert!(same_of(PORSCHE, &a, &sheet_of(PORSCHE, &w).unwrap()));
+        assert!(s.ensure(PORSCHE, 5, T + FRESH + 60, &[]));
+        s.set("variant", "safe", &n(5, &v));
+        let j = s.json(&n(5, &v));
+        assert_eq!((row(&j, "Barra posteriore")["value"].clone(), row(&j, "Ripartizione dei freni")["value"].clone(), row(&j, "Ala posteriore")["value"].clone()), (json!("4"), json!("50,5%"), json!("11,7°")));
+        // con un setup più scarico vero le basi sono due
+        s.learn(PORSCHE, 6, "Monza", false, T, &porsche("7.7", true));
+        assert_eq!(s.json(&n(9, &v))["two"]["from"], json!(["come a Suzuka", "come a Monza"]));
     }
 
     #[test]
