@@ -106,6 +106,10 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.80.0": [
+    "Setup di partenza anche per la Super Formula Lights, a setup libero: i valori da mettere nel garage, presi dai setup che hai già usato. Su una pista nuova trovi due basi da provare, più carico e più scarico.",
+    "iRacing in italiano: il programma ora legge anche le voci del garage scritte a parole («Media», «Posizione 2», «DF alto»). Prima, con la Super Formula Lights, mancava il consiglio sulla barra posteriore.",
+  ],
   "0.79.0": [
     "Setup di partenza anche per la Ligier JS P320, a setup libero: nella scheda Assetto trovi i valori da mettere nel garage, e il programma controlla se sono giusti.",
     "Ligier su una pista nuova: due basi da provare, più carico e più scarico, e il programma confronta i giri. Finché non c'è un setup più scarico già usato, la seconda la calcola il programma seguendo il manuale: è da provare.",
