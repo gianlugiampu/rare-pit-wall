@@ -292,8 +292,44 @@ pub fn num(s: &str) -> Option<f64> {
     t.parse().ok()
 }
 
+/// iRacing in italiano scrive «Media», «DF alto», «Extra corto» invece di «Medium», «High DF», «Extra Short»: si confronta il
+/// significato di ogni parola, in qualunque ordine. Visti davvero: morbida, media/medio, alto, corto, lunga, nessuno; gli altri sono previsti
+fn meaning(x: &str) -> String {
+    const STEMS: [(&str, &[&str]); 11] = [
+        ("soft", &["morbid"]),
+        ("medium", &["medi"]),
+        ("hard", &["stiff", "rigid", "dur"]),
+        ("high", &["alt"]),
+        ("low", &["bass"]),
+        ("short", &["cort"]),
+        ("long", &["lung", "tall"]),
+        ("none", &["nessun"]),
+        ("disconnected", &["scolleg", "disconn"]),
+        ("off", &["spent", "disattiv"]),
+        ("on", &["acces", "attiv"]),
+    ];
+    let mut v: Vec<String> = x.to_lowercase().split_whitespace().map(|w| STEMS.iter().find(|(_, s)| s.iter().any(|s| w.starts_with(s))).map_or(w, |(k, _)| k).to_string()).collect();
+    v.sort();
+    v.concat()
+}
+/// Il posto di una parola del garage nell'elenco, in inglese o in italiano
+pub fn word_at(words: &[&str], x: &str) -> Option<usize> {
+    let x = meaning(x);
+    words.iter().position(|w| meaning(w) == x)
+}
+/// «Position 2», «Posizione 2»
+pub fn position(x: &str) -> Option<f64> {
+    num(x.trim().rsplit(' ').next()?)
+}
+/// «2-3», le due lame in un numero solo
+pub fn pair(x: &str) -> Option<f64> {
+    let (a, b) = x.trim().split_once('-')?;
+    let (a, b) = (a.trim().parse::<u8>().ok()?, b.trim().parse::<u8>().ok()?);
+    Some((a as f64 + b as f64) * 100.0 + a as f64)
+}
+
 /// Le due lame dal numero di `Kind::Pair`
-fn blades(x: f64) -> (i64, i64) {
+pub fn blades(x: f64) -> (i64, i64) {
     let x = x.round() as i64;
     (x % 100, x / 100 - x % 100)
 }
@@ -310,13 +346,9 @@ impl Adj {
         let mut it = self.keys.iter().map(|k| {
             let x = v.get(*k)?;
             match self.kind {
-                Kind::Words(w) => w.iter().position(|y| y.eq_ignore_ascii_case(x.trim())).map(|i| i as f64),
-                Kind::Position => num(x.trim().trim_start_matches("Position")),
-                Kind::Pair => {
-                    let (a, b) = x.trim().split_once('-')?;
-                    let (a, b) = (a.trim().parse::<u8>().ok()?, b.trim().parse::<u8>().ok()?);
-                    Some((a as f64 + b as f64) * 100.0 + a as f64)
-                }
+                Kind::Words(w) => word_at(w, x).map(|i| i as f64),
+                Kind::Position => position(x),
+                Kind::Pair => pair(x),
                 _ => num(x),
             }
         });

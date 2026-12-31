@@ -297,12 +297,13 @@ const PAGES: Page[] = [
         ["Da dove viene", "Il verso di ogni regolazione viene dal manuale iRacing dell'auto. L'ordine e la grandezza dei passi li ha scelti il team."],
         ["Il valore subito sopra o sotto", "Per la Ligier il manuale non dice di quanto si muovono ali, barre e molle. Sposta la voce di uno scatto nel garage: il programma legge il valore nuovo da solo."],
       ]) +
-      kv("Setup di partenza (FIA F4 e Ligier JS P320, a setup libero)", [
+      kv("Setup di partenza (FIA F4, Ligier JS P320 e Super Formula Lights, a setup libero)", [
         ["La scheda", "Apri <b>Setup di partenza</b> in cima alla scheda: i valori sono nell'ordine del garage. Mettili e premi <b>Apply</b>: verde è giusto, giallo da correggere, viola è una modifica in prova."],
         ["Da dove viene", "Dai setup con cui hai già girato, letti nei file di telemetria sul PC: prima quello libero che hai usato di più su quella pista, poi quello delle uscite a setup fisso. Le modifiche che hai tenuto entrano da sole."],
-        ["Tre versioni", "<b>Gara</b> è la base. <b>Qualifica</b> cambia solo la benzina, per i giri che scegli. <b>Sicura</b> toglie un grado di ala davanti (Ligier: un gradino di alette) e porta mezzo punto di freno in avanti."],
+        ["Tre versioni", "<b>Gara</b> è la base. <b>Qualifica</b> cambia solo la benzina, per i giri che scegli. <b>Sicura</b> toglie un grado di ala davanti (Ligier: un gradino di alette; Super Formula Lights: un grado di flap) e porta mezzo punto di freno in avanti."],
         ["Pista nuova", "Prima cerca il setup di iRacing nel garage. Se non c'è, prova le due basi: 8 giri con una e 8 con l'altra, stessa benzina, telemetria accesa. Poi il programma dice quale è più veloce, o che non si può dire."],
         ["Le due basi della Ligier", "Finché sul PC c'è un solo tipo di setup, «Più scarico» lo calcola il programma: alette un gradino sotto e gurney tolto. Appena giri con un setup più scarico vero, usa quello."],
+        ["Le parole del garage", "Se usi iRacing in italiano, la scheda scrive comunque i valori in inglese: «High DF» è «DF alto», «Medium» è «Media», «Position 2» è «Posizione 2»."],
         ["Quando non c'è", "Con il setup fisso la scheda non compare: nel garage non puoi cambiare niente."],
       ]) +
       kv("Memoria del team (solo FIA F4)", [

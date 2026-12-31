@@ -1,11 +1,11 @@
 //! S5 (30/12/2026, bozza approvata da Gianluca: A, e B solo sulle piste nuove) · Setup di partenza della FIA F4,
-//! e dal 31/12/2026 della Ligier JS P320.
+//! e dal 31/12/2026 della Ligier JS P320 e della Super Formula Lights.
 //! I setup già usati su ogni pista vengono dai file di telemetria sul PC e dalle uscite dal vivo. Pista conosciuta: una
 //! base e la scheda dei valori nell'ordine del garage. Pista nuova: due basi, più carico e più scarico, da provare.
 //! La «pista simile» non si sceglie da sola: sui dati veri indovinava le ali 7 volte su 14 (docs/claude/piano-setup.md del sito).
 //! Ligier: finché si conosce un solo setup, «più scarico» è lo stesso con meno alette e senza gurney (scelta di Gianluca, 31/12/2026).
 
-use crate::consiglio::{num, Try, Values, F4, LIGIER};
+use crate::consiglio::{blades, num, pair, position, word_at, Try, Values, F4, LIGIER, SFL};
 use crate::diagnosi::Diag;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -22,14 +22,28 @@ struct Item {
     keys: &'static [&'static str],
     unit: &'static str,
     dec: usize,
-    /// valori scritti a parole, dal meno al più: nella scheda vale il posto
-    words: &'static [&'static str],
+    how: How,
+}
+/// come iRacing scrive il valore
+enum How {
+    Num,
+    /// a parole, dal meno al più: nella scheda vale il posto
+    Words(&'static [&'static str]),
+    /// «2-3»
+    Blades,
+    /// «Position 2»
+    Position,
+    /// «45 coast/80 drive»
+    Ramps,
 }
 const fn i(id: &'static str, name: &'static str, page: &'static str, keys: &'static [&'static str], unit: &'static str, dec: usize) -> Item {
-    Item { id, name, page, keys, unit, dec, words: &[] }
+    Item { id, name, page, keys, unit, dec, how: How::Num }
 }
 const fn w(id: &'static str, name: &'static str, page: &'static str, keys: &'static [&'static str], words: &'static [&'static str]) -> Item {
-    Item { id, name, page, keys, unit: "", dec: 0, words }
+    Item { id, name, page, keys, unit: "", dec: 0, how: How::Words(words) }
+}
+const fn h(id: &'static str, name: &'static str, page: &'static str, keys: &'static [&'static str], how: How) -> Item {
+    Item { id, name, page, keys, unit: "", dec: 0, how }
 }
 const AERO: &str = "Tires & Aero";
 const FRONT: &str = "Chassis, Front";
@@ -110,10 +124,56 @@ const LIGIER_ITEMS: [Item; 41] = [
 /// quello che dà carico alla Ligier, e che si toglie per la base più scarica
 const LOAD: [&str; 4] = ["dive", "gurney", "rw", "flap"];
 
+const DIFF: &str = "Chassis, Differential";
+/// Super Formula Lights: destra e sinistra separate solo dove un setup vero le aveva diverse (campanatura anteriore).
+/// Rapporti, barre e gurney: alcune parole vengono dal manuale e non sono ancora state viste in un setup
+const SFL_ITEMS: [Item; 39] = [
+    i("cold", "Pressione a freddo, tutte", AERO, &["TiresAero > LeftFront > ColdPressure", "TiresAero > RightFront > ColdPressure", "TiresAero > LeftRear > ColdPressure", "TiresAero > RightRear > ColdPressure"], " kPa", 0),
+    w("pack", "Pacchetto aerodinamico", AERO, &["TiresAero > AeroSetup > AeroPackage"], &["Low DF", "Medium DF", "High DF"]),
+    w("fconf", "Tipo di flap anteriore", AERO, &["TiresAero > AeroSetup > FrontFlapConfig"], &["Low DF", "Medium DF", "High DF"]),
+    i("fw", "Flap anteriore", AERO, &["TiresAero > AeroSetup > FrontFlapAngle"], "°", 0),
+    w("fgur", "Gurney del flap anteriore", AERO, &["TiresAero > AeroSetup > FrontFlapGurney"], &["None", "5 mm", "10 mm"]),
+    i("rw", "Flap superiore posteriore", AERO, &["TiresAero > AeroSetup > RearUpperFlap"], "°", 0),
+    i("beam", "Ala posteriore bassa", AERO, &["TiresAero > AeroSetup > RearBeamWing"], "°", 0),
+    i("heave", "Molla centrale anteriore", FRONT, &["Chassis > Front > HeaveSpring"], " N/mm", 0),
+    i("heavep", "Appoggio della molla centrale anteriore", FRONT, &["Chassis > Front > HeavePerchOffset"], " mm", 1),
+    i("push", "Puntone anteriore", FRONT, &["Chassis > Front > PRodLengthOffset"], " mm", 1),
+    w("farbsize", "Barra anteriore, misura", FRONT, &["Chassis > Front > ArbSize"], &["Disconnected", "Soft", "Medium", "Stiff"]),
+    w("farm", "Barra anteriore, braccio", FRONT, &["Chassis > Front > ArbArmLength"], &["Short", "Medium", "Long"]),
+    h("farb", "Barra anteriore, lame", FRONT, &["Chassis > Front > ArbBlades"], How::Blades),
+    i("fcyl", "Pompa freno anteriore", MISC, &["Chassis > BrakesInCarMisc > FrontMasterCyl"], " mm", 1),
+    i("rcyl", "Pompa freno posteriore", MISC, &["Chassis > BrakesInCarMisc > RearMasterCyl"], " mm", 1),
+    i("bias", "Ripartizione dei freni", MISC, &["Chassis > BrakesInCarMisc > BrakePressureBias"], "%", 1),
+    i("fuel", "Benzina", MISC, &["Chassis > BrakesInCarMisc > FuelLevel"], " L", 0),
+    w("gears", "Rapporti", MISC, &["Chassis > BrakesInCarMisc > GearStack"], &["Extra Short", "Short", "Medium", "Long", "Extra Long"]),
+    i("fspr", "Barre di torsione anteriori", FW, &["Chassis > LeftFront > TorsionBarOD", "Chassis > RightFront > TorsionBarOD"], " mm", 2),
+    i("fpre", "Precarico delle barre di torsione", FW, &["Chassis > LeftFront > TorsionBarPreload", "Chassis > RightFront > TorsionBarPreload"], " giri", 3),
+    i("fcomp", "Compressione anteriore", FW, &["Chassis > LeftFront > CompDamping", "Chassis > RightFront > CompDamping"], " clic", 0),
+    i("freb", "Estensione anteriore", FW, &["Chassis > LeftFront > RbdDamping", "Chassis > RightFront > RbdDamping"], " clic", 0),
+    i("lfcam", "Campanatura anteriore, sinistra", FW, &["Chassis > LeftFront > Camber"], "°", 1),
+    i("rfcam", "Campanatura anteriore, destra", FW, &["Chassis > RightFront > Camber"], "°", 1),
+    i("ftoe", "Convergenza anteriore", FW, &["Chassis > LeftFront > ToeIn", "Chassis > RightFront > ToeIn"], " mm", 1),
+    i("rsprp", "Appoggio delle molle posteriori", RW, &["Chassis > LeftRear > SpringPerchOffset", "Chassis > RightRear > SpringPerchOffset"], " mm", 1),
+    i("rspr", "Molle posteriori", RW, &["Chassis > LeftRear > SpringRate", "Chassis > RightRear > SpringRate"], " N/mm", 0),
+    i("rcomp", "Compressione posteriore", RW, &["Chassis > LeftRear > CompDamping", "Chassis > RightRear > CompDamping"], " clic", 0),
+    i("rreb", "Estensione posteriore", RW, &["Chassis > LeftRear > RbdDamping", "Chassis > RightRear > RbdDamping"], " clic", 0),
+    i("rcam", "Campanatura posteriore", RW, &["Chassis > LeftRear > Camber", "Chassis > RightRear > Camber"], "°", 1),
+    i("rtoe", "Convergenza posteriore", RW, &["Chassis > LeftRear > ToeIn", "Chassis > RightRear > ToeIn"], " mm", 1),
+    i("third", "Molla centrale posteriore", REAR, &["Chassis > Rear > ThirdSpring"], " N/mm", 0),
+    i("thirdp", "Appoggio della molla centrale posteriore", REAR, &["Chassis > Rear > ThirdPerchOffset"], " mm", 1),
+    i("rpush", "Puntone posteriore", REAR, &["Chassis > Rear > PRodLengthOffset"], " mm", 1),
+    w("rarbsize", "Barra posteriore, misura", REAR, &["Chassis > Rear > ArbSize"], &["Disconnected", "Soft", "Medium", "Stiff"]),
+    h("rarb", "Barra posteriore, braccio", REAR, &["Chassis > Rear > ArbArmLength"], How::Position),
+    h("ramps", "Rampe", DIFF, &["Chassis > Differential > RampAngles"], How::Ramps),
+    i("faces", "Facce di attrito", DIFF, &["Chassis > Differential > ClutchFrictionFaces"], "", 0),
+    i("diff", "Precarico", DIFF, &["Chassis > Differential > Preload"], " Nm", 0),
+];
+
 fn items(car: i64) -> &'static [Item] {
     match car {
         F4 => &ITEMS,
         LIGIER => &LIGIER_ITEMS,
+        SFL => &SFL_ITEMS,
         _ => &[],
     }
 }
@@ -135,9 +195,16 @@ const NEED: usize = crate::confronto::NEED;
 
 impl Item {
     fn read(&self, v: &Values) -> Option<f64> {
-        if !self.words.is_empty() {
-            let x = v.get(self.keys[0])?.trim();
-            return self.words.iter().position(|w| w.eq_ignore_ascii_case(x)).map(|k| k as f64);
+        let x = v.get(self.keys[0])?;
+        match self.how {
+            How::Num => {}
+            How::Words(w) => return word_at(w, x).map(|k| k as f64),
+            How::Blades => return pair(x),
+            How::Position => return position(x),
+            How::Ramps => {
+                let (a, b) = x.split_once('/')?;
+                return Some(num(a)? * 1000.0 + num(b)?);
+            }
         }
         let unit = self.unit.trim();
         // i numeri valgono solo nelle unità della scheda (con quelle inglesi sarebbero altri); clic e gradi cambiano parola con la lingua
@@ -148,14 +215,19 @@ impl Item {
         it.all(|x| x == Some(first)).then_some(first)
     }
     fn show(&self, x: f64) -> String {
-        if let Some(w) = self.words.get(x.round().max(0.0) as usize) {
-            return w.to_string();
+        let k = x.round().max(0.0) as usize;
+        match self.how {
+            How::Num => {}
+            How::Words(w) => return w.get(k).unwrap_or(&"").to_string(),
+            How::Blades => return format!("{}-{}", blades(x).0, blades(x).1),
+            How::Position => return format!("Position {k}"),
+            How::Ramps => return format!("{} coast/{} drive", k / 1000, k % 1000),
         }
         let x = if x.abs() < 1e-6 { 0.0 } else { x };
         format!("{x:.*}{}", self.dec, self.unit).replace('.', ",").replace('-', "−")
     }
     fn same(&self, a: f64, b: f64) -> bool {
-        (a - b).abs() < if self.dec == 0 { 0.5 } else { 0.06 }
+        (a - b).abs() < if self.dec == 0 { 0.5 } else { 0.6 * 0.1f64.powi(self.dec as i32) }
     }
 }
 
@@ -209,6 +281,8 @@ pub struct Base {
     pub track: i64,
     pub name: String,
     pub fixed: bool,
+    /// preso dai riassunti delle uscite: non dicono se il setup era fisso o libero
+    pub unsure: bool,
     /// uscite in cui si è visto, e l'ultima
     pub n: u32,
     pub at: u64,
@@ -222,6 +296,13 @@ pub struct Base {
 impl Base {
     fn title(&self) -> String {
         format!("Il {} di {}", if self.fixed { "setup fisso" } else { "tuo setup" }, self.name)
+    }
+    fn kind(&self) -> &'static str {
+        match (self.unsure, self.fixed) {
+            (true, _) => "setup usato",
+            (_, true) => "setup fisso",
+            _ => "setup libero",
+        }
     }
 }
 
@@ -275,6 +356,7 @@ pub struct Shelf {
     pub seen: u64,
     /// lo stesso per la Ligier, arrivata dopo: i file già letti per la F4 si riguardano solo per lei
     pub seen_ligier: u64,
+    pub seen_sfl: u64,
     plan: Option<Plan>,
 }
 
@@ -294,7 +376,12 @@ pub struct Now<'a> {
 impl Shelf {
     pub fn learn(&mut self, car: i64, track: i64, name: &str, fixed: bool, at: u64, values: &Values) -> bool {
         let Some(v) = sheet_of(car, values).filter(|_| track > 0) else { return false };
+        if fixed {
+            // adesso si sa che era fisso: la copia presa dai riassunti non serve più
+            self.bases.retain(|b| !(b.unsure && b.car == car && b.track == track && same_of(car, &b.v, &v)));
+        }
         if let Some(b) = self.bases.iter_mut().find(|b| b.car == car && b.track == track && b.fixed == fixed && same_of(car, &b.v, &v)) {
+            b.unsure = false;
             // la stessa uscita si vede dal vivo e poi nel file: conta una volta
             if at.abs_diff(b.at) > 3 * 3600 {
                 b.n += 1;
@@ -304,15 +391,50 @@ impl Shelf {
             }
             return true;
         }
-        self.bases.push(Base { car, track, name: name.into(), fixed, n: 1, at, won: false, v, laps: 0 });
-        // di ogni pista restano le ultime sei
-        let mut ats: Vec<(bool, u64)> = self.bases.iter().filter(|b| b.car == car && b.track == track).map(|b| (b.won, b.at)).collect();
-        if ats.len() > 6 {
-            ats.sort();
-            let cut = ats[0];
-            self.bases.retain(|b| b.car != car || b.track != track || (b.won, b.at) != cut);
-        }
+        self.bases.push(Base { car, track, name: name.into(), fixed, unsure: false, n: 1, at, won: false, v, laps: 0 });
+        self.trim(car, track);
         true
+    }
+    /// di ogni pista restano le ultime sei
+    fn trim(&mut self, car: i64, track: i64) {
+        let mut ats: Vec<(bool, u64)> = self.bases.iter().filter(|b| b.car == car && b.track == track).map(|b| (b.won, b.at)).collect();
+        ats.sort();
+        for cut in ats.iter().take(ats.len().saturating_sub(6)) {
+            self.bases.retain(|b| b.car != car || b.track != track || (b.won, b.at) != *cut);
+        }
+    }
+
+    /// Ligier e Super Formula Lights: i setup nei riassunti delle uscite, che restano anche quando i file di telemetria non ci sono più.
+    /// Quelli già in archivio non si toccano. true = ne ha aggiunti
+    pub fn learn_runs(&mut self, runs: &[Diag]) -> bool {
+        let mut new: Vec<Base> = vec![];
+        for d in runs.iter().filter(|d| d.car_id != F4 && d.track_id > 0) {
+            let Some(v) = sheet_of(d.car_id, &d.values) else { continue };
+            let hit = |b: &Base| b.car == d.car_id && b.track == d.track_id && same_of(d.car_id, &b.v, &v);
+            if self.bases.iter().any(hit) {
+                continue;
+            }
+            let at = d.at.max(0) as u64;
+            match new.iter_mut().find(|b| hit(b)) {
+                Some(b) => {
+                    b.n += 1;
+                    if at > b.at {
+                        (b.at, b.v) = (at, v);
+                    }
+                }
+                // nei file del 2025 iRacing perdeva le lettere accentate di Interlagos
+                None => new.push(Base { car: d.car_id, track: d.track_id, name: d.track.trim().replace("Aut dromo Jos  Carlos", "Autódromo José Carlos"), unsure: true, n: 1, at, v, ..Default::default() }),
+            }
+        }
+        // solo se c'è posto: se no a ogni avvio si aggiungerebbero e toglierebbero sempre gli stessi
+        new.sort_by_key(|b| std::cmp::Reverse(b.at));
+        let was = self.bases.len();
+        for b in new {
+            if self.bases.iter().filter(|x| x.car == b.car && x.track == b.track).count() < 6 {
+                self.bases.push(b);
+            }
+        }
+        self.bases.len() > was
     }
 
     /// Un giro pulito con questo setup di F4
@@ -375,6 +497,22 @@ impl Shelf {
         };
         if n.car == LIGIER {
             return pair_ligier(&one, typical, n.values);
+        }
+        if n.car == SFL {
+            // prima il pacchetto, poi i gradi dietro: nei 7 setup veri l'ordine è lo stesso del carico calcolato da iRacing.
+            // Il più tipico della metà più carica e quello della metà più scarica: gli estremi sono di piste particolari
+            let load = |v: &Sheet| v["pack"] * 100.0 + v["rw"] + v["beam"];
+            one.sort_by(|a, b| load(&b.v).total_cmp(&load(&a.v)));
+            let mut lo = one.split_off(one.len().div_ceil(2));
+            // con almeno tre piste per parte la più carica e la più scarica di tutte restano fuori
+            if one.len() > 2 {
+                one.remove(0);
+            }
+            if lo.len() > 2 {
+                lo.pop();
+            }
+            let (hi, lo) = (typical(one)?, typical(lo)?);
+            return (load(&hi.0) >= load(&lo.0) + 2.0).then_some([hi, lo]);
         }
         // il più tipico tra i più carichi, e il più tipico tra quelli con circa metà ala
         let rw = |b: &Base| b.v.get("rw").copied().unwrap_or(0.0);
@@ -457,7 +595,7 @@ impl Shelf {
                 self.bases.iter_mut().filter(|b| b.car == n.car && b.track == n.track).for_each(|b| b.won = false);
                 match self.bases.iter_mut().find(|b| b.car == n.car && b.track == n.track && !b.fixed && same_of(n.car, &b.v, &v)) {
                     Some(b) => b.won = true,
-                    None => self.bases.push(Base { car: n.car, track: n.track, name: n.name.into(), fixed: false, n: 1, at: n.at, won: true, v, laps: 0 }),
+                    None => self.bases.push(Base { car: n.car, track: n.track, name: n.name.into(), fixed: false, unsure: false, n: 1, at: n.at, won: true, v, laps: 0 }),
                 }
             }
             "now" => {
@@ -482,14 +620,17 @@ impl Shelf {
         // setup di partenza tra cui scegliere, per nome
         // di ogni pista solo l'ultima versione di quello fisso
         let last = |b: &Base| !self.bases.iter().any(|x| x.car == b.car && x.fixed == b.fixed && x.name == b.name && (b.fixed || same_of(b.car, &x.v, &b.v)) && x.at > b.at);
-        let mut others: Vec<(usize, String)> = self.bases.iter().enumerate().filter(|(_, b)| b.car == n.car && last(b)).map(|(k, b)| (k, format!("{}, {} ({})", b.name, if b.fixed { "setup fisso" } else { "setup libero" }, wings(b.car, &b.v)))).collect();
+        let mut others: Vec<(usize, String)> = self.bases.iter().enumerate().filter(|(_, b)| b.car == n.car && last(b)).map(|(k, b)| (k, format!("{}, {} ({})", b.name, b.kind(), wings(b.car, &b.v)))).collect();
         others.sort_by(|a, b| a.1.cmp(&b.1));
         let now = sheet_of(n.car, n.values);
-        let lig = n.car == LIGIER;
-        let hint = if lig { "alette, ala dietro" } else { "ala davanti, ala dietro" };
+        let (car, hint, safe) = match n.car {
+            LIGIER => ("Ligier JS P320", "alette, ala dietro", "un gradino in meno di alette davanti"),
+            SFL => ("Super Formula Lights", "flap davanti, flap dietro", "un grado in meno di flap davanti"),
+            _ => ("FIA F4", "ala davanti, ala dietro", "meno ala davanti"),
+        };
         let Some(p) = self.plan.as_ref().filter(|p| p.car == n.car && p.track == n.track) else {
             let two = self.pair(n).map(|[a, b]| diff(n.car, &a, &b));
-            return json!({ "state": "pick", "two": two, "others": others, "read": now.is_some(), "hint": hint, "car": if lig { "Ligier JS P320" } else { "FIA F4" } });
+            return json!({ "state": "pick", "two": two, "others": others, "read": now.is_some(), "hint": hint, "car": car });
         };
         let v = p.values(p.two.as_ref().map(|t| t.pick), n.per_lap);
         let mut pages: Vec<Value> = vec![];
@@ -521,6 +662,8 @@ impl Shelf {
                     Some(l) => format!("L'uscita e {} gir{} lanciat{}, a {} litri a giro.", p.laps, if p.laps == 1 { "o" } else { "i" }, if p.laps == 1 { "o" } else { "i" }, format!("{l:.1}").replace('.', ",")),
                     None => "Il consumo qui non lo conosco ancora: serve un'uscita con la telemetria accesa.".into(),
                 }
+            } else if i.id == "gears" && p.chosen {
+                "Dipende dal rettilineo più lungo: scegli i più corti che in sesta non arrivano al limitatore.".into()
             } else if !i.same(x, base) {
                 format!("Nella versione da gara è {}.", i.show(base))
             } else {
@@ -533,7 +676,7 @@ impl Shelf {
             }
         }
         json!({
-            "state": "sheet", "hint": hint, "safe": if lig { "un gradino in meno di alette davanti" } else { "meno ala davanti" }, "variant": p.variant, "laps": p.laps, "others": others, "read": now.is_some(), "pages": pages, "ok": ok, "tot": tot, "chosen": p.chosen,
+            "state": "sheet", "hint": hint, "safe": safe, "variant": p.variant, "laps": p.laps, "others": others, "read": now.is_some(), "pages": pages, "ok": ok, "tot": tot, "chosen": p.chosen,
             "title": match &p.two { Some(t) => format!("{}, {}", NAMES[t.pick], like(&t.from[t.pick])), None => p.title.clone() },
             "why": if p.two.is_some() { "Pista nuova: provi tutte e due le basi, poi il programma confronta i giri." } else { p.why.as_str() },
             "duel": p.two.as_ref().map(|t| {
@@ -592,6 +735,8 @@ fn pair_ligier(one: &[&Base], typical: impl Fn(Vec<&Base>) -> Option<(Sheet, Str
 fn of_base(b: &Base, track: i64, at: u64) -> Plan {
     let why = if b.won {
         "L'hai scelto dopo la prova delle due basi.".into()
+    } else if b.unsure {
+        format!("Quello con cui hai girato qui ({} uscit{}). Non so se era fisso o libero.", b.n, if b.n == 1 { "a" } else { "e" })
     } else if !b.fixed {
         format!("Il setup libero con cui hai girato di più qui ({} uscit{}).", b.n, if b.n == 1 { "a" } else { "e" })
     } else if at.saturating_sub(b.at) > OLD {
@@ -890,5 +1035,115 @@ pub mod tests {
         j["plan"].as_object_mut().unwrap().remove("car");
         let v = raw(2, 10, false);
         assert_eq!(serde_json::from_value::<Shelf>(j).unwrap().json(&now(5, &v, T)), s.json(&now(5, &v, T)));
+    }
+
+    /// Super Formula Lights come la scrive iRacing (valori di un setup vero); `it` = gioco in italiano
+    fn sfl(pack: i32, fw: i32, rw: i32, beam: i32, it: bool) -> Values {
+        let t = |en: &'static str, ita: &'static str| if it { ita } else { en };
+        let mut v = Values::new();
+        for i in &SFL_ITEMS {
+            for k in i.keys {
+                let x: String = match i.id {
+                    "cold" => "124 kPa".into(),
+                    "pack" => if pack == 2 { t("High DF", "DF alto") } else { t("Medium DF", "DF medio") }.into(),
+                    "fconf" => t("High DF", "DF alto").into(),
+                    "fgur" => t("None", "Nessuno").into(),
+                    "fw" => format!("{fw}{}", t(" deg", "°")),
+                    "rw" => format!("{rw}{}", t(" deg", "°")),
+                    "beam" => format!("{beam}{}", t(" deg", "°")),
+                    "farbsize" => t("Medium", "Media").into(),
+                    "farm" => t("Medium", "Medio").into(),
+                    "rarbsize" => t("Soft", "Morbida").into(),
+                    "farb" => "2-3".into(),
+                    "rarb" => t("Position 2", "Posizione 2").into(),
+                    "gears" => t("Extra Short", "Extra corto").into(),
+                    "ramps" => t("45 coast/80 drive", "45 rilascio/80 accelerazione").into(),
+                    "faces" => "8".into(),
+                    "diff" => "25 Nm".into(),
+                    "bias" => "58.0%".into(),
+                    "fuel" => "28.0 L".into(),
+                    "fspr" => "14.16 mm".into(),
+                    "fpre" => t("-0.025 Turns", "-0.025 giri").into(),
+                    "lfcam" => "-3.8 deg".into(),
+                    "rfcam" => "-3.7 deg".into(),
+                    "rcam" => "-2.4 deg".into(),
+                    "heave" | "third" => "0 N/mm".into(),
+                    "rspr" => "158 N/mm".into(),
+                    _ if i.unit == " mm" => "-11.0 mm".into(),
+                    _ => t("5 clicks", "5 clic").into(),
+                };
+                v.insert(k.to_string(), x);
+            }
+        }
+        v
+    }
+
+    #[test]
+    fn sfl_scheda() {
+        let v = sfl(2, 20, 23, 11, false);
+        let a = sheet_of(SFL, &v).unwrap();
+        // in inglese e in italiano è lo stesso setup
+        assert_eq!(Some(&a), sheet_of(SFL, &sfl(2, 20, 23, 11, true)).as_ref());
+        let show = |id: &str| item(SFL, id).unwrap().show(a[id]);
+        assert_eq!(["pack", "farb", "rarb", "ramps", "gears", "fspr", "fpre", "fgur"].map(show), ["High DF", "2-3", "Position 2", "45 coast/80 drive", "Extra Short", "14,16 mm", "−0,025 giri", "None"]);
+        // barre di torsione vicine non sono la stessa
+        assert!(!item(SFL, "fspr").unwrap().same(14.16, 14.12) && !item(F4, "push").unwrap().same(7.0, 7.1));
+        for (it, n) in [(false, 14), (true, 14)] {
+            let l = crate::consiglio::readable(SFL, &sfl(2, 20, 23, 11, it));
+            assert_eq!(l.len(), n);
+            assert!(l.iter().all(|(id, x)| item(SFL, id).unwrap().same(a[*id], *x)));
+        }
+        // la Ligier in italiano
+        let mut w = ligier("HDF", "Acceso", "11.5°");
+        w.insert("Chassis > Front > ArbSetting".into(), "Media".into());
+        assert_eq!(sheet_of(LIGIER, &w), sheet_of(LIGIER, &ligier("HDF", "On", "11.5°")));
+
+        let mut s = Shelf::default();
+        s.learn(SFL, 5, "Suzuka", false, T, &v);
+        let n = |v| Now { car: SFL, ..now(5, v, T + FRESH + 60) };
+        assert!(s.ensure(SFL, 5, T + FRESH + 60, &[]));
+        s.set("variant", "safe", &n(&v));
+        let j = s.json(&n(&v));
+        assert_eq!((row(&j, "Flap anteriore")["value"].clone(), row(&j, "Ripartizione dei freni")["value"].clone(), &j["tot"]), (json!("19°"), json!("58,5%"), &json!(SFL_ITEMS.len() - 1)));
+    }
+
+    #[test]
+    fn sfl_dai_riassunti() {
+        let d = |track: i64, name: &str, at: u64, v: Values| Diag { car_id: SFL, track_id: track, track: name.into(), at: at as i64, laps: 5, values: v, ..Default::default() };
+        let day = 86_400;
+        let runs = [
+            d(1, "Okayama", T, sfl(2, 24, 25, 14, false)),
+            d(2, "Interlagos", T + day, sfl(2, 20, 23, 11, false)),
+            d(2, "Interlagos", T + 2 * day, sfl(2, 20, 23, 11, true)),
+            d(3, "Atlanta", T + 3 * day, sfl(2, 18, 21, 7, false)),
+            d(4, "Messico", T + 4 * day, sfl(1, 11, 19, 10, false)),
+            Diag { car_id: F4, ..d(6, "Monza", T, raw(0, 0, false)) },
+        ];
+        let mut s = Shelf::default();
+        assert!(s.learn_runs(&runs) && !s.learn_runs(&runs));
+        assert_eq!((s.bases.len(), s.bases.iter().find(|b| b.track == 2).unwrap().n), (4, 2));
+        let v = sfl(2, 20, 23, 11, false);
+        let n = |t| Now { car: SFL, ..now(t, &v, T + 9 * day) };
+        let j = s.json(&n(9));
+        assert_eq!((&j["two"]["made"], &j["two"]["names"]), (&json!(false), &json!(NAMES)));
+        assert_eq!(j["two"]["from"], json!(["come a Interlagos", "come a Messico"]));
+        assert!(j["others"].as_array().unwrap().iter().any(|o| o[1] == "Okayama, setup usato (24°, 25°)"));
+        s.ensure(SFL, 2, T + 9 * day, &[]);
+        assert_eq!(s.json(&n(2))["why"], "Quello con cui hai girato qui (2 uscite). Non so se era fisso o libero.");
+        // con sette piste gli estremi non fanno da base
+        let mut z = Shelf::default();
+        z.learn_runs(&[(1, 39), (2, 34), (3, 33), (4, 32), (5, 31), (6, 28), (7, 27)].map(|(k, g)| d(k, &format!("P{k}"), T + k as u64, sfl(2, 20, g - 10, 10, false))));
+        let two = z.json(&n(9))["two"]["from"].clone();
+        assert!(two[0] != "come a P1" && two[1] != "come a P7", "{two}");
+        // appena si vede dal vivo si sa: fisso o libero
+        s.learn(SFL, 2, "Interlagos", true, T + 10 * day, &v);
+        s.learn(SFL, 1, "Okayama", false, T + 10 * day, &sfl(2, 24, 25, 14, false));
+        assert!(s.bases.iter().filter(|b| b.track <= 2).all(|b| !b.unsure) && s.bases.len() == 4);
+        // un solo setup, o tutti con lo stesso carico: niente basi
+        let mut s = Shelf::default();
+        s.learn_runs(&runs[..1]);
+        assert!(s.json(&n(9))["two"].is_null());
+        s.learn_runs(&[d(7, "Fuji", T, sfl(2, 20, 25, 14, false))]);
+        assert!(s.json(&n(9))["two"].is_null());
     }
 }

@@ -978,6 +978,11 @@ pub fn since(track: i64, car: i64, at: i64) -> Vec<Diag> {
     with(|s| s.runs.iter().filter(|d| d.track_id == track && d.car_id == car && d.at >= at).cloned().collect())
 }
 
+/// S5 · le uscite di tutte le piste con le auto che non sono F4: i suoi setup vengono già dai file, con fisso o libero
+pub fn not_f4() -> Vec<Diag> {
+    with(|s| s.runs.iter().filter(|d| d.car_id != crate::consiglio::F4).cloned().collect())
+}
+
 /// S5 · litri a giro nell'ultima uscita in cui si conoscono
 pub fn per_lap(track: i64, car: i64) -> Option<f32> {
     with(|s| s.runs.iter().rev().find(|d| d.track_id == track && d.car_id == car && d.per_lap > 0.0).map(|d| d.per_lap))
