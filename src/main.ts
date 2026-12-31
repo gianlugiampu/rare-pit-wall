@@ -106,6 +106,10 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.77.0": [
+    "Consiglio di assetto anche per la Super Formula Lights: lasci un commento, la telemetria controlla e nella scheda Assetto «Cosa cambio?» propone una modifica alla volta, quasi sempre con il valore preciso da mettere.",
+    "Super Formula Lights: tolto il falso avviso «Molto bassa davanti». Quest'auto corre sempre bassissima: il programma controlla l'altezza dietro, e davanti vale quello che senti tu.",
+  ],
   "0.76.0": [
     "Consiglio di assetto anche per la Ligier JS P320: lasci un commento, la telemetria controlla e nella scheda Assetto «Cosa cambio?» propone una modifica alla volta. Dopo la prova confronta i giri prima e dopo.",
     "Ligier: quando il manuale non dice di quanto si muove una regolazione, il programma ti chiede di mettere il valore subito sopra o subito sotto e legge da solo quello nuovo. Setup di partenza e memoria del team restano per la FIA F4.",
