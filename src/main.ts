@@ -106,6 +106,11 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.78.0": [
+    "Telemetria con Garage 61 acceso: Garage 61 cancella il file pochi secondi dopo l'uscita e la scheda Assetto restava senza dati. Ora Rare Pit Wall lo legge lo stesso.",
+    "Commento lasciato prima di partire, per esempio in griglia: ora vale per l'uscita che segue, se il setup è lo stesso.",
+    "Sul sito, nella pagina Setup, ora ci sono i commenti dei piloti, cosa dice la telemetria e la memoria del team.",
+  ],
   "0.77.0": [
     "Consiglio di assetto anche per la Super Formula Lights: lasci un commento, la telemetria controlla e nella scheda Assetto «Cosa cambio?» propone una modifica alla volta, quasi sempre con il valore preciso da mettere.",
     "Super Formula Lights: tolto il falso avviso «Molto bassa davanti». Quest'auto corre sempre bassissima: il programma controlla l'altezza dietro, e davanti vale quello che senti tu.",
