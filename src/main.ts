@@ -106,6 +106,10 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.76.0": [
+    "Consiglio di assetto anche per la Ligier JS P320: lasci un commento, la telemetria controlla e nella scheda Assetto «Cosa cambio?» propone una modifica alla volta. Dopo la prova confronta i giri prima e dopo.",
+    "Ligier: quando il manuale non dice di quanto si muove una regolazione, il programma ti chiede di mettere il valore subito sopra o subito sotto e legge da solo quello nuovo. Setup di partenza e memoria del team restano per la FIA F4.",
+  ],
   "0.75.0": [
     "Memoria del team, per ora solo FIA F4: puoi condividere il tuo setup con i compagni e partire dal loro. Nel consiglio vedi com'è andata la stessa modifica agli altri piloti, e quelle che funzionano salgono per prime. I setup comprati restano sul tuo PC. Si accende quando è pronta la parte sul sito: fino ad allora quello che condividi aspetta sul tuo PC.",
     "Setup di partenza, per ora solo FIA F4 a setup libero: nella scheda Assetto trovi tutti i valori nell'ordine del garage, il programma legge quelli che hai messo e ti dice quali correggere. Tre versioni: gara, qualifica e sicura. Su una pista nuova ti propone due basi da provare e poi le confronta.",
