@@ -107,6 +107,7 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
   "0.75.0": [
+    "Memoria del team, per ora solo FIA F4: puoi condividere il tuo setup con i compagni e partire dal loro. Nel consiglio vedi com'è andata la stessa modifica agli altri piloti, e quelle che funzionano salgono per prime. I setup comprati restano sul tuo PC.",
     "Setup di partenza, per ora solo FIA F4 a setup libero: nella scheda Assetto trovi tutti i valori nell'ordine del garage, il programma legge quelli che hai messo e ti dice quali correggere. Tre versioni: gara, qualifica e sicura. Su una pista nuova ti propone due basi da provare e poi le confronta.",
     "Confronto tra due setup, per ora solo FIA F4: dopo una modifica il programma mette a confronto i giri prima e dopo e dice se è servita, con il dettaglio curva per curva. Se le differenze sono quelle normali lo dice: «non si può dire». Anche a voce: «com'è andata?», «la tengo», «torno a prima».",
     "Consiglio di assetto, per ora solo FIA F4: nella scheda Assetto «Cosa cambio?» propone una modifica alla volta, con il perché e cosa puoi perdere. La provi, dici se va meglio, e se no passa alla strada dopo. Anche a voce: «cosa cambio?», «perché?», «meglio», «uguale», «peggio».",

@@ -338,6 +338,19 @@ body:has(#main:not([hidden])) { display: flex; flex-direction: column; overflow:
 .as-src { margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--main); border-radius: 8px; }
 .as-src b { display: block; color: #fff; font-size: 18px; line-height: 1.3; }
 .as-gap { margin-top: 18px; }
+.as-mate > small { color: var(--p300); font-size: 12px; font-weight: 700; }
+.as-mate table { margin-top: 10px; }
+.as-mate .as-two th b { display: block; font-size: 13px; line-height: 1.4; }
+#as-share { margin: 0 0 16px; }
+#as-share p b { color: #fff; }
+#as-share .as-tip { margin-top: 10px; }
+.as-know { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin: 10px 0; font-size: 13px; }
+.as-know b { color: var(--p300); }
+.as-know > span:last-child { flex: 1 1 220px; }
+.as-votes { display: inline-flex; gap: 4px; }
+.as-votes i { width: 12px; height: 12px; border: 2px solid var(--ink400); border-radius: 50%; }
+.as-votes .better { background: var(--pb); border-color: var(--pb); }
+.as-votes .worse { background: var(--live); border-color: var(--live); border-radius: 3px; }
 .as-two thead th b { display: block; font-size: 13px; }
 .as-two td:last-child::before { content: none; }
 .as-laps { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; }

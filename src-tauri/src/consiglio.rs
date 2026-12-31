@@ -158,6 +158,8 @@ pub struct Opt {
     pub say: String,
     #[serde(skip)]
     pub nums: (f64, f64),
+    /// S6: cosa ne sa il team (None = il sito non ha ancora risposto)
+    pub team: Option<crate::condivisi::Line>,
 }
 
 /// La prova in corso
@@ -208,6 +210,8 @@ pub struct Try {
     /// S4: cosa diceva il confronto (vuoto = non c'era) e il parere del pilota
     pub verdict: String,
     pub feel: String,
+    /// S6: già sul sito, o da non mandare
+    pub sent: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -269,6 +273,7 @@ impl Book {
                     lose,
                     say: format!("{}: da {} a {}", a.name, a.say(from), a.say(to)),
                     nums: (from, to),
+                    team: None,
                 })
             })
             .collect()
@@ -363,7 +368,7 @@ impl Book {
     pub fn decide(&mut self, keep: bool, verdict: &str, car: i64, track: i64, at: u64) -> Option<Trial> {
         let t = self.running(car, track).filter(|t| t.set && !t.back)?.clone();
         let result = if keep { "yes" } else if t.feel == "eq" { "eq" } else { "no" };
-        self.log(Try { at, car, track, note: t.note.clone(), problem: t.problem.clone(), adj: t.adj.clone(), from: t.from, to: t.to, result: result.into(), verdict: verdict.into(), feel: t.feel.clone() });
+        self.log(Try { at, car, track, note: t.note.clone(), problem: t.problem.clone(), adj: t.adj.clone(), from: t.from, to: t.to, result: result.into(), verdict: verdict.into(), feel: t.feel.clone(), sent: false });
         if keep {
             self.trial = None;
         } else if let Some(x) = self.trial.as_mut() {
@@ -398,6 +403,10 @@ impl Book {
 }
 
 impl Trial {
+    /// setup di partenza della prova
+    pub fn before(&self) -> &Values {
+        &self.base
+    }
     /// L'uscita è con il setup di prima (false) o con quello nuovo (true)? None = un altro setup
     pub fn side(&self, d: &crate::diagnosi::Diag) -> Option<bool> {
         let a = adj(&self.adj)?;

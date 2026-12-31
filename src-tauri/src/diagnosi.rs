@@ -813,7 +813,11 @@ fn send(app: &AppHandle) {
                 .json(&serde_json::json!({ "runs": runs.iter().map(|r| {
                     let mut v = serde_json::to_value(r).unwrap_or_default();
                     // i tempi dei tratti servono solo qui
-                    if let Some(o) = v.as_object_mut() { o.remove("splits"); }
+                    if let Some(o) = v.as_object_mut() {
+                        o.remove("splits");
+                        // un setup comprato resta sul PC
+                        if crate::assetto::bought(r.track_id, &r.values) { o.remove("values"); }
+                    }
                     v
                 }).collect::<Vec<_>>() }))
                 .send()

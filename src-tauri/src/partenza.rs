@@ -85,11 +85,24 @@ pub fn sheet(v: &Values) -> Option<Sheet> {
 }
 
 /// Stesso setup? Benzina e freni si cambiano a ogni uscita: non contano
-fn same(a: &Sheet, b: &Sheet) -> bool {
-    ITEMS.iter().filter(|i| !matches!(i.id, "fuel" | "bias")).all(|i| match (a.get(i.id), b.get(i.id)) {
-        (Some(x), Some(y)) => i.same(*x, *y),
-        _ => false,
-    })
+pub fn same(a: &Sheet, b: &Sheet) -> bool {
+    apart(a, b) == 0
+}
+/// Quante voci sono diverse
+pub fn apart(a: &Sheet, b: &Sheet) -> usize {
+    ITEMS.iter().filter(|i| !matches!(i.id, "fuel" | "bias")).filter(|i| !matches!((a.get(i.id), b.get(i.id)), (Some(x), Some(y)) if i.same(*x, *y))).count()
+}
+/// Stesso valore, per questa voce
+pub fn near(id: &str, a: f64, b: f64) -> bool {
+    item(id).is_some_and(|i| i.same(a, b))
+}
+/// Ci sono tutte le voci (la benzina non si condivide)
+pub fn whole(s: &Sheet) -> bool {
+    ITEMS.iter().all(|i| i.id == "fuel" || s.get(i.id).is_some_and(|x| x.is_finite()))
+}
+/// «Ala posteriore da 10° a 8°»
+pub fn change(id: &str, from: f64, to: f64) -> Option<String> {
+    item(id).map(|i| format!("{} da {} a {}", i.name, i.show(from), i.show(to)))
 }
 
 /// Un setup usato su una pista
@@ -105,6 +118,8 @@ pub struct Base {
     /// scelto dopo la prova delle due basi
     pub won: bool,
     pub v: Sheet,
+    /// giri puliti contati dal vivo
+    pub laps: u32,
 }
 
 impl Base {
@@ -139,6 +154,8 @@ pub struct Plan {
     /// modifiche tenute, con il perché
     over: Sheet,
     two: Option<Two>,
+    /// S6: setup condiviso da un compagno (il suo id)
+    mate: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -175,7 +192,7 @@ impl Shelf {
             }
             return true;
         }
-        self.bases.push(Base { track, name: name.into(), fixed, n: 1, at, won: false, v });
+        self.bases.push(Base { track, name: name.into(), fixed, n: 1, at, won: false, v, laps: 0 });
         // di ogni pista restano le ultime sei
         let mut ats: Vec<(bool, u64)> = self.bases.iter().filter(|b| b.track == track).map(|b| (b.won, b.at)).collect();
         if ats.len() > 6 {
@@ -184,6 +201,42 @@ impl Shelf {
             self.bases.retain(|b| b.track != track || (b.won, b.at) != cut);
         }
         true
+    }
+
+    /// Un giro pulito con questo setup
+    pub fn lap(&mut self, track: i64, values: &Values) {
+        let Some(v) = sheet(values) else { return };
+        if let Some(b) = self.bases.iter_mut().find(|b| b.track == track && !b.fixed && same(&b.v, &v)) {
+            b.laps += 1;
+        }
+    }
+    pub fn laps(&self, track: i64, v: &Sheet) -> u32 {
+        self.bases.iter().find(|b| b.track == track && !b.fixed && same(&b.v, v)).map_or(0, |b| b.laps)
+    }
+    /// È un setup fisso di iRacing: ce l'hanno già tutti
+    pub fn stock(&self, v: &Sheet) -> bool {
+        self.bases.iter().any(|b| b.fixed && same(&b.v, v))
+    }
+
+    /// S6 · Parte dal setup di un compagno. La benzina non arriva: resta quella che c'è
+    pub fn from_mate(&mut self, m: &crate::condivisi::Mate, n: &Now) {
+        let mut v = m.sheet.clone();
+        let fuel = sheet(n.values).and_then(|s| s.get("fuel").copied()).or_else(|| self.bases.iter().max_by_key(|b| b.at).and_then(|b| b.v.get("fuel").copied()));
+        v.insert("fuel".into(), fuel.unwrap_or(15.0));
+        let why = "L'ha condiviso con il team. Provalo: ogni pilota guida in modo diverso.".into();
+        self.plan = Some(Plan { track: n.track, at: n.at, chosen: true, v, title: format!("Il setup di {}", m.name), why, variant: "race".into(), laps: 3, mate: m.id.clone(), ..Default::default() });
+    }
+    /// Il mio (scheda, o quello montato) e quello del compagno: solo le righe diverse. None = è già lui, o è uguale
+    pub fn versus(&self, m: &crate::condivisi::Mate, n: &Now) -> Option<Value> {
+        let plan = self.plan.as_ref().filter(|p| p.track == n.track);
+        if plan.is_some_and(|p| p.mate == m.id) {
+            return None;
+        }
+        let Some(mine) = plan.map(|p| p.source(p.two.as_ref().map(|t| t.pick)).clone().into_iter().chain(p.over.clone()).collect::<Sheet>()).or_else(|| sheet(n.values)) else {
+            return Some(json!({ "rows": [], "same": 0 }));
+        };
+        let rows: Vec<[String; 3]> = ITEMS.iter().filter(|i| i.id != "fuel" && !i.same(mine[i.id], m.sheet[i.id])).map(|i| [i.name.to_string(), i.show(mine[i.id]), i.show(m.sheet[i.id])]).collect();
+        (!rows.is_empty()).then(|| json!({ "same": ITEMS.len() - 1 - rows.len(), "rows": rows }))
     }
 
     /// La base di una pista già fatta: prima quella vinta, poi il setup libero più usato, poi quello fisso più recente
@@ -289,7 +342,7 @@ impl Shelf {
                 self.bases.iter_mut().filter(|b| b.track == n.track).for_each(|b| b.won = false);
                 match self.bases.iter_mut().find(|b| b.track == n.track && !b.fixed && same(&b.v, &v)) {
                     Some(b) => b.won = true,
-                    None => self.bases.push(Base { track: n.track, name: n.name.into(), fixed: false, n: 1, at: n.at, won: true, v }),
+                    None => self.bases.push(Base { track: n.track, name: n.name.into(), fixed: false, n: 1, at: n.at, won: true, v, laps: 0 }),
                 }
             }
             "now" => {
@@ -453,7 +506,7 @@ fn diff(a: &Sheet, b: &Sheet, from: [&str; 2]) -> Value {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
 
     /// un setup di F4 come lo scrive iRacing; `it` = in italiano

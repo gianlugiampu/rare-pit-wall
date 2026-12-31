@@ -4,6 +4,7 @@
 //! I commenti si salvano sul PC e vanno al sito appena possibile: senza internet restano in coda.
 //! Le curve seguono le frenate del Coach (non i numeri ufficiali): con il numero si salva anche il punto del giro.
 
+use crate::condivisi::{self, Team};
 use crate::partenza;
 use crate::consiglio::{self, Book, Now, Opt};
 use crate::irsdk;
@@ -147,6 +148,8 @@ struct Store {
     advice: Book,
     /// S5: setup di ogni pista e scheda dei valori
     start: partenza::Shelf,
+    /// S6: setup condivisi e modifiche provate dal team
+    team: Team,
 }
 
 impl Store {
@@ -253,6 +256,7 @@ pub fn init(app: &AppHandle) {
         std::thread::sleep(Duration::from_secs(30));
         loop {
             send(&app);
+            sync(&app);
             std::thread::sleep(Duration::from_secs(300));
         }
     });
@@ -298,7 +302,9 @@ fn send(app: &AppHandle) {
                     .take(40)
                     .map(|n| {
                         let mut v = serde_json::to_value(n).unwrap_or_default();
-                        v["setup"] = serde_json::to_value(s.setups.get(&n.setup)).unwrap_or_default();
+                        // un setup comprato resta sul PC: parte solo il commento
+                        let own = |v: &&BTreeMap<String, String>| !partenza::sheet(v).is_some_and(|x| s.team.bought(n.track_id, &x));
+                        v["setup"] = serde_json::to_value(s.setups.get(&n.setup).filter(own)).unwrap_or_default();
                         v
                     })
                     .collect();
@@ -330,6 +336,61 @@ fn send(app: &AppHandle) {
         }
         BUSY.store(false, Ordering::SeqCst);
     });
+}
+
+/// S6 · Setup condivisi e prove finite vanno al sito; poi si rilegge la memoria del team
+fn sync(app: &AppHandle) {
+    static BUSY: AtomicBool = AtomicBool::new(false);
+    /// ogni quanto si rilegge, in secondi
+    const EVERY: u64 = 1800;
+    let Some(token) = crate::load_config(app).token else { return };
+    if BUSY.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let url = format!("{}/api/pitwall/setup-team", crate::SITE);
+        let mut posted = false;
+        loop {
+            let ((share, gone), trials) = with(|s| (s.team.queue(), s.trials()));
+            if share.is_empty() && gone.is_empty() && trials.is_empty() {
+                break;
+            }
+            let body = serde_json::json!({ "share": share, "unshare": gone, "trials": trials });
+            let res = crate::http().post(&url).bearer_auth(token.clone()).timeout(Duration::from_secs(20)).json(&body).send().await;
+            // sito non raggiungibile o non ancora aggiornato: resta in coda
+            if !res.map(|r| r.status().is_success()).unwrap_or(false) {
+                break;
+            }
+            with(|s| {
+                s.team.done(&share, &gone);
+                s.advice.tries.iter_mut().filter(|t| trials.iter().any(|v| v["id"] == trial_id(t))).for_each(|t| t.sent = true);
+            });
+            posted = true;
+            save();
+        }
+        // solo per chi usa la F4: per le altre auto non c'è ancora niente
+        if with(|s| s.ctx.car_id == consiglio::F4 && (posted || secs().saturating_sub(s.team.at) > EVERY)) {
+            let res = crate::http().get(&url).query(&[("car", consiglio::F4)]).bearer_auth(token).timeout(Duration::from_secs(20)).send().await;
+            if let Some(r) = res.ok().filter(|r| r.status().is_success()) {
+                if let Ok(c) = r.json::<condivisi::Cloud>().await {
+                    with(|s| s.team.learn(c, secs()));
+                    save();
+                }
+            }
+        }
+        BUSY.store(false, Ordering::SeqCst);
+        let _ = app.emit("assetto-changed", ());
+    });
+}
+
+fn trial_id(t: &consiglio::Try) -> String {
+    format!("{:x}-{}", t.at, t.adj)
+}
+
+/// Setup comprato? Allora i suoi valori non escono dal PC
+pub fn bought(track: i64, values: &BTreeMap<String, String>) -> bool {
+    partenza::sheet(values).is_some_and(|x| with(|s| s.team.bought(track, &x)))
 }
 
 fn changed(app: &AppHandle) {
@@ -809,6 +870,13 @@ impl Store {
         Now { car: c.car_id, track: c.track_id, values, bias: c.bias, fixed: c.fixed == Some(true), at }
     }
 
+    /// Le strade, nell'ordine che viene dalle prove del team
+    fn options(&self, key: &str, now: &Now) -> Vec<Opt> {
+        let mut l = self.advice.options(key, now);
+        self.team.order(key, &mut l);
+        l
+    }
+
     /// I problemi aperti di questa pista, quelli confermati dalla telemetria per primi
     fn cases(&self, at: u64) -> Vec<Case> {
         let now = self.now(at);
@@ -841,12 +909,12 @@ impl Store {
             });
             let phase = words(&PHASES, &s.phase);
             let watch = capital(&if phase.is_empty() { s.place_words() } else { format!("{}, {phase}", s.place_words()) });
-            let opts = if stop.is_some() { vec![] } else { self.advice.options(&key, &now) };
+            let opts = if stop.is_some() { vec![] } else { self.options(&key, &now) };
             out.push(Case { note: n.id.clone(), key, title: capital(&s.text()), watch, said: s.clone(), pct: n.pct, seen: seen.unwrap_or(("na", "non ancora arrivata".into())), stop, opts });
         }
         if let Some((run, z, x)) = crate::diagnosi::locks(now.track, now.car, at) {
             if !self.advice.solved_after("lock", now.car, now.track, run) {
-                let opts = self.advice.options("lock", &now);
+                let opts = self.options("lock", &now);
                 out.push(Case { note: String::new(), key: "lock".into(), title: format!("{}: blocca le anteriori", capital(&z)), watch: format!("Frenata di {z}"), said: Said { problem: "lock".into(), place: "all".into(), ..Default::default() }, pct: None, seen: ("yes", format!("si vede, nel {:.0}% dei giri", (x * 100.0).min(100.0))), stop: None, opts });
             }
         }
@@ -894,7 +962,12 @@ impl Store {
 
     fn decide(&mut self, keep: bool) -> Option<consiglio::Trial> {
         let v = self.cmp().map(|c| c.kind).unwrap_or("");
+        let run = self.advice.running(self.ctx.car_id, self.ctx.track_id);
+        let secret = run.and_then(|t| partenza::sheet(t.before())).is_some_and(|x| self.team.bought(self.ctx.track_id, &x));
         let t = self.advice.decide(keep, v, self.ctx.car_id, self.ctx.track_id, secs());
+        if let (Some(_), true, Some(l)) = (&t, secret, self.advice.tries.last_mut()) {
+            l.sent = true; // prova fatta su un setup comprato: resta sul PC
+        }
         if let Some(t) = t.as_ref().filter(|_| keep) {
             self.start.keep(t.track, &t.adj, t.to); // la scheda dei valori segue
         }
@@ -914,7 +987,34 @@ impl Store {
             return (serde_json::Value::Null, false);
         }
         let new = self.start.ensure(self.ctx.track_id, secs(), &self.advice.tries);
-        (self.start.json(&self.start_now()), new)
+        let now = self.start_now();
+        let mut j = self.start.json(&now);
+        let mates = self.team.mates(now.track);
+        j["mates"] = mates.iter().map(|m| serde_json::json!([m.id, m.name])).collect();
+        // in evidenza uno solo: il più recente che il pilota non ha già visto
+        j["mate"] = mates.iter().filter(|m| !self.team.skipped(m)).find_map(|m| self.start.versus(m, &now).map(|v| serde_json::json!({ "id": m.id, "name": m.name, "laps": m.laps, "temp": m.temp, "wet": m.wet, "kept": m.kept, "at": m.at, "rows": v["rows"], "same": v["same"] }))).unwrap_or_default();
+        (j, new)
+    }
+
+    /// S6 · il setup con cui ha girato, se si può condividere: F4, setup libero, non uno fisso di iRacing
+    fn shareable(&self) -> Option<condivisi::Run<'_>> {
+        let c = &self.ctx;
+        if c.car_id != consiglio::F4 || c.fixed != Some(false) || c.track_id == 0 {
+            return None;
+        }
+        let sheet = partenza::sheet(&c.setup_run).filter(|s| !self.start.stock(s))?;
+        let runs: Vec<_> = crate::diagnosi::since(c.track_id, c.car_id, 0).into_iter().filter(|d| partenza::sheet(&d.values).is_some_and(|s| partenza::same(&s, &sheet))).collect();
+        // giri dalla telemetria o contati dal vivo: sono gli stessi, vale il numero più alto
+        let laps: usize = runs.iter().map(|d| d.laps).sum();
+        let temp = if laps > 0 { Some(runs.iter().map(|d| d.temp * d.laps as f32).sum::<f32>() / laps as f32) } else { c.track_temp };
+        Some(condivisi::Run { track: c.track_id, name: &c.track, laps: (laps as u32).max(self.start.laps(c.track_id, &sheet)), temp, wet: runs.iter().any(|d| d.wet), changes: condivisi::changes(&self.advice.tries, c.track_id, &sheet), sheet })
+    }
+
+    /// Prove finite da mandare: solo quelle con un esito del confronto («non si può dire» non conta)
+    fn trials(&self) -> Vec<serde_json::Value> {
+        let name = |t: &consiglio::Try| if t.track == self.ctx.track_id { self.ctx.track.clone() } else { String::new() };
+        let l = self.advice.tries.iter().filter(|t| !t.sent && t.car == consiglio::F4 && matches!(t.verdict.as_str(), "yes" | "no" | "mix") && t.from != t.to);
+        l.take(40).map(|t| serde_json::json!({ "id": trial_id(t), "at": t.at, "trackId": t.track, "carId": t.car, "track": name(t), "problem": t.problem, "adj": t.adj, "from": t.from, "to": t.to, "verdict": t.verdict })).collect()
     }
 
     fn try_it(&mut self, key: &str, id: &str, limit: bool) -> Option<consiglio::Trial> {
@@ -938,6 +1038,13 @@ const FIXED: &str = "Con il setup fisso qui non puoi cambiare niente. Meglio gua
 
 /// Giro pulito finito: conta per la modifica in prova
 pub fn on_clean_lap() {
+    with(|s| {
+        let (track, v) = (s.ctx.track_id, std::mem::take(&mut s.ctx.setup_run));
+        if s.ctx.car_id == consiglio::F4 && s.ctx.fixed == Some(false) {
+            s.start.lap(track, &v);
+        }
+        s.ctx.setup_run = v;
+    });
     if with(|s| s.advice.lap(s.ctx.car_id, s.ctx.track_id)) {
         save();
     }
@@ -1019,6 +1126,32 @@ pub fn assetto_start(key: String, value: String) {
     save();
 }
 
+/// S6 · "share" | "bought" | "mine" | "remove" | "free" per il proprio setup, "from" | "skip" (con l'id) per quello di un compagno
+#[tauri::command]
+pub fn assetto_team(app: AppHandle, key: String, value: String) {
+    with(|s| {
+        let mut team = std::mem::take(&mut s.team);
+        match key.as_str() {
+            "skip" => team.skip(&value),
+            "from" => {
+                if let Some(m) = team.mate(&value) {
+                    let mut shelf = std::mem::take(&mut s.start);
+                    shelf.from_mate(m, &s.start_now());
+                    s.start = shelf;
+                }
+            }
+            k => {
+                if let Some(r) = s.shareable() {
+                    team.set(k, &r, secs());
+                }
+            }
+        }
+        s.team = team;
+    });
+    save();
+    sync(&app);
+}
+
 #[tauri::command]
 pub fn assetto_try(problem: String, id: String, limit: bool) {
     with(|s| {
@@ -1032,7 +1165,7 @@ pub fn assetto_try(problem: String, id: String, limit: bool) {
 
 /// "yes" | "eq" | "no" com'è andata · "more" altri giri · "keep" la tiene · "back" torna a prima · "stop" lascia stare (o valore già rimesso)
 #[tauri::command]
-pub fn assetto_answer(result: String) {
+pub fn assetto_answer(app: AppHandle, result: String) {
     with(|s| {
         match result.as_str() {
             "stop" => s.advice.trial = None,
@@ -1041,6 +1174,7 @@ pub fn assetto_answer(result: String) {
         }
     });
     save();
+    sync(&app);
 }
 
 // ——— Scheda «Assetto» ———
@@ -1092,6 +1226,7 @@ pub fn assetto_state(app: AppHandle) -> serde_json::Value {
         serde_json::json!({
             "session": c.session, "track": c.track, "car": c.car, "runLaps": c.run_laps, "temp": c.track_temp, "fixed": c.fixed, "bias": c.bias,
             "corners": c.corners, "points": c.points, "notes": notes, "setup": summary(setup), "box": on, "paired": paired, "diag": crate::diagnosi::state(c.track_id, c.car_id), "advice": s.advice_json(), "start": start,
+            "share": s.shareable().map(|r| s.team.json(&r)),
             "keys": (["ass_su", "ass_giu", "ass_ok"].map(crate::controls::bound)),
         })
     })
@@ -1203,6 +1338,16 @@ mod tests {
         let c = s.cmp().unwrap();
         assert_eq!((c.kind, c.a.laps, c.b.laps), ("yes", 8, 8));
         assert!(s.decide(true).is_some() && s.advice.tries.last().is_some_and(|t| t.verdict == "yes" && t.feel == "yes"));
+        // S6: la prova va al team una volta sola; senza esito del confronto non parte
+        let l = s.trials();
+        assert_eq!((l.len(), &l[0]["adj"], &l[0]["problem"], &l[0]["verdict"], l[0]["to"].as_f64()), (1, &serde_json::json!("farb"), &serde_json::json!("under_slow"), &serde_json::json!("yes"), Some(4.0)));
+        s.advice.tries[0].verdict = "unk".into();
+        assert!(s.trials().is_empty());
+        s.advice.tries[0].verdict = "yes".into();
+        s.advice.tries[0].sent = true;
+        assert!(s.trials().is_empty());
+        // setup che la scheda non sa leggere per intero, o fisso: niente da condividere
+        assert!(s.shareable().is_none());
         assert!(s.cases(at).iter().all(|c| c.key != "under_slow"));
         // setup fisso: restano i freni
         s.ctx.fixed = Some(true);
@@ -1238,6 +1383,27 @@ mod tests {
                 });
             }
         });
+    }
+
+    /// S6 · dai giri puliti alla domanda, e da «è comprato» a niente che esce dal PC
+    #[test]
+    fn da_condividere() {
+        let mut s = Store::default();
+        (s.ctx.track_id, s.ctx.car_id, s.ctx.fixed, s.ctx.track) = (987_655, consiglio::F4, Some(false), "Suzuka".into());
+        s.ctx.setup_run = partenza::tests::raw(2, 8, false);
+        s.start.learn(987_655, "Suzuka", false, 1_800_000_000, &s.ctx.setup_run);
+        let v = s.ctx.setup_run.clone();
+        (0..5).for_each(|_| s.start.lap(987_655, &v));
+        let mut team = Team::default();
+        let r = s.shareable().unwrap();
+        assert_eq!((r.laps, s.team.json(&r)["state"].as_str()), (5, Some("ask")));
+        team.set("bought", &r, 1);
+        assert!(team.bought(987_655, &partenza::sheet(&v).unwrap()) && team.queue().0.is_empty());
+        // lo stesso setup, ma è quello fisso di iRacing
+        s.start.learn(1, "Monza", true, 1_800_000_000, &v);
+        assert!(s.shareable().is_none());
+        s.ctx.fixed = Some(true);
+        assert!(s.shareable().is_none());
     }
 
     fn store() -> Store {

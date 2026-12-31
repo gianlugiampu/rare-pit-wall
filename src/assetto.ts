@@ -9,7 +9,11 @@ type Tyre = { out: number; mid: number; inn: number; press: number };
 type Run = { at: number; laps: number; best: number; temp: number; wet: boolean; tyres: Tyre[]; items: { level: string; title: string; text: string }[] };
 type Diag = { auto: boolean; clean: boolean; job: [number, number] | null; jobEnd: string; recording: boolean; msg: string; run: Run | null };
 /** S3 (bozza A approvata il 30/12/2026): regole e prova in corso sono in src-tauri/src/consiglio.rs */
-type Opt = { id: string; name: string; path: string; from: string; to: string; why: string; lose: string };
+/** S6 (bozza approvata il 31/12/2026): cosa ne sa il team, src-tauri/src/condivisi.rs */
+type Know = { votes: ("better" | "same" | "worse")[]; text: string };
+type Share = { state: "ask" | "update" | "shared" | "other" | "mine" | "bought"; track: string; laps: number; changes: string[]; sent: boolean };
+type Mate = { id: string; name: string; laps: number; temp: number | null; wet: boolean; kept: number; at: number; same: number; rows: [string, string, string][] };
+type Opt = { id: string; name: string; path: string; from: string; to: string; why: string; lose: string; team: Know | null };
 type Case = { key: string; title: string; watch: string; seen: [string, string]; msg: string | null; opts: Opt[] };
 /** Confronto tra i giri prima e dopo la modifica (src-tauri/src/confronto.rs) */
 type Side = { laps: number; temp: number; fuel: number };
@@ -23,14 +27,14 @@ type Advice = { car: boolean; cases: Case[]; trial: Trial | null; log: [string, 
 /** S5 (bozza approvata il 30/12/2026): setup di partenza, src-tauri/src/partenza.rs */
 type Two = { names: string[]; from: string[]; same: number; rows: [string, string, string][] };
 type Row = { name: string; value: string; state: "" | "ok" | "no" | "try" | "free"; now: string | null; note: string };
-type Start = { others: [number, string][]; read: boolean } & (
+type Start = { others: [number, string][]; read: boolean; mates: [string, string][]; mate: Mate | null } & (
   | { state: "pick"; two: Two | null }
   | { state: "sheet"; variant: string; laps: number; title: string; why: string; ok: number; tot: number; chosen: boolean; pages: { name: string; rows: Row[] }[]; duel: { pick: number; names: string[]; laps: [number, number]; need: number; cmp: Cmp | null } | null }
 );
 type Corner = { s: number; a: number; e: number };
 type State = {
   session: string; track: string; car: string; runLaps: number; temp: number | null; fixed: boolean | null; bias: number | null;
-  corners: Corner[]; points: [number, number][]; notes: Note[]; setup: [string, string][]; box: boolean; paired: boolean; keys: string[]; diag: Diag; advice: Advice; start: Start | null;
+  corners: Corner[]; points: [number, number][]; notes: Note[]; setup: [string, string][]; box: boolean; paired: boolean; keys: string[]; diag: Diag; advice: Advice; start: Start | null; share: Share | null;
 };
 
 const PROBLEMS: [string, string][] = [["under", "Sottosterza"], ["over", "Sovrasterza"], ["brake", "Instabile in frenata"], ["traction", "Poca trazione"], ["bottom", "Tocca il fondo"], ["kerb", "Salta sui cordoli"]];
@@ -133,6 +137,37 @@ const sideBox = (name: string, v: string, s: Side) =>
 const VARIANTS: [string, string][] = [["race", "Gara"], ["qual", "Qualifica"], ["safe", "Sicura"]];
 const go = (k: string, v: string | number, text: string, main = false) => `<button type="button" class="${main ? "" : "ghost"}" data-start="${k}" data-v="${v}">${text}</button>`;
 
+const team = (k: string, v: string, text: string, main = false) => `<button type="button" class="${main ? "" : "ghost"}" data-team="${k}" data-v="${esc(v)}">${text}</button>`;
+const giri = (n: number) => `${n} gir${n === 1 ? "o" : "i"}`;
+
+/** S6 · Setup di un compagno sulla stessa pista */
+function mate(m: Mate): string {
+  const day = new Date(m.at * 1000).toLocaleDateString("it-IT", { day: "numeric", month: "long" });
+  return `<div class="as-src as-mate"><small>Del team</small><b>Il setup di ${esc(m.name)}</b><span>${giri(m.laps)}${m.temp != null ? ` con la pista a ${Math.round(m.temp)}°` : ""}${m.wet ? ", anche sul bagnato" : ""}, condiviso il ${day}.${m.kept ? ` Tiene ${m.kept === 1 ? "una modifica" : `${m.kept} modifiche`} di assetto.` : ""}</span>
+    ${m.rows.length ? `<table class="as-sig as-two"><thead><tr><th></th><th><b>Il tuo</b></th><th><b>${esc(m.name)}</b></th></tr></thead><tbody>${m.rows.map(([n, x, y]) => `<tr><th>${esc(n)}</th><td>${esc(x)}</td><td>${esc(y)}</td></tr>`).join("")}</tbody></table><p class="small">${m.same ? `Gli altri ${m.same} valori sono uguali. ` : ""}La benzina la scegli tu.</p>` : ""}
+    <div class="as-act">${team("from", m.id, `Parto da ${esc(m.name)}`, true)}${team("skip", m.id, "Tengo il mio")}</div></div>`;
+}
+
+/** S6 · Il setup con cui hai girato: del team, comprato o solo tuo */
+function share(s: Share): string {
+  const wait = s.sent ? "" : " Parte appena il sito risponde.";
+  const buy = team("bought", "", "È comprato"), off = team("remove", "", "Togli dal team");
+  const [title, text, act] = {
+    ask: ["Lo condividi con il team?", `Gli altri piloti lo trovano come base su ${s.track}, con il tuo nome. Passano i valori, i giri e la temperatura della pista. La benzina no.`, team("share", "", "È del team, condividi", true) + buy + team("mine", "", "Solo per me")],
+    update: ["Aggiorni quello del team?", "Su questa pista hai già condiviso un setup. Questo è diverso: se lo aggiorni prende il posto dell'altro.", team("share", "", "Aggiorna", true) + team("mine", "", "Lascia quello di prima") + buy + off],
+    shared: ["Condiviso con il team", `I piloti lo trovano nel Setup di partenza di ${s.track}. Se fai altre modifiche ti chiedo se aggiornarlo.${wait}`, off + buy],
+    other: ["Al team resta quello di prima", "Questo setup non lo propongo ai compagni. Puoi sempre metterlo al posto dell'altro.", team("share", "", "Aggiorna quello del team") + off],
+    mine: ["Non lo propongo ai compagni", "Puoi condividerlo quando vuoi. Sulla pagina Setup del sito il team vede comunque il setup del tuo giro migliore, come sempre.", team("share", "", "Condividi con il team") + buy],
+    bought: ["Resta sul tuo PC", "I setup comprati non si condividono: da adesso al sito non vanno né i valori né le prove fatte con questo setup. Vale anche se lo ritocchi.", team("free", "", "Non è comprato")],
+  }[s.state];
+  return `<div class="as-lab">Il tuo setup</div><p><b>${giri(s.laps)} puliti</b>${s.changes.length ? `. Modifiche tenute: ${s.changes.map(esc).join(", ")}.` : ` su ${esc(s.track)}.`}</p>
+    <div class="as-tip"><b>${title}</b><p>${esc(text)}</p><div class="as-act">${act}</div></div>`;
+}
+
+/** S6 · un segno per ogni pilota che ha provato la modifica */
+const know = (k: Know | null) =>
+  k ? `<div class="as-know"><b>Nel team</b>${k.votes.length ? `<span class="as-votes" aria-hidden="true">${k.votes.map((v) => `<i class="${v}"></i>`).join("")}</span>` : ""}<span>${esc(k.text)}</span></div>` : "";
+
 function startHead(b: Start): string {
   if (b.state === "pick") return "Setup di partenza: scegli la base";
   if (!b.read) return "Setup di partenza: la scheda dei valori";
@@ -140,12 +175,13 @@ function startHead(b: Start): string {
 }
 
 function start(b: Start): string {
-  const list = b.others.length
-    ? `<label class="field as-from">${b.state === "pick" ? "Oppure parti da una pista a tua scelta" : "Parti da un altro setup"} <select id="as-base"><option value="">Scegli la pista (ala davanti, ala dietro)</option>${b.others.map(([i, t]) => `<option value="${i}">${esc(t)}</option>`).join("")}</select></label>`
+  const from = b.mate ? mate(b.mate) : "";
+  const list = b.others.length + b.mates.length
+    ? `<label class="field as-from">${b.state === "pick" ? "Oppure parti da una pista a tua scelta" : "Parti da un altro setup"} <select id="as-base"><option value="">Scegli la pista (ala davanti, ala dietro)</option>${b.mates.length ? `<optgroup label="Del team, su questa pista">${b.mates.map(([i, n]) => `<option value="team:${esc(i)}">Il setup di ${esc(n)}</option>`).join("")}</optgroup><optgroup label="Tuoi">` : ""}${b.others.map(([i, t]) => `<option value="${i}">${esc(t)}</option>`).join("")}${b.mates.length ? "</optgroup>" : ""}</select></label>`
     : "";
   if (b.state === "pick") {
     const t = b.two;
-    return `<p>Qui non hai ancora un setup. <b>Prima guarda nel garage</b>, in «iRacing Setups», se c'è quello di questa pista: è il punto di partenza migliore.</p>
+    return `${from}<p>Qui non hai ancora un setup. <b>Prima guarda nel garage</b>, in «iRacing Setups», se c'è quello di questa pista: è il punto di partenza migliore.</p>
       ${b.read ? `<div class="as-act">${go("now", "", "Ho caricato quello di iRacing", true)}</div>` : ""}
       ${t ? `<p class="as-gap">Se non c'è, prova queste due basi. Le confronta il programma.</p>
       <table class="as-sig as-two"><thead><tr><th></th>${t.names.map((n, i) => `<th><b>${esc(n)}</b>come a ${esc(t.from[i])}</th>`).join("")}</tr></thead><tbody>${t.rows.map(([n, x, y]) => `<tr><th>${esc(n)}</th><td>${esc(x)}</td><td>${esc(y)}</td></tr>`).join("")}</tbody></table>
@@ -162,7 +198,7 @@ function start(b: Start): string {
       : `<div class="as-tip"><b>Prova delle due basi</b><ol class="as-steps">${d.names.map((n, i) => `<li class="${d.laps[i] >= d.need ? "ok" : ""}"><span>${esc(n)}: <b>${d.laps[i]}</b> giri puliti con la telemetria. Fanne 8, almeno ${d.need}.</span></li>`).join("")}</ol>
         <p>I giri si contano quando esci dall'auto. Usa la stessa benzina con tutte e due.</p><div class="as-act">${go("swap", "", `Passa a ${d.names[other]}`, d.laps[on] >= d.need)}</div></div>`;
   }
-  return `<div class="as-src"><b>${esc(b.title)}</b><span>${esc(b.why)}</span></div>
+  return `${from}<div class="as-src"><b>${esc(b.title)}</b><span>${esc(b.why)}</span></div>
     <div class="as-pick" role="group" aria-label="Versione">${VARIANTS.map(([k, t]) => `<button type="button" data-start="variant" data-v="${k}" class="${k === b.variant ? "on" : ""}" aria-pressed="${k === b.variant}">${t}</button>`).join("")}</div>
     ${b.variant === "qual" ? `<div class="as-laps"><span>Giri lanciati: <b>${b.laps}</b></span>${go("laps", b.laps - 1, "Uno in meno")}${go("laps", b.laps + 1, "Uno in più")}</div>` : ""}
     ${b.variant === "safe" ? `<p class="small">Posteriore più fermo: meno ala davanti e più freno davanti. In curva perdi un po' di velocità.</p>` : ""}
@@ -208,10 +244,10 @@ function advice(a: Advice): string {
   if (c.msg) return `${head}<div class="as-warn">${esc(c.msg)}</div>${log}`;
   const o = c.opts.find((x) => x.id === tip.id) ?? c.opts[0];
   const rest = c.opts.filter((x) => x !== o);
-  return `${head}<div class="as-tip"><b>${esc(o.name)}</b>${val(o.from, o.to)}
+  return `${head}<div class="as-tip"><b>${esc(o.name)}</b>${val(o.from, o.to)}${know(o.team)}
     <dl><dt>Perché</dt><dd>${esc(o.why)}</dd><dt>Cosa puoi perdere</dt><dd>${esc(o.lose)}</dd><dt>Cosa guardare</dt><dd>${esc(c.watch)}: è lì che deve migliorare.</dd></dl>
     <div class="as-act"><button type="button" data-try="${o.id}" data-key="${c.key}">Provo questa</button><button type="button" class="ghost" data-lim="${o.id}" data-key="${c.key}">Non posso, è al limite</button></div></div>
-    ${rest.length ? `<details class="as-oth" ${tip.open ? "open" : ""}><summary>Altre strade (${rest.length})</summary>${rest.map((x) => `<div class="as-row"><b>${esc(x.name)}: ${esc(x.from)} diventa ${esc(x.to)}</b><span>${esc(x.why)}</span><button type="button" class="ghost" data-opt="${x.id}">Scegli questa</button></div>`).join("")}</details>` : ""}${log}`;
+    ${rest.length ? `<details class="as-oth" ${tip.open ? "open" : ""}><summary>Altre strade (${rest.length})</summary>${rest.map((x) => `<div class="as-row"><b>${esc(x.name)}: ${esc(x.from)} diventa ${esc(x.to)}</b><span>${esc(x.why)}</span>${know(x.team)}<button type="button" class="ghost" data-opt="${x.id}">Scegli questa</button></div>`).join("")}</details>` : ""}${log}`;
 }
 
 /** File di telemetria sul PC: quanti sono, quanto pesano, a che punto è la pulizia */
@@ -276,6 +312,8 @@ function draw() {
     $("as-start-t").textContent = startHead(s.start);
     $("as-start-b").innerHTML = start(s.start);
   }
+  $("as-share").hidden = !s.share;
+  $("as-share").innerHTML = s.share ? share(s.share) : "";
   if (had) $("as-body").querySelector<HTMLElement>(`[data-${had[0]}="${had[1]}"]`)?.focus();
 }
 
@@ -287,10 +325,11 @@ async function refresh() {
 export function initAssetto() {
   const pane = $("pane-assetto");
   const act = (t: HTMLElement) => {
-    const b = t.closest<HTMLElement>("[data-c],[data-place],[data-phase],[data-prob],[data-force],[data-del],[data-case],[data-opt],[data-try],[data-lim],[data-ans],[data-start]");
+    const b = t.closest<HTMLElement>("[data-c],[data-place],[data-phase],[data-prob],[data-force],[data-del],[data-case],[data-opt],[data-try],[data-lim],[data-ans],[data-start],[data-team]");
     if (!b) return;
     const d = b.dataset;
     if (d.start) invoke("assetto_start", { key: d.start, value: d.v ?? "" }).then(refresh);
+    else if (d.team) invoke("assetto_team", { key: d.team, value: d.v ?? "" }).then(refresh);
     else if (d.c) [pick.place, pick.corner] = ["corner", Number(d.c)];
     else if (d.place) [pick.place, pick.corner] = [d.place, 0];
     else if (d.phase) pick.phase = d.phase;
@@ -314,7 +353,9 @@ export function initAssetto() {
   });
   pane.addEventListener("change", (e) => {
     const s = e.target as HTMLSelectElement;
-    if (s.id === "as-base" && s.value) invoke("assetto_start", { key: "base", value: s.value }).then(refresh);
+    if (s.id !== "as-base" || !s.value) return;
+    const id = s.value.split("team:")[1];
+    (id ? invoke("assetto_team", { key: "from", value: id }) : invoke("assetto_start", { key: "base", value: s.value })).then(refresh);
   });
   pane.addEventListener("toggle", (e) => {
     const d = e.target as HTMLDetailsElement;

@@ -506,7 +506,8 @@ impl LapRec {
             "cars": self.cars.values().filter(|c| !c.laps.is_empty()).collect::<Vec<_>>(),
             // telemetria del tuo giro pulito più veloce (per la pagina Telemetria)
             "telemetry": self.best_tel.as_ref().map(|(n, ms, data)| serde_json::json!({ "n": n, "ms": ms, "custId": self.my_cust, "data": data })),
-            "setup": self.best_setup.as_ref().map(|(ms, v)| serde_json::json!({ "lapMs": ms, "custId": self.my_cust, "values": v })),
+            // un setup segnato «comprato» resta sul PC: si guarda al momento dell'invio
+            "setup": self.best_setup.as_ref().filter(|(_, v)| !crate::assetto::bought(self.track_id.unwrap_or(0), v)).map(|(ms, v)| serde_json::json!({ "lapMs": ms, "custId": self.my_cust, "values": v })),
             "telemetries": self.top_tel.iter().map(|(n, ms, data)| serde_json::json!({ "n": n, "ms": ms, "custId": self.my_cust, "data": data })).collect::<Vec<_>>(),
         })
     }
