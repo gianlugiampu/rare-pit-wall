@@ -904,6 +904,8 @@ impl Store {
             }
             let stop = stop.or(match (&seen, s.problem.as_str()) {
                 (_, "kerb") => None,
+                // Super Formula Lights davanti: la telemetria non può dirlo, vale il pilota
+                (Some(("na", _)), "bottom") if now.car == consiglio::SFL => None,
                 (None, _) => Some("Per il consiglio serve la telemetria di quell'uscita, con almeno 3 giri puliti. Arriva quando esci dall'auto."),
                 (Some(("no", _)), _) => Some("Per ora non cambiare niente. La telemetria non conferma: può essere la guida. Fai altri 5 giri e ne riparliamo."),
                 (Some(("na", _)), _) => Some("Per ora non cambiare niente. In questa uscita la telemetria non basta per controllare."),
@@ -1095,7 +1097,7 @@ pub fn advise(action: &str) {
                     return if t.back || !t.set { format!("{}.", t.say()) } else { format!("Stai provando {}. Dimmi se va meglio, uguale o peggio.", t.say().to_lowercase()) };
                 }
                 if !consiglio::knows(car) {
-                    return "Per ora il consiglio c'è solo per la Formula 4 e la Ligier.".into();
+                    return "Per ora il consiglio c'è solo per la Formula 4, la Ligier e la Super Formula Lights.".into();
                 }
                 let first = s.cases(secs()).into_iter().next();
                 match first {
@@ -1390,11 +1392,11 @@ mod tests {
         assert!(s.trials().is_empty() && s.shareable().is_none()); // niente verso il team
     }
 
-    /// Prova con uscite vere: IBT_DIR, ultime IBT_MAX della F4 (solo lettura)
+    /// Prova con uscite vere: IBT_DIR, otto uscite di IBT_CAR, di solito la F4 (solo lettura)
     #[test]
     #[ignore]
     fn consiglio_con_dati_veri() {
-        let mut fs: Vec<_> = std::fs::read_dir(std::env::var("IBT_DIR").unwrap()).unwrap().flatten().map(|e| e.path()).filter(|p| p.file_name().unwrap().to_string_lossy().starts_with("formulair04")).filter(|p| (25_000_000..60_000_000).contains(&std::fs::metadata(p).unwrap().len())).collect();
+        let mut fs: Vec<_> = std::fs::read_dir(std::env::var("IBT_DIR").unwrap()).unwrap().flatten().map(|e| e.path()).filter(|p| p.file_name().unwrap().to_string_lossy().starts_with(&std::env::var("IBT_CAR").unwrap_or("formulair04".into()))).filter(|p| (25_000_000..60_000_000).contains(&std::fs::metadata(p).unwrap().len())).collect();
         fs.sort();
         let step = (fs.len() / 8).max(1);
         std::thread::scope(|sc| {

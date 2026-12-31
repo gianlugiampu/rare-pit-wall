@@ -21,6 +21,11 @@ const LOCK: f32 = 0.70;
 const SPIN: f32 = 1.12;
 /// altezza media dell'asse (m) sotto cui il fondo è a rischio
 const LOW: f32 = 0.002;
+/// Super Formula Lights: davanti corre sotto quel limite in ogni uscita (fino a 25 secondi a giro nei file veri):
+/// lì l'altezza non dice se tocca, si guarda solo il posteriore
+fn front_height(car: i64) -> bool {
+    car != crate::consiglio::SFL
+}
 
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
 #[serde(rename_all = "camelCase", default)]
@@ -203,7 +208,7 @@ fn analyze_laps(t: &Tel, all: Vec<LapAt>, whole: usize) -> Result<Diag, String> 
         let (l, r) = (t.w(a, "rideHeight"), t.w(a + 1, "rideHeight"));
         if l.len() == t.n && r.len() == t.n { l.iter().zip(r).map(|(a, b)| (a + b) / 2.0).collect() } else { vec![] }
     };
-    let rh = [mean(0), mean(2)];
+    let rh = [if front_height(crate::assetto::ids(&t.yaml).1) { mean(0) } else { vec![] }, mean(2)];
     for (k, h) in rh.iter().enumerate() {
         if h.is_empty() {
             d.low_mm[k] = f32::NAN;
@@ -385,6 +390,13 @@ impl Diag {
         } else {
             put("warn", "Trazione", format!("{}: le posteriori pattinano in almeno metà dei giri.", up(corners(&sp))));
         }
+        if !self.low_mm[0].is_finite() && self.low_mm[1].is_finite() {
+            if self.low_s[1] >= 0.2 {
+                put("warn", "Altezza", format!("Molto bassa dietro per {} secondi a giro: il fondo può toccare. Davanti quest'auto corre sempre bassissima: lì vale quello che senti.", comma(self.low_s[1] as f32)));
+            } else {
+                put("ok", "Altezza", format!("Dietro nel punto più basso restano {} mm. Davanti quest'auto corre sempre bassissima: lì vale quello che senti.", comma(self.low_mm[1])));
+            }
+        }
         if self.low_mm.iter().all(|x| x.is_finite()) {
             let worst = if self.low_s[0] >= self.low_s[1] { 0 } else { 1 };
             let side = ["davanti", "dietro"][worst];
@@ -468,6 +480,9 @@ impl Diag {
         }
         if self.zones.is_empty() || (matches!(said.problem.as_str(), "under" | "over" | "brake") && !self.balance) {
             return ("na", "in questa uscita non si può controllare".into());
+        }
+        if said.problem == "bottom" && !front_height(self.car_id) && self.low_s[1] < 0.2 {
+            return ("na", "davanti quest'auto corre sempre bassissima: vale quello che senti".into());
         }
         let laps = |x: f64| format!("nel {:.0}% dei giri", (x * 100.0).min(100.0));
         if said.place == "corner" {
@@ -560,12 +575,27 @@ fn save() -> bool {
     !text.is_empty() && std::fs::write(&tmp, text).is_ok() && std::fs::rename(&tmp, &p).is_ok()
 }
 
+/// Riassunti fatti prima di `front_height`: via l'altezza davanti dove non conta. Nelle curve davanti e dietro erano
+/// insieme: si tengono solo se anche il dietro era basso
+fn front_off(d: &mut Diag) {
+    if front_height(d.car_id) || !d.low_mm[0].is_finite() {
+        return;
+    }
+    (d.low_mm[0], d.low_s[0]) = (f32::NAN, 0.0);
+    if d.low_s[1] < 0.2 {
+        d.zones.iter_mut().for_each(|z| z.low = 0.0);
+    }
+}
+
 pub fn init(app: &AppHandle) {
     let Ok(dir) = app.path().app_config_dir() else { return };
     let p = dir.join("diagnosi.json");
     if let Ok(t) = std::fs::read_to_string(&p) {
-        match serde_json::from_str(&t) {
-            Ok(s) => *STORE.lock().unwrap() = Some(s),
+        match serde_json::from_str::<Store>(&t) {
+            Ok(mut s) => {
+                s.runs.iter_mut().for_each(front_off);
+                *STORE.lock().unwrap() = Some(s);
+            }
             // non si legge: si mette da parte invece di scriverci sopra
             Err(_) => drop(std::fs::rename(&p, dir.join("diagnosi-vecchia.json"))),
         }
@@ -901,7 +931,7 @@ pub fn fast(track: i64, car: i64, at: u64, setup: &str, said: &crate::assetto::S
 
 /// È il posteriore quello che resta basso più a lungo?
 pub fn rear_low(track: i64, car: i64, at: u64, setup: &str) -> bool {
-    run_of(track, car, at, setup, |d| d.low_s[1] > d.low_s[0]).unwrap_or(false)
+    run_of(track, car, at, setup, |d| d.low_s[1] > d.low_s[0] && (front_height(car) || d.low_s[1] >= 0.2)).unwrap_or(false)
 }
 
 /// Bloccaggi davanti che si ripetono nell'ultima uscita: (inizio dell'uscita, curve, quota di giri più alta)
@@ -979,7 +1009,7 @@ mod tests {
     #[ignore]
     fn confronto_senza_modifiche() {
         let max: usize = std::env::var("IBT_MAX").ok().and_then(|x| x.parse().ok()).unwrap_or(40);
-        let mut fs: Vec<_> = std::fs::read_dir(ibt::dir().unwrap()).unwrap().flatten().map(|e| e.path()).filter(|p| p.file_name().unwrap().to_string_lossy().starts_with("formulair04")).filter(|p| (25_000_000..250_000_000).contains(&std::fs::metadata(p).unwrap().len())).collect();
+        let mut fs: Vec<_> = std::fs::read_dir(ibt::dir().unwrap()).unwrap().flatten().map(|e| e.path()).filter(|p| p.file_name().unwrap().to_string_lossy().starts_with(&std::env::var("IBT_CAR").unwrap_or("formulair04".into()))).filter(|p| (25_000_000..250_000_000).contains(&std::fs::metadata(p).unwrap().len())).collect();
         fs.sort();
         let step = (fs.len() / max).max(1);
         let fs: Vec<_> = fs.into_iter().step_by(step).collect();
@@ -1175,6 +1205,49 @@ mod tests {
         d.balance = false;
         assert_eq!(d.verdict(&said("under", "", "all", 0), None).0, "na");
         assert_eq!(d.verdict(&said("traction", "", "corner", 3), None).0, "yes");
+    }
+
+    /// Copia dell'archivio vero (DIAG_FILE, solo lettura): l'altezza cambia solo per la Super Formula Lights
+    #[test]
+    #[ignore]
+    fn archivio_vero() {
+        let mut s: Store = serde_json::from_str(&std::fs::read_to_string(std::env::var("DIAG_FILE").unwrap()).unwrap()).unwrap();
+        let warn = |s: &Store| {
+            let mut m = std::collections::BTreeMap::<i64, [usize; 2]>::new();
+            for d in &s.runs {
+                let e = m.entry(d.car_id).or_default();
+                e[0] += 1;
+                e[1] += d.items().iter().any(|i| i.title == "Altezza" && i.level == "warn") as usize;
+            }
+            m
+        };
+        let a = warn(&s);
+        s.runs.iter_mut().for_each(front_off);
+        let b = warn(&s);
+        println!("auto: [uscite, avvisi altezza]\nprima {a:?}\ndopo  {b:?}");
+        assert!(a.iter().all(|(k, v)| *k == crate::consiglio::SFL || b[k] == *v));
+    }
+
+    /// Super Formula Lights: l'altezza davanti non conta, quella dietro sì
+    #[test]
+    fn altezza_super_formula_lights() {
+        let said = crate::assetto::Said { problem: "bottom".into(), place: "all".into(), ..Default::default() };
+        let mut d = Diag { car_id: crate::consiglio::SFL, low_mm: [f32::NAN, 7.0], zones: vec![zone(1, 60.0), zone(2, 70.0)], ..Default::default() };
+        assert_eq!(d.verdict(&said, None).0, "na");
+        assert!(d.items().iter().any(|i| i.title == "Altezza" && i.level == "ok" && i.text.starts_with("Dietro")));
+        d.low_s = [0.0, 0.7];
+        d.zones.iter_mut().for_each(|z| z.low = 1.0);
+        assert_eq!(d.verdict(&said, None).0, "yes");
+        assert!(d.items().iter().any(|i| i.title == "Altezza" && i.level == "warn"));
+        // riassunto di una versione prima
+        (d.low_mm[0], d.low_s) = (-3.0, [22.0, 0.1]);
+        front_off(&mut d);
+        assert!(d.low_mm[0].is_nan() && d.low_s == [0.0, 0.1] && d.zones[0].low == 0.0 && d.verdict(&said, None).0 == "na");
+        // la F4 resta com'era
+        d.car_id = crate::consiglio::F4;
+        d.low_s = [0.0, 0.0];
+        d.zones.iter_mut().for_each(|z| z.low = 0.0);
+        assert_eq!(d.verdict(&said, None).0, "no");
     }
 
     #[test]

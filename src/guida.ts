@@ -281,7 +281,7 @@ const PAGES: Page[] = [
         ["I file", "La telemetria occupa circa 80 MB ogni 20 minuti. «Tieni i riassunti e cancella i file» libera lo spazio in una volta; «Cancella da solo i file già letti» lo fa dopo ogni uscita. I file cancellati non si recuperano: non usarlo se li apri con altri programmi."],
         ["Cosa non fa", "Non controlla i salti sui cordoli."],
       ]) +
-      steps("Cosa cambio? (FIA F4 e Ligier JS P320)", [
+      steps("Cosa cambio? (FIA F4, Ligier JS P320 e Super Formula Lights)", [
         "Salva un commento e finisci l'uscita: il consiglio unisce quello che hai detto e la telemetria.",
         "Leggi la modifica proposta, il perché e cosa puoi perdere, poi <b>Provo questa</b>. Se nel garage non si può, <b>Non posso, è al limite</b>.",
         "Cambia solo quel valore nel garage: il programma lo legge da solo.",
