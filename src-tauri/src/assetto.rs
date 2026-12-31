@@ -280,7 +280,7 @@ fn scan(dir: &std::path::Path) -> usize {
     v.sort();
     let mut n = 0;
     for (at, p) in v {
-        let hit = crate::ibt::head(&p).filter(|(_, y)| ["FrontMainplaneAngle", "FrontDivePlanes", "RearBeamWing", "InCarAdjustments"].iter().any(|k| y.contains(k))).and_then(|(start, y)| {
+        let hit = crate::ibt::head(&p).filter(|(_, y)| ["FrontMainplaneAngle", "FrontDivePlanes", "RearBeamWing", "InCarAdjustments", "HeavePerchOffset"].iter().any(|k| y.contains(k))).and_then(|(start, y)| {
             let y = irsdk::legacy_form(&y);
             let (track, car) = ids(&y);
             let fixed = irsdk::yaml_value(&y, "IsFixedSetup", None)?.trim() == "1";
@@ -1108,7 +1108,7 @@ pub fn advise(action: &str) {
                     return if t.back || !t.set { format!("{}.", t.say()) } else { format!("Stai provando {}. Dimmi se va meglio, uguale o peggio.", t.say().to_lowercase()) };
                 }
                 if !consiglio::knows(car) {
-                    return "Per ora il consiglio c'è solo per la Formula 4, la Ligier, la Super Formula Lights e otto GT3. L'elenco è nella Guida.".into();
+                    return "Per ora il consiglio c'è solo per la Formula 4, la Ligier, la Super Formula Lights, otto GT3 e tre GTP. L'elenco è nella Guida.".into();
                 }
                 let first = s.cases(secs()).into_iter().next();
                 match first {

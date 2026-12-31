@@ -6,7 +6,7 @@
 //! Ligier: finché si conosce un solo setup, «più scarico» è lo stesso con meno alette e senza gurney (scelta di Gianluca, 31/12/2026).
 //! GT3 (Porsche esclusa): allo stesso modo, due gradi di ala in meno.
 
-use crate::consiglio::{blades, num, pair, position, word_at, Try, Values, ACURA, BMW, CARS, F4, FERRARI, LIGIER, MCLAREN, MERCEDES, MUSTANG, PORSCHE, SFL, TEMERARIO};
+use crate::consiglio::{blades, num, pair, position, word_at, Try, Values, ACURA, BMW, CARS, F4, F499, FERRARI, HYBRID, LIGIER, MCLAREN, MERCEDES, MUSTANG, P963, PORSCHE, SFL, TEMERARIO};
 use crate::diagnosi::Diag;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -36,6 +36,8 @@ enum How {
     Position,
     /// «45 coast/80 drive»
     Ramps,
+    /// «50/75»: gli stessi due numeri, senza parole
+    Slash,
 }
 const fn i(id: &'static str, name: &'static str, page: &'static str, keys: &'static [&'static str], unit: &'static str, dec: usize) -> Item {
     Item { id, name, page, keys, unit, dec, how: How::Num }
@@ -345,6 +347,149 @@ const MERCEDES_ITEMS: &[Item] = gt3_items!(
 const MUSTANG_ITEMS: &[Item] = gt3_items!(FBL, "FrontBrakesLights", i("farb", "Barra anteriore", FBL, &["Chassis > FrontBrakesLights > ArbBlades"], "", 0), [G_GAS], i("rarb", "Barra posteriore", REAR, &["Chassis > Rear > RarbBlades"], "", 0), i("rw", "Ala posteriore", REAR, &["Chassis > Rear > RearWingAngle"], "°", 1), [G_GEARS], GEARS, "GearsDifferential", "FrictionFaces", axles);
 const MCLAREN_ITEMS: &[Item] = gt3_items!(FBL, "FrontBrakesLights", i("farb", "Barra anteriore", FBL, &["Chassis > FrontBrakesLights > ArbBlades"], "", 0), [G_GAS], i("rarb", "Barra posteriore", REAR, &["Chassis > Rear > ArbBlades"], "", 0), i("rw", "Ala posteriore", REAR, &["Chassis > Rear > RearWingAngle"], "°", 1), [], DIFF, "Differential", "FrictionFaces", axles);
 const ACURA_ITEMS: &[Item] = gt3_items!(FB, "FrontBrakes", i("farb", "Barra anteriore", FB, &["Chassis > FrontBrakes > ArbBlades"], "", 0), [], i("rarb", "Barra posteriore", REAR, &["Chassis > Rear > ArbBlades"], "", 0), i("rw", "Ala posteriore", REAR, &["Chassis > Rear > RearWingAngle"], "°", 0), [G_GEARS], GEARS, "GearsDifferential", "FrictionFaces", axles);
+/// GTP: garage del 31/12/2026. Il calcolatore aerodinamico e la modalità dell'ibrido non sono assetto: restano fuori
+const P963_ITEMS: &[Item] = &[
+    i("cold", "Pressione iniziale, tutte", "Tires & Aero", &["TiresAero > LeftFront > StartingPressure", "TiresAero > RightFront > StartingPressure", "TiresAero > LeftRearTire > StartingPressure", "TiresAero > RightRearTire > StartingPressure"], " kPa", 0),
+    i("rw", "Ala posteriore", "Tires & Aero", &["TiresAero > AeroSettings > RearWingAngle"], "°", 0),
+    i("heave", "Molla centrale anteriore", "Chassis, Front", &["Chassis > Front > HeaveSpring"], " N/mm", 0),
+    i("heavep", "Appoggio della molla centrale anteriore", "Chassis, Front", &["Chassis > Front > HeavePerchOffset"], " mm", 1),
+    i("roll", "Molla di rollio anteriore", "Chassis, Front", &["Chassis > Front > RollSpring"], " N/mm", 0),
+    i("rollp", "Appoggio della molla di rollio", "Chassis, Front", &["Chassis > Front > RollPerchOffset"], " mm", 1),
+    w("farbset", "Barra anteriore", "Chassis, Front", &["Chassis > Front > ArbSetting"], &["Disconnected", "Connected"]),
+    i("farb", "Barra anteriore, regolazione", "Chassis, Front", &["Chassis > Front > ArbAdj"], "", 0),
+    i("ftoe", "Convergenza anteriore", "Chassis, Front", &["Chassis > Front > ToeIn"], " mm", 1),
+    i("push", "Puntone anteriore", "Chassis, Front", &["Chassis > Front > PushrodLengthOffset"], " mm", 1),
+    i("fcam", "Campanatura anteriore", "Chassis, Left Front e Right Front", &["Chassis > LeftFront > Camber", "Chassis > RightFront > Camber"], "°", 1),
+    i("rspr", "Molle posteriori", "Chassis, Left Rear e Right Rear", &["Chassis > LeftRear > SpringRate", "Chassis > RightRear > SpringRate"], " N/mm", 0),
+    i("rperch", "Appoggio delle molle posteriori", "Chassis, Left Rear e Right Rear", &["Chassis > LeftRear > SpringPerchOffset", "Chassis > RightRear > SpringPerchOffset"], " mm", 1),
+    i("rcam", "Campanatura posteriore", "Chassis, Left Rear e Right Rear", &["Chassis > LeftRear > Camber", "Chassis > RightRear > Camber"], "°", 1),
+    i("rtoe", "Convergenza posteriore", "Chassis, Left Rear e Right Rear", &["Chassis > LeftRear > ToeIn", "Chassis > RightRear > ToeIn"], " mm", 1),
+    i("third", "Molla centrale posteriore", "Chassis, Rear", &["Chassis > Rear > ThirdSpring"], " N/mm", 0),
+    i("thirdp", "Appoggio della molla centrale posteriore", "Chassis, Rear", &["Chassis > Rear > ThirdPerchOffset"], " mm", 1),
+    w("rarbsize", "Barra posteriore, misura", "Chassis, Rear", &["Chassis > Rear > ArbSize"], crate::consiglio::SIZES),
+    i("rarb", "Barra posteriore, regolazione", "Chassis, Rear", &["Chassis > Rear > ArbAdj"], "", 0),
+    i("rpush", "Puntone posteriore", "Chassis, Rear", &["Chassis > Rear > PushrodLengthOffset"], " mm", 1),
+    i("flc", "Ammortizzatore centrale davanti, compressione lenta", "Dampers, Front Heave", &["Dampers > FrontHeave > LsCompDamping"], " clic", 0),
+    i("fcomp", "Ammortizzatore centrale davanti, compressione veloce", "Dampers, Front Heave", &["Dampers > FrontHeave > HsCompDamping"], " clic", 0),
+    i("freb", "Ammortizzatore centrale davanti, estensione lenta", "Dampers, Front Heave", &["Dampers > FrontHeave > LsRbdDamping"], " clic", 0),
+    i("fhr", "Ammortizzatore centrale davanti, estensione veloce", "Dampers, Front Heave", &["Dampers > FrontHeave > HsRbdDamping"], " clic", 0),
+    i("rolls", "Ammortizzatore di rollio, lento", "Dampers, Front Roll", &["Dampers > FrontRoll > LsDamping"], " clic", 0),
+    i("rollh", "Ammortizzatore di rollio, veloce", "Dampers, Front Roll", &["Dampers > FrontRoll > HsDamping"], " clic", 0),
+    i("rollslope", "Ammortizzatore di rollio, pendenza", "Dampers, Front Roll", &["Dampers > FrontRoll > HsDampSlope"], " clic", 0),
+    i("rlc", "Ammortizzatori posteriori, compressione lenta", "Dampers, Left Rear e Right Rear", &["Dampers > LeftRear > LsCompDamping", "Dampers > RightRear > LsCompDamping"], " clic", 0),
+    i("rcomp", "Ammortizzatori posteriori, compressione veloce", "Dampers, Left Rear e Right Rear", &["Dampers > LeftRear > HsCompDamping", "Dampers > RightRear > HsCompDamping"], " clic", 0),
+    i("rslope", "Ammortizzatori posteriori, pendenza della compressione veloce", "Dampers, Left Rear e Right Rear", &["Dampers > LeftRear > HsCompDampSlope", "Dampers > RightRear > HsCompDampSlope"], " clic", 0),
+    i("rreb", "Ammortizzatori posteriori, estensione lenta", "Dampers, Left Rear e Right Rear", &["Dampers > LeftRear > LsRbdDamping", "Dampers > RightRear > LsRbdDamping"], " clic", 0),
+    i("rhr", "Ammortizzatori posteriori, estensione veloce", "Dampers, Left Rear e Right Rear", &["Dampers > LeftRear > HsRbdDamping", "Dampers > RightRear > HsRbdDamping"], " clic", 0),
+    i("tlc", "Ammortizzatore centrale dietro, compressione lenta", "Dampers, Rear 3rd", &["Dampers > Rear3Rd > LsCompDamping"], " clic", 0),
+    i("tcomp", "Ammortizzatore centrale dietro, compressione veloce", "Dampers, Rear 3rd", &["Dampers > Rear3Rd > HsCompDamping"], " clic", 0),
+    i("treb", "Ammortizzatore centrale dietro, estensione lenta", "Dampers, Rear 3rd", &["Dampers > Rear3Rd > LsRbdDamping"], " clic", 0),
+    i("thr", "Ammortizzatore centrale dietro, estensione veloce", "Dampers, Rear 3rd", &["Dampers > Rear3Rd > HsRbdDamping"], " clic", 0),
+    w("pads", "Pastiglie dei freni", "Brakes/Drive Unit, Brake Spec", &["BrakesDriveUnit > BrakeSpec > PadCompound"], &["Low", "Medium", "High"]),
+    i("fcyl", "Pompa freno anteriore", "Brakes/Drive Unit, Brake Spec", &["BrakesDriveUnit > BrakeSpec > FrontMasterCyl"], " mm", 1),
+    i("rcyl", "Pompa freno posteriore", "Brakes/Drive Unit, Brake Spec", &["BrakesDriveUnit > BrakeSpec > RearMasterCyl"], " mm", 1),
+    i("bias", "Ripartizione dei freni", "Brakes/Drive Unit, Brake Spec", &["BrakesDriveUnit > BrakeSpec > BrakePressureBias"], "%", 2),
+    i("btarget", "Correzione della ripartizione (Target)", "Brakes/Drive Unit, Brake Spec", &["BrakesDriveUnit > BrakeSpec > BrakeBiasTarget"], "", 0),
+    i("bmig", "Migrazione della ripartizione", "Brakes/Drive Unit, Brake Spec", &["BrakesDriveUnit > BrakeSpec > BrakeBiasMigration"], "", 0),
+    i("fuel", "Benzina", "Brakes/Drive Unit, Fuel", &["BrakesDriveUnit > Fuel > FuelLevel"], " L", 0),
+    i("tcg", "Controllo di trazione, Gain", "Brakes/Drive Unit, Traction Control", &["BrakesDriveUnit > TractionControl > TractionControlGain"], "", 0),
+    i("tcs", "Controllo di trazione, Slip", "Brakes/Drive Unit, Traction Control", &["BrakesDriveUnit > TractionControl > TractionControlSlip"], "", 0),
+    w("gears", "Rapporti", "Brakes/Drive Unit, Gear Ratios", &["BrakesDriveUnit > GearRatios > GearStack"], &["Short", "Long"]),
+    h("ramps", "Rampe del differenziale", "Brakes/Drive Unit, Rear Diff Spec", &["BrakesDriveUnit > RearDiffSpec > CoastDriveRampAngles"], How::Slash),
+    i("faces", "Dischi di attrito", "Brakes/Drive Unit, Rear Diff Spec", &["BrakesDriveUnit > RearDiffSpec > ClutchFrictionPlates"], "", 0),
+    i("diff", "Precarico del differenziale", "Brakes/Drive Unit, Rear Diff Spec", &["BrakesDriveUnit > RearDiffSpec > Preload"], " Nm", 0),
+];
+const HYBRID_ITEMS: &[Item] = &[
+    i("cold", "Pressione iniziale, tutte", "Tires & Aero", &["TiresAero > LeftFront > StartingPressure", "TiresAero > RightFront > StartingPressure", "TiresAero > LeftRearTire > StartingPressure", "TiresAero > RightRearTire > StartingPressure"], " kPa", 0),
+    i("rw", "Ala posteriore", "Tires & Aero", &["TiresAero > AeroSettings > RearWingAngle"], "°", 0),
+    i("heave", "Molla centrale anteriore", "Chassis, Front", &["Chassis > Front > HeaveSpring"], " N/mm", 0),
+    i("heavep", "Appoggio della molla centrale anteriore", "Chassis, Front", &["Chassis > Front > HeavePerchOffset"], " mm", 1),
+    w("farbsize", "Barra anteriore, misura", "Chassis, Front", &["Chassis > Front > ArbSize"], crate::consiglio::SIZES),
+    i("farb", "Barra anteriore, lame", "Chassis, Front", &["Chassis > Front > ArbBlades"], "", 0),
+    i("ftoe", "Convergenza anteriore", "Chassis, Front", &["Chassis > Front > ToeIn"], " mm", 1),
+    i("push", "Puntone anteriore", "Chassis, Front", &["Chassis > Front > PushrodLengthOffset"], " mm", 1),
+    i("fturns", "Giri delle barre di torsione anteriori", "Chassis, Left Front e Right Front", &["Chassis > LeftFront > TorsionBarTurns", "Chassis > RightFront > TorsionBarTurns"], " giri", 3),
+    i("fspr", "Barre di torsione anteriori", "Chassis, Left Front e Right Front", &["Chassis > LeftFront > TorsionBarOD", "Chassis > RightFront > TorsionBarOD"], " mm", 2),
+    i("flc", "Ammortizzatori anteriori, compressione lenta", "Chassis, Left Front e Right Front", &["Chassis > LeftFront > LsCompDamping", "Chassis > RightFront > LsCompDamping"], " clic", 0),
+    i("fcomp", "Ammortizzatori anteriori, compressione veloce", "Chassis, Left Front e Right Front", &["Chassis > LeftFront > HsCompDamping", "Chassis > RightFront > HsCompDamping"], " clic", 0),
+    i("fslope", "Ammortizzatori anteriori, pendenza della compressione veloce", "Chassis, Left Front e Right Front", &["Chassis > LeftFront > HsCompDampSlope", "Chassis > RightFront > HsCompDampSlope"], " clic", 0),
+    i("freb", "Ammortizzatori anteriori, estensione lenta", "Chassis, Left Front e Right Front", &["Chassis > LeftFront > LsRbdDamping", "Chassis > RightFront > LsRbdDamping"], " clic", 0),
+    i("fhr", "Ammortizzatori anteriori, estensione veloce", "Chassis, Left Front e Right Front", &["Chassis > LeftFront > HsRbdDamping", "Chassis > RightFront > HsRbdDamping"], " clic", 0),
+    i("fcam", "Campanatura anteriore", "Chassis, Left Front e Right Front", &["Chassis > LeftFront > Camber", "Chassis > RightFront > Camber"], "°", 1),
+    i("rspr", "Molle posteriori", "Chassis, Left Rear e Right Rear", &["Chassis > LeftRear > SpringRate", "Chassis > RightRear > SpringRate"], " N/mm", 0),
+    i("rperch", "Appoggio delle molle posteriori", "Chassis, Left Rear e Right Rear", &["Chassis > LeftRear > SpringPerchOffset", "Chassis > RightRear > SpringPerchOffset"], " mm", 1),
+    i("rlc", "Ammortizzatori posteriori, compressione lenta", "Chassis, Left Rear e Right Rear", &["Chassis > LeftRear > LsCompDamping", "Chassis > RightRear > LsCompDamping"], " clic", 0),
+    i("rcomp", "Ammortizzatori posteriori, compressione veloce", "Chassis, Left Rear e Right Rear", &["Chassis > LeftRear > HsCompDamping", "Chassis > RightRear > HsCompDamping"], " clic", 0),
+    i("rslope", "Ammortizzatori posteriori, pendenza della compressione veloce", "Chassis, Left Rear e Right Rear", &["Chassis > LeftRear > HsCompDampSlope", "Chassis > RightRear > HsCompDampSlope"], " clic", 0),
+    i("rreb", "Ammortizzatori posteriori, estensione lenta", "Chassis, Left Rear e Right Rear", &["Chassis > LeftRear > LsRbdDamping", "Chassis > RightRear > LsRbdDamping"], " clic", 0),
+    i("rhr", "Ammortizzatori posteriori, estensione veloce", "Chassis, Left Rear e Right Rear", &["Chassis > LeftRear > HsRbdDamping", "Chassis > RightRear > HsRbdDamping"], " clic", 0),
+    i("rcam", "Campanatura posteriore", "Chassis, Left Rear e Right Rear", &["Chassis > LeftRear > Camber", "Chassis > RightRear > Camber"], "°", 1),
+    i("rtoe", "Convergenza posteriore", "Chassis, Left Rear e Right Rear", &["Chassis > LeftRear > ToeIn", "Chassis > RightRear > ToeIn"], " mm", 1),
+    i("third", "Molla centrale posteriore", "Chassis, Rear", &["Chassis > Rear > ThirdSpring"], " N/mm", 0),
+    i("thirdp", "Appoggio della molla centrale posteriore", "Chassis, Rear", &["Chassis > Rear > ThirdPerchOffset"], " mm", 1),
+    w("rarbsize", "Barra posteriore, misura", "Chassis, Rear", &["Chassis > Rear > ArbSize"], crate::consiglio::SIZES),
+    i("rarb", "Barra posteriore, lame", "Chassis, Rear", &["Chassis > Rear > ArbBlades"], "", 0),
+    i("rpush", "Puntone posteriore", "Chassis, Rear", &["Chassis > Rear > PushrodLengthOffset"], " mm", 1),
+    w("pads", "Pastiglie dei freni", "Brakes/Drive Unit, Brake Spec", &["BrakesDriveUnit > BrakeSpec > PadCompound"], &["Low", "Medium", "High"]),
+    i("fcyl", "Pompa freno anteriore", "Brakes/Drive Unit, Brake Spec", &["BrakesDriveUnit > BrakeSpec > FrontMasterCyl"], " mm", 1),
+    i("rcyl", "Pompa freno posteriore", "Brakes/Drive Unit, Brake Spec", &["BrakesDriveUnit > BrakeSpec > RearMasterCyl"], " mm", 1),
+    i("bias", "Ripartizione dei freni", "Brakes/Drive Unit, Brake Spec", &["BrakesDriveUnit > BrakeSpec > BrakePressureBias"], "%", 2),
+    i("btarget", "Correzione della ripartizione (Target)", "Brakes/Drive Unit, Brake Spec", &["BrakesDriveUnit > BrakeSpec > BrakeBiasTarget"], "", 0),
+    i("bmig", "Migrazione della ripartizione", "Brakes/Drive Unit, Brake Spec", &["BrakesDriveUnit > BrakeSpec > BrakeBiasMigration"], "", 0),
+    i("fuel", "Benzina", "Brakes/Drive Unit, Fuel", &["BrakesDriveUnit > Fuel > FuelLevel"], " L", 0),
+    i("tcg", "Controllo di trazione, Gain", "Brakes/Drive Unit, Traction Control", &["BrakesDriveUnit > TractionControl > TractionControlGain"], "", 0),
+    i("tcs", "Controllo di trazione, Slip", "Brakes/Drive Unit, Traction Control", &["BrakesDriveUnit > TractionControl > TractionControlSlip"], "", 0),
+    w("gears", "Rapporti", "Brakes/Drive Unit, Gear Ratios", &["BrakesDriveUnit > GearRatios > GearStack"], &["Short", "Long"]),
+    h("ramps", "Rampe del differenziale", "Brakes/Drive Unit, Rear Diff Spec", &["BrakesDriveUnit > RearDiffSpec > CoastDriveRampAngles"], How::Slash),
+    i("faces", "Dischi di attrito", "Brakes/Drive Unit, Rear Diff Spec", &["BrakesDriveUnit > RearDiffSpec > ClutchFrictionPlates"], "", 0),
+    i("diff", "Precarico del differenziale", "Brakes/Drive Unit, Rear Diff Spec", &["BrakesDriveUnit > RearDiffSpec > Preload"], " Nm", 0),
+];
+const F499_ITEMS: &[Item] = &[
+    i("cold", "Pressione iniziale, tutte", "Tires & Aero", &["TiresAero > LeftFront > StartingPressure", "TiresAero > RightFront > StartingPressure", "TiresAero > LeftRearTire > StartingPressure", "TiresAero > RightRearTire > StartingPressure"], " kPa", 0),
+    i("rw", "Ala posteriore", "Tires & Aero", &["TiresAero > AeroSettings > RearWingAngle"], "°", 0),
+    i("heave", "Molla centrale anteriore", "Chassis, Front", &["Chassis > Front > HeaveSpring"], "", 0),
+    i("heavep", "Appoggio della molla centrale anteriore", "Chassis, Front", &["Chassis > Front > HeavePerchOffset"], " mm", 1),
+    w("farbsize", "Barra anteriore, misura", "Chassis, Front", &["Chassis > Front > ArbSize"], crate::consiglio::LETTERS),
+    i("farb", "Barra anteriore, lame", "Chassis, Front", &["Chassis > Front > ArbBlades"], "", 0),
+    i("push", "Puntone anteriore", "Chassis, Front", &["Chassis > Front > PushrodLengthDelta"], " mm", 1),
+    i("ftoe", "Convergenza anteriore", "Chassis, Front", &["Chassis > Front > ToeIn"], " mm", 1),
+    i("fturns", "Giri delle barre di torsione anteriori", "Chassis, Left Front e Right Front", &["Chassis > LeftFront > TorsionBarTurns", "Chassis > RightFront > TorsionBarTurns"], " giri", 3),
+    i("fspr", "Barre di torsione anteriori", "Chassis, Left Front e Right Front", &["Chassis > LeftFront > TorsionBarOD", "Chassis > RightFront > TorsionBarOD"], "", 0),
+    i("fcam", "Campanatura anteriore", "Chassis, Left Front e Right Front", &["Chassis > LeftFront > Camber", "Chassis > RightFront > Camber"], "°", 1),
+    i("rturns", "Giri delle barre di torsione posteriori", "Chassis, Left Rear e Right Rear", &["Chassis > LeftRear > TorsionBarTurns", "Chassis > RightRear > TorsionBarTurns"], " giri", 3),
+    i("rspr", "Barre di torsione posteriori", "Chassis, Left Rear e Right Rear", &["Chassis > LeftRear > TorsionBarOD", "Chassis > RightRear > TorsionBarOD"], "", 0),
+    i("rcam", "Campanatura posteriore", "Chassis, Left Rear e Right Rear", &["Chassis > LeftRear > Camber", "Chassis > RightRear > Camber"], "°", 1),
+    i("rtoe", "Convergenza posteriore", "Chassis, Left Rear e Right Rear", &["Chassis > LeftRear > ToeIn", "Chassis > RightRear > ToeIn"], " mm", 1),
+    i("third", "Molla centrale posteriore", "Chassis, Rear", &["Chassis > Rear > HeaveSpring"], "", 0),
+    i("thirdp", "Appoggio della molla centrale posteriore", "Chassis, Rear", &["Chassis > Rear > HeavePerchOffset"], " mm", 1),
+    w("rarbsize", "Barra posteriore, misura", "Chassis, Rear", &["Chassis > Rear > ArbSize"], crate::consiglio::LETTERS),
+    i("rarb", "Barra posteriore, lame", "Chassis, Rear", &["Chassis > Rear > ArbBlades"], "", 0),
+    i("rpush", "Puntone posteriore", "Chassis, Rear", &["Chassis > Rear > PushrodLengthDelta"], " mm", 1),
+    i("flc", "Anteriori, compressione lenta", "Dampers", &["Dampers > LeftFrontDamper > LsCompDamping", "Dampers > RightFrontDamper > LsCompDamping"], " clic", 0),
+    i("fcomp", "Anteriori, compressione veloce", "Dampers", &["Dampers > LeftFrontDamper > HsCompDamping", "Dampers > RightFrontDamper > HsCompDamping"], " clic", 0),
+    i("fslope", "Anteriori, pendenza della compressione veloce", "Dampers", &["Dampers > LeftFrontDamper > HsCompDampSlope", "Dampers > RightFrontDamper > HsCompDampSlope"], " clic", 0),
+    i("freb", "Anteriori, estensione lenta", "Dampers", &["Dampers > LeftFrontDamper > LsRbdDamping", "Dampers > RightFrontDamper > LsRbdDamping"], " clic", 0),
+    i("fhr", "Anteriori, estensione veloce", "Dampers", &["Dampers > LeftFrontDamper > HsRbdDamping", "Dampers > RightFrontDamper > HsRbdDamping"], " clic", 0),
+    i("rlc", "Posteriori, compressione lenta", "Dampers", &["Dampers > LeftRearDamper > LsCompDamping", "Dampers > RightRearDamper > LsCompDamping"], " clic", 0),
+    i("rcomp", "Posteriori, compressione veloce", "Dampers", &["Dampers > LeftRearDamper > HsCompDamping", "Dampers > RightRearDamper > HsCompDamping"], " clic", 0),
+    i("rslope", "Posteriori, pendenza della compressione veloce", "Dampers", &["Dampers > LeftRearDamper > HsCompDampSlope", "Dampers > RightRearDamper > HsCompDampSlope"], " clic", 0),
+    i("rreb", "Posteriori, estensione lenta", "Dampers", &["Dampers > LeftRearDamper > LsRbdDamping", "Dampers > RightRearDamper > LsRbdDamping"], " clic", 0),
+    i("rhr", "Posteriori, estensione veloce", "Dampers", &["Dampers > LeftRearDamper > HsRbdDamping", "Dampers > RightRearDamper > HsRbdDamping"], " clic", 0),
+    w("pads", "Pastiglie dei freni", "Systems, Brake Spec", &["Systems > BrakeSpec > PadCompound"], &["Low", "Medium", "High"]),
+    i("fcyl", "Pompa freno anteriore", "Systems, Brake Spec", &["Systems > BrakeSpec > FrontMasterCyl"], " mm", 1),
+    i("rcyl", "Pompa freno posteriore", "Systems, Brake Spec", &["Systems > BrakeSpec > RearMasterCyl"], " mm", 1),
+    i("bias", "Ripartizione dei freni", "Systems, Brake Spec", &["Systems > BrakeSpec > BrakePressureBias"], "%", 2),
+    i("bmig", "Migrazione della ripartizione", "Systems, Brake Spec", &["Systems > BrakeSpec > BiasMigration"], "", 0),
+    i("bmigg", "Forza della migrazione", "Systems, Brake Spec", &["Systems > BrakeSpec > BiasMigrationGain"], "", 2),
+    i("fuel", "Benzina", "Systems, Fuel", &["Systems > Fuel > FuelLevel"], " L", 0),
+    i("tcg", "Controllo di trazione, Gain", "Systems, Traction Control", &["Systems > TractionControl > TractionControlGain"], "", 0),
+    i("tcs", "Controllo di trazione, Slip", "Systems, Traction Control", &["Systems > TractionControl > TractionControlSlip"], "", 0),
+    w("gears", "Rapporti", "Systems, Gear Ratios", &["Systems > GearRatios > GearStack"], &["Short", "Long"]),
+    i("fdiff", "Precarico del differenziale anteriore", "Systems, Front Diff Spec", &["Systems > FrontDiffSpec > Preload"], " Nm", 0),
+    w("ramps", "Rampe del differenziale", "Systems, Rear Diff Spec", &["Systems > RearDiffSpec > CoastDriveRampOptions"], &["Less Locking", "More Locking"]),
+    i("faces", "Dischi di attrito", "Systems, Rear Diff Spec", &["Systems > RearDiffSpec > ClutchFrictionPlates"], "", 0),
+    i("diff", "Precarico del differenziale", "Systems, Rear Diff Spec", &["Systems > RearDiffSpec > Preload"], " Nm", 0),
+];
 /// le GT3 dove l'ala si muove di un grado: «sicura» ne aggiunge uno, la base più scarica calcolata ne toglie due
 fn by_wing(car: i64) -> bool {
     matches!(car, FERRARI | TEMERARIO | BMW | MERCEDES | MUSTANG | MCLAREN | ACURA)
@@ -363,6 +508,9 @@ fn items(car: i64) -> &'static [Item] {
         MUSTANG => MUSTANG_ITEMS,
         MCLAREN => MCLAREN_ITEMS,
         ACURA => ACURA_ITEMS,
+        P963 => P963_ITEMS,
+        HYBRID => HYBRID_ITEMS,
+        F499 => F499_ITEMS,
         _ => &[],
     }
 }
@@ -390,7 +538,7 @@ impl Item {
             How::Words(w) => return word_at(w, x).map(|k| k as f64),
             How::Blades => return pair(x),
             How::Position => return position(x),
-            How::Ramps => {
+            How::Ramps | How::Slash => {
                 let (a, b) = x.split_once('/')?;
                 return Some(num(a)? * 1000.0 + num(b)?);
             }
@@ -410,6 +558,7 @@ impl Item {
             How::Words(w) => return w.get(k).unwrap_or(&"").to_string(),
             How::Blades => return format!("{}-{}", blades(x).0, blades(x).1),
             How::Position => return format!("Position {k}"),
+            How::Slash => return format!("{}/{}", k / 1000, k % 1000),
             How::Ramps => return format!("{} coast/{} drive", k / 1000, k % 1000),
         }
         let x = if x.abs() < 1e-6 { 0.0 } else { x };
@@ -443,7 +592,7 @@ pub fn sheet(v: &Values) -> Option<Sheet> {
 
 /// Quante voci sono diverse. Benzina, freni, ABS e controllo di trazione si cambiano a ogni uscita: non contano
 pub fn apart_of(car: i64, a: &Sheet, b: &Sheet) -> usize {
-    items(car).iter().filter(|i| !matches!(i.id, "fuel" | "bias" | "tc" | "abs")).filter(|i| !matches!((a.get(i.id), b.get(i.id)), (Some(x), Some(y)) if i.same(*x, *y))).count()
+    items(car).iter().filter(|i| !matches!(i.id, "fuel" | "bias" | "tc" | "abs" | "tcg" | "tcs" | "btarget" | "bmig" | "bmigg")).filter(|i| !matches!((a.get(i.id), b.get(i.id)), (Some(x), Some(y)) if i.same(*x, *y))).count()
 }
 pub fn same_of(car: i64, a: &Sheet, b: &Sheet) -> bool {
     apart_of(car, a, b) == 0
@@ -464,7 +613,7 @@ pub fn change(car: i64, id: &str, from: f64, to: f64) -> Option<String> {
 fn wings(car: i64, v: &Sheet) -> String {
     let ids: &[&str] = match car {
         LIGIER => &["dive", "rw"],
-        PORSCHE => &["rw"],
+        PORSCHE | P963 | HYBRID | F499 => &["rw"],
         c if by_wing(c) => &["rw"],
         _ => &["fw", "rw"],
     };
@@ -863,6 +1012,9 @@ impl Shelf {
             LIGIER => ("Ligier JS P320", "alette, ala dietro", "un gradino in meno di alette davanti"),
             SFL => ("Super Formula Lights", "flap davanti, flap dietro", "un grado in meno di flap davanti"),
             PORSCHE => ("Porsche 911 GT3 R (992)", "ala dietro", "uno scatto in meno di barra dietro"),
+            P963 => ("Porsche 963", "ala dietro", "uno scatto in meno di barra dietro"),
+            HYBRID => ("BMW M Hybrid V8", "ala dietro", "una lama in meno di barra dietro"),
+            F499 => ("Ferrari 499P", "ala dietro", ""),
             c if by_wing(c) => {
                 let name = match c {
                     FERRARI => "Ferrari 296 GT3",
@@ -912,7 +1064,7 @@ impl Shelf {
                     None => "Il consumo qui non lo conosco ancora: serve un'uscita con la telemetria accesa.".into(),
                 }
             } else if i.id == "gears" && p.chosen {
-                "Dipende dal rettilineo più lungo: scegli i più corti che in sesta non arrivano al limitatore.".into()
+                "Dipende dal rettilineo più lungo: scegli i più corti che nell'ultima marcia non arrivano al limitatore.".into()
             } else if !i.same(x, base) {
                 format!("Nella versione da gara è {}.", i.show(base))
             } else {
@@ -1022,7 +1174,8 @@ impl Plan {
                     v.entry("rw".into()).and_modify(|x| *x += 1.0);
                 }
                 // quali angoli di ala esistono non si sa ancora: più presa dietro con la barra
-                if self.car == PORSCHE {
+                // barra staccata: le lame non fanno niente. Ferrari 499P: il verso non si sa, basta il freno
+                if matches!(self.car, PORSCHE | P963 | HYBRID) && v.get("rarbsize") != Some(&0.0) {
                     v.entry("rarb".into()).and_modify(|x| *x = (*x - 1.0).max(1.0));
                 }
             }
@@ -1619,6 +1772,68 @@ pub mod tests {
         v
     }
 
+    /// GTP inventata, come la scrive iRacing in inglese o in italiano
+    pub fn gtp(car: i64, rw: &str, it: bool) -> Values {
+        let t = |a: &str, b: &str| if it { b.to_string() } else { a.to_string() };
+        let mut v = Values::new();
+        for i in items(car) {
+            let x = match (i.id, i.unit) {
+                ("rw", _) => format!("{rw} {}", t("degrees", "gradi")),
+                ("pads", _) => t("Medium", "Media"),
+                ("gears", _) => t("Short", "Corto"),
+                ("farbset", _) => "Connected".into(),
+                ("farbsize" | "rarbsize", _) if car == F499 => "B".into(),
+                ("farbsize" | "rarbsize", _) => t("Medium", "Media"),
+                ("ramps", _) if car == F499 => "Less Locking".into(),
+                ("ramps", _) => "45/70".into(),
+                ("bias", _) => "48.25%".into(),
+                ("tcs" | "tcg", _) => "4 (TCLA)".into(),
+                ("bmig", _) => "-2".into(),
+                ("bmigg", _) => "-0.50".into(),
+                ("fspr", " mm") => "14.10 mm".into(),
+                ("heave", " N/mm") => "210 N/mm".into(),
+                ("push", _) => "-12.5 mm".into(),
+                ("fdiff", _) => "-40 Nm".into(),
+                (_, "") => "3".into(),
+                (_, "°") => format!("-2.5 {}", t("deg", "g")),
+                (_, " clic") => t("8 clicks", "8 clic"),
+                (_, " giri") => t("0.084 Turns", "0.084 giri"),
+                (_, u) => format!("18{}{u}", if i.dec > 0 { ".0" } else { "" }),
+            };
+            i.keys.iter().for_each(|k| {
+                v.insert(k.to_string(), x.clone());
+            });
+        }
+        v
+    }
+    #[test]
+    fn gtp_scheda() {
+        for (car, tot, tips) in [(P963, 49, 17), (HYBRID, 43, 19), (F499, 44, 10)] {
+            let v = gtp(car, "15", false);
+            let a = sheet_of(car, &v).unwrap();
+            assert_eq!((Some(&a), a.len()), (sheet_of(car, &gtp(car, "15", true)).as_ref(), tot), "{car}");
+            assert_eq!(car_of(&v), Some(car));
+            assert!(CARS.iter().all(|c| *c == car || sheet_of(*c, &v).is_none()), "{car}");
+            let l = crate::consiglio::readable(car, &v);
+            assert_eq!(l.len(), tips, "{car}");
+            assert!(l.iter().all(|(id, x)| item(car, id).unwrap().same(a[*id], *x)), "{car}");
+
+            let mut s = Shelf::default();
+            let n = |track, v| Now { car, ..now(track, v, T + FRESH + 60) };
+            s.learn(car, 5, "Monza", false, T, &v);
+            // un solo setup: la seconda base non si inventa, più carico e meno carico sono setup iRacing diversi
+            assert!(s.json(&n(9, &v))["two"].is_null(), "{car}");
+            assert!(s.ensure(car, 5, T + FRESH + 60, &[]));
+            s.set("variant", "safe", &n(5, &v));
+            let j = s.json(&n(5, &v));
+            assert_eq!(row(&j, "Ripartizione dei freni")["value"], json!("48,75%"), "{car}");
+            let bar = if car == P963 { "Barra posteriore, regolazione" } else { "Barra posteriore, lame" };
+            assert_eq!(row(&j, bar)["value"], json!(if car == F499 { "3" } else { "2" }), "{car}");
+            s.learn(car, 6, "Le Mans", false, T, &gtp(car, "12", true));
+            assert_eq!(s.json(&n(9, &v))["two"]["from"], json!(["come a Monza", "come a Le Mans"]), "{car}");
+        }
+        assert_eq!((item(P963, "ramps").unwrap().show(45070.0), item(F499, "bmigg").unwrap().show(-0.5)), ("45/70".into(), "−0,50".into()));
+    }
     #[test]
     fn altre_gt3_scheda() {
         for (car, tot, tips) in [(BMW, 32, 9), (MERCEDES, 31, 15), (MUSTANG, 33, 16), (MCLAREN, 32, 16), (ACURA, 32, 16)] {

@@ -201,7 +201,7 @@ function start(b: Start): string {
   return `${from}<div class="as-src"><b>${esc(b.title)}</b><span>${esc(b.why)}</span></div>
     <div class="as-pick" role="group" aria-label="Versione">${VARIANTS.map(([k, t]) => `<button type="button" data-start="variant" data-v="${k}" class="${k === b.variant ? "on" : ""}" aria-pressed="${k === b.variant}">${t}</button>`).join("")}</div>
     ${b.variant === "qual" ? `<div class="as-laps"><span>Giri lanciati: <b>${b.laps}</b></span>${go("laps", b.laps - 1, "Uno in meno")}${go("laps", b.laps + 1, "Uno in più")}</div>` : ""}
-    ${b.variant === "safe" ? `<p class="small">Posteriore più fermo: ${b.safe} e più freno davanti. In curva perdi un po' di velocità.</p>` : ""}
+    ${b.variant === "safe" ? `<p class="small">Posteriore più fermo: ${b.safe ? `${b.safe} e ` : ""}più freno davanti. In curva perdi un po' di velocità.</p>` : ""}
     ${duel}
     <p>${!b.read ? "Il programma non riesce a leggere il setup montato: il controllo funziona con le unità metriche di iRacing e con destra e sinistra uguali." : b.ok === b.tot ? "I valori del garage sono quelli della scheda: puoi uscire." : "Metti questi valori nel garage e premi Apply: il programma li controlla da solo."}</p>
     ${b.pages.map((p) => `<div class="as-pg"><h3>${esc(p.name)}</h3>${p.rows.map((r) => `<div><i class="${r.state}" role="img" aria-label="${{ ok: "Giusto", no: "Da correggere", try: "In prova", free: "A tua scelta", "": "Non letto" }[r.state]}"></i><span>${esc(r.name)}</span><b>${esc(r.value)}</b>${r.state === "no" && r.now ? `<small class="no">Nel garage c'è ${esc(r.now)}.</small>` : ""}${r.note ? `<small>${esc(r.note)}</small>` : ""}</div>`).join("")}</div>`).join("")}
@@ -224,7 +224,7 @@ function verdict(t: Trial, c: Cmp): string {
 
 function advice(a: Advice): string {
   const log = a.log.length ? `<div class="as-lab">Prove fatte</div><ul class="as-log">${a.log.map(([t, r]) => `<li><b>${esc(t)}</b> · ${esc(r)}</li>`).join("")}</ul>` : "";
-  if (!a.car) return `<p class="small">Per ora il consiglio c'è solo per FIA F4, Ligier JS P320, Super Formula Lights e otto GT3: Ferrari 296, Porsche 911 (992), Lamborghini Temerario, BMW M4 EVO, Mercedes-AMG 2020, Ford Mustang, McLaren 720S EVO e Acura NSX EVO 22.</p>`;
+  if (!a.car) return `<p class="small">Per ora il consiglio c'è solo per FIA F4, Ligier JS P320, Super Formula Lights, tre GTP (Porsche 963, BMW M Hybrid V8 e Ferrari 499P) e otto GT3: Ferrari 296, Porsche 911 (992), Lamborghini Temerario, BMW M4 EVO, Mercedes-AMG 2020, Ford Mustang, McLaren 720S EVO e Acura NSX EVO 22.</p>`;
   const t = a.trial;
   if (t?.back)
     return `<div class="as-tip"><b>${esc(t.name)}: rimetti il valore di prima</b><div class="as-val">${esc(t.from)}</div><p>Nel garage: <b>${esc(t.path)}</b>. Quando il programma lo legge ti propone la strada dopo.</p><div class="as-act"><button type="button" class="ghost" data-ans="stop">L'ho rimesso</button></div></div>${log}`;
