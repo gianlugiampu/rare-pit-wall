@@ -1108,7 +1108,7 @@ pub fn advise(action: &str) {
                     return if t.back || !t.set { format!("{}.", t.say()) } else { format!("Stai provando {}. Dimmi se va meglio, uguale o peggio.", t.say().to_lowercase()) };
                 }
                 if !consiglio::knows(car) {
-                    return "Per ora il consiglio c'è solo per la Formula 4, la Ligier, la Super Formula Lights, la Ferrari 296 GT3, la Porsche 911 GT3 R e la Lamborghini Temerario GT3.".into();
+                    return "Per ora il consiglio c'è solo per la Formula 4, la Ligier, la Super Formula Lights e otto GT3. L'elenco è nella Guida.".into();
                 }
                 let first = s.cases(secs()).into_iter().next();
                 match first {

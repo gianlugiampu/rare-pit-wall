@@ -281,7 +281,7 @@ const PAGES: Page[] = [
         ["I file", "La telemetria occupa circa 80 MB ogni 20 minuti. «Tieni i riassunti e cancella i file» libera lo spazio in una volta; «Cancella da solo i file già letti» lo fa dopo ogni uscita. I file cancellati non si recuperano: non usarlo se li apri con altri programmi."],
         ["Cosa non fa", "Non controlla i salti sui cordoli."],
       ]) +
-      steps("Cosa cambio? (FIA F4, Ligier JS P320, Super Formula Lights, Ferrari 296 GT3, Porsche 911 GT3 R e Lamborghini Temerario GT3)", [
+      steps("Cosa cambio? (FIA F4, Ligier JS P320, Super Formula Lights e otto GT3)", [
         "Salva un commento e finisci l'uscita: il consiglio unisce quello che hai detto e la telemetria.",
         "Leggi la modifica proposta, il perché e cosa puoi perdere, poi <b>Provo questa</b>. Se nel garage non si può, <b>Non posso, è al limite</b>.",
         "Cambia solo quel valore nel garage: il programma lo legge da solo.",
@@ -289,27 +289,31 @@ const PAGES: Page[] = [
         "Esci dall'auto: il programma confronta i giri prima e dopo e dice <b>Meglio</b>, <b>Peggio</b>, <b>Dipende</b> o <b>Non si può dire</b>. Poi scegli tu: <b>Tengo la nuova</b> o <b>Torno a prima</b>.",
       ]) +
       kv("Il consiglio", [
+        ["Le otto GT3", "Ferrari 296, Porsche 911 GT3 R (992), Lamborghini Temerario, BMW M4 EVO, Mercedes-AMG 2020, Ford Mustang, McLaren 720S EVO e Acura NSX EVO 22."],
         ["A voce", "«Cosa cambio?», «perché?», «meglio», «uguale», «peggio», «com'è andata», «la tengo», «torno a prima». Puoi anche assegnare un tasto del volante in Voce → Comandi rapidi."],
         ["Quando non c'è", "Se la telemetria non conferma il commento o i giri puliti sono meno di 3: può essere la guida e non l'auto."],
         ["Setup fisso", "Propone solo la ripartizione dei freni, l'unica che puoi cambiare guidando."],
         ["Come confronta", "Guarda in quanti giri si vede il problema, il tempo in quella curva e il tuo parere: per dire meglio o peggio ne servono almeno due d'accordo e nessuno contrario. Il tempo sul giro da solo non basta: varia di qualche decimo anche con lo stesso setup."],
         ["Confronto non valido", "Meno di 5 giri puliti per parte, oltre 5 gradi di pista o 5 litri di benzina di differenza, o pista bagnata in una sola uscita."],
         ["Da dove viene", "Il verso di ogni regolazione viene dal manuale iRacing dell'auto. L'ordine e la grandezza dei passi li ha scelti il team."],
-        ["Il valore subito sopra o sotto", "Per la Ligier il manuale non dice di quanto si muovono ali, barre e molle; per la Ferrari barre, molle e precarico; per la Porsche ala, molle e precarico; per la Temerario molle e precarico. Sposta la voce di uno scatto nel garage: il programma legge il valore nuovo da solo."],
+        ["Il valore subito sopra o sotto", "Per la Ligier il manuale non dice di quanto si muovono ali, barre e molle; per la Ferrari barre, molle e precarico; per la Porsche ala, molle e precarico; per le altre GT3 molle e precarico, e per Mustang e McLaren anche l'ala. Sposta la voce di uno scatto nel garage: il programma legge il valore nuovo da solo."],
       ]) +
-      kv("Setup di partenza (FIA F4, Ligier JS P320, Super Formula Lights, Ferrari 296 GT3, Porsche 911 GT3 R e Lamborghini Temerario GT3, a setup libero)", [
+      kv("Setup di partenza (FIA F4, Ligier JS P320, Super Formula Lights e otto GT3, a setup libero)", [
         ["La scheda", "Apri <b>Setup di partenza</b> in cima alla scheda: i valori sono nell'ordine del garage. Mettili e premi <b>Apply</b>: verde è giusto, giallo da correggere, viola è una modifica in prova."],
         ["Da dove viene", "Dai setup con cui hai già girato, letti nei file di telemetria sul PC: prima quello libero che hai usato di più su quella pista, poi quello delle uscite a setup fisso. Le modifiche che hai tenuto entrano da sole."],
-        ["Tre versioni", "<b>Gara</b> è la base. <b>Qualifica</b> cambia solo la benzina, per i giri che scegli. <b>Sicura</b> toglie un grado di ala davanti (Ligier: un gradino di alette; Super Formula Lights: un grado di flap; Ferrari e Temerario: un grado di ala dietro in più; Porsche: uno scatto di barra dietro in meno) e porta mezzo punto di freno in avanti."],
+        ["Tre versioni", "<b>Gara</b> è la base. <b>Qualifica</b> cambia solo la benzina, per i giri che scegli. <b>Sicura</b> toglie un grado di ala davanti (Ligier: un gradino di alette; Super Formula Lights: un grado di flap; GT3: un grado di ala dietro in più; Porsche 911 GT3 R: uno scatto di barra dietro in meno) e porta mezzo punto di freno in avanti."],
         ["Pista nuova", "Prima cerca il setup di iRacing nel garage. Se non c'è, prova le due basi: 8 giri con una e 8 con l'altra, stessa benzina, telemetria accesa. Poi il programma dice quale è più veloce, o che non si può dire."],
-        ["Le due basi di Ligier, Ferrari e Temerario", "Finché sul PC c'è un solo tipo di setup, «Più scarico» lo calcola il programma: alette un gradino sotto e gurney tolto per la Ligier, due gradi di ala in meno per Ferrari e Temerario. Appena giri con un setup più scarico vero, usa quello."],
-        ["Le altezze della Ferrari", "Si scrivono in mm in <b>Ride Height</b>, uguali a destra e a sinistra: se il valore preciso non c'è, usa il più vicino."],
-        ["La Porsche 911 GT3 R", "Le altezze si scrivono in mm in <b>Ride Height</b>, uguali a destra e a sinistra: se il valore preciso non c'è, usa il più vicino. Negli ammortizzatori un numero più basso è più rigido, al contrario della Ferrari. Su una pista nuova le due basi arrivano quando il programma conosce almeno due setup con ali diverse."],
-        ["La Lamborghini Temerario", "Il manuale di iRacing non l'abbiamo trovato. Il consiglio usa ala, altezze, molle, freni, ABS, controllo di trazione e differenziale. Barre e ammortizzatori sono nella scheda ma senza consigli: su ogni GT3 i numeri possono andare in un verso diverso. Le altezze si scrivono in mm in <b>Ride Height</b>."],
+        ["Le due basi di Ligier e GT3", "Finché sul PC c'è un solo tipo di setup, «Più scarico» lo calcola il programma: alette un gradino sotto e gurney tolto per la Ligier, due gradi di ala in meno per le GT3, Porsche esclusa. Appena giri con un setup più scarico vero, usa quello."],
+        ["Le altezze delle GT3", "Si scrivono in mm in <b>Ride Height</b>, uguali a destra e a sinistra: se il valore preciso non c'è, usa il più vicino."],
+        ["La Porsche 911 GT3 R", "Negli ammortizzatori un numero più basso è più rigido, al contrario della Ferrari. Su una pista nuova le due basi arrivano quando il programma conosce almeno due setup con ali diverse."],
+        ["La Lamborghini Temerario", "Il manuale di iRacing non l'abbiamo trovato. Il consiglio usa ala, altezze, molle, freni, ABS, controllo di trazione e differenziale. Barre e ammortizzatori sono nella scheda ma senza consigli: su ogni GT3 i numeri possono andare in un verso diverso."],
+        ["La BMW M4 EVO", "Il manuale di iRacing è della versione di prima, con altre scale: barre e ammortizzatori sono nella scheda ma senza consigli."],
+        ["La Mercedes-AMG", "Nel controllo di trazione un numero più basso aiuta di più, al contrario delle altre. Per l'ABS non c'è consiglio: il manuale dice due cose opposte."],
+        ["La McLaren 720S EVO", "Negli ammortizzatori un numero più basso è più rigido. Per la barra anteriore non c'è consiglio: il manuale dice due cose opposte."],
         ["Le parole del garage", "Se usi iRacing in italiano, la scheda scrive comunque i valori in inglese: «High DF» è «DF alto», «Medium» è «Media», «Position 2» è «Posizione 2»."],
         ["Quando non c'è", "Con il setup fisso la scheda non compare: nel garage non puoi cambiare niente."],
       ]) +
-      kv("Memoria del team (FIA F4, Ligier JS P320, Super Formula Lights, Ferrari 296 GT3, Porsche 911 GT3 R e Lamborghini Temerario GT3)", [
+      kv("Memoria del team (FIA F4, Ligier JS P320, Super Formula Lights e otto GT3)", [
         ["Condividere un setup", "Dopo 5 giri puliti a setup libero il programma chiede di chi è. <b>È del team</b>: i compagni lo trovano con il tuo nome, senza la benzina. <b>Solo per me</b>: il programma non lo propone a nessuno. Puoi toglierlo dal team quando vuoi."],
         ["Setup comprati", "Premi <b>È comprato</b>: resta sul tuo PC, anche se lo ritocchi. Il programma non può riconoscerli da solo."],
         ["Setup dei compagni", "Se un compagno ne ha condiviso uno su quella pista lo trovi in cima al Setup di partenza, con i valori diversi dal tuo."],

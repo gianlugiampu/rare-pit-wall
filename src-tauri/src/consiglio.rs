@@ -5,6 +5,7 @@
 //! Ferrari 296 GT3 (31/12/2026): la prima GT3, stesso metodo, versi dal manuale V4, nomi e altezze dal garage di dicembre 2026;
 //! Porsche 911 GT3 R (992) (31/12/2026): versi dal manuale V2, nomi e altezze dal garage di dicembre 2026 (il manuale è rimasto agli appoggi);
 //! Lamborghini Temerario GT3 (31/12/2026): senza manuale, solo le regolazioni con lo stesso verso su tutte le GT3;
+//! altre cinque GT3 (31/12/2026): versi dai manuali (docs/claude/regole-gt3.md del sito), nomi dal garage di dicembre 2026;
 //! l'ordine e la grandezza dei passi sono una scelta nostra, da rivedere con l'esperienza dei piloti.
 
 use serde::{Deserialize, Serialize};
@@ -22,8 +23,18 @@ pub const FERRARI: i64 = 173;
 pub const PORSCHE: i64 = 169;
 /// Lamborghini Temerario GT3
 pub const TEMERARIO: i64 = 220;
+/// BMW M4 GT3 EVO
+pub const BMW: i64 = 132;
+/// Mercedes-AMG GT3 2020
+pub const MERCEDES: i64 = 156;
+/// Ford Mustang GT3
+pub const MUSTANG: i64 = 185;
+/// McLaren 720S GT3 EVO
+pub const MCLAREN: i64 = 188;
+/// Acura NSX GT3 EVO 22
+pub const ACURA: i64 = 194;
 /// tutte le auto con consiglio, setup di partenza e memoria del team
-pub const CARS: [i64; 6] = [F4, LIGIER, SFL, FERRARI, PORSCHE, TEMERARIO];
+pub const CARS: [i64; 11] = [F4, LIGIER, SFL, FERRARI, PORSCHE, TEMERARIO, BMW, MERCEDES, MUSTANG, MCLAREN, ACURA];
 /// giri puliti da fare prima di giudicare
 pub const LAPS: u32 = 5;
 /// una modifica scartata non si ripropone per un giorno, una al limite per un mese
@@ -176,6 +187,132 @@ const TEMERARIO_ADJ: [Adj; 9] = [
     Adj { id: "diff", name: "Precarico del differenziale", path: "Chassis, Gears/Differential, Diff Preload", keys: &["Chassis > GearsDifferential > DiffPreload"], step: 1.0, min: 0.0, max: NO, unit: " Nm", dec: 0, kind: Kind::Next },
     Adj { id: "fspr", name: "Molle anteriori", path: "Chassis, Left Front e Right Front, Spring Rate", keys: &["Chassis > LeftFront > SpringRate", "Chassis > RightFront > SpringRate"], step: 1.0, min: 0.0, max: NO, unit: " N/mm", dec: 0, kind: Kind::Next },
     Adj { id: "rspr", name: "Molle posteriori", path: "Chassis, Left Rear e Right Rear, Spring Rate", keys: &["Chassis > LeftRear > SpringRate", "Chassis > RightRear > SpringRate"], step: 1.0, min: 0.0, max: NO, unit: " N/mm", dec: 0, kind: Kind::Next },
+];
+
+// ——— Le altre GT3: le voci uguali per tutte, poi una tabella per auto con i suoi nomi, le sue scale e i suoi versi ———
+const G_FRH: Adj = Adj { id: "frh", name: "Altezza anteriore", path: "Chassis, Left Front e Right Front, Ride Height", keys: &["Chassis > LeftFront > RideHeight", "Chassis > RightFront > RideHeight"], step: 1.0, min: 50.0, max: NO, unit: " mm", dec: 1, kind: Kind::Step };
+const G_BIAS: Adj = Adj { id: "bias", name: "Ripartizione dei freni", path: "Chassis, In-Car Adjustments, Brake Pressure Bias", keys: &["Chassis > InCarAdjustments > BrakePressureBias"], step: 0.5, min: 0.0, max: 100.0, unit: "%", dec: 1, kind: Kind::Step };
+const G_DIFF: Adj = Adj { id: "diff", name: "Precarico del differenziale", path: "Chassis, Gears/Differential, Diff Preload", keys: &["Chassis > GearsDifferential > DiffPreload"], step: 1.0, min: 0.0, max: NO, unit: " Nm", dec: 0, kind: Kind::Next };
+/// McLaren e Mercedes: senza rapporti la pagina si chiama solo Differential
+const G_DIFF_ONLY: Adj = Adj { path: "Chassis, Differential, Diff Preload", keys: &["Chassis > Differential > DiffPreload"], ..G_DIFF };
+const G_FSPR: Adj = Adj { id: "fspr", name: "Molle anteriori", path: "Chassis, Left Front e Right Front, Spring Rate", keys: &["Chassis > LeftFront > SpringRate", "Chassis > RightFront > SpringRate"], step: 1.0, min: 0.0, max: NO, unit: " N/mm", dec: 0, kind: Kind::Next };
+const G_RSPR: Adj = Adj { id: "rspr", name: "Molle posteriori", path: "Chassis, Left Rear e Right Rear, Spring Rate", keys: &["Chassis > LeftRear > SpringRate", "Chassis > RightRear > SpringRate"], step: 1.0, min: 0.0, max: NO, unit: " N/mm", dec: 0, kind: Kind::Next };
+const fn g_rrh(step: f64, max: f64) -> Adj {
+    Adj { id: "rrh", name: "Altezza posteriore", path: "Chassis, Left Rear e Right Rear, Ride Height", keys: &["Chassis > LeftRear > RideHeight", "Chassis > RightRear > RideHeight"], step, min: 50.0, max, unit: " mm", dec: 1, kind: Kind::Step }
+}
+const fn g_bar(id: &'static str, path: &'static str, keys: &'static [&'static str], max: f64) -> Adj {
+    Adj { id, name: if id.as_bytes()[0] == b'f' { "Barra antirollio anteriore" } else { "Barra antirollio posteriore" }, path, keys, step: 1.0, min: 1.0, max, unit: "", dec: 0, kind: Kind::Step }
+}
+/// `half` = il garage o il manuale mostrano anche mezzi gradi: lo scatto non si sa
+const fn g_wing(path: &'static str, keys: &'static [&'static str], half: bool) -> Adj {
+    Adj { id: "rw", name: "Ala posteriore", path, keys, step: 1.0, min: -NO, max: NO, unit: "°", dec: if half { 1 } else { 0 }, kind: if half { Kind::Next } else { Kind::Step } }
+}
+/// Solo le posizioni da asciutto
+const fn g_aid(id: &'static str, min: f64, max: f64) -> Adj {
+    let abs = id.as_bytes()[0] == b'a';
+    Adj {
+        id,
+        name: if abs { "ABS" } else { "Controllo di trazione" },
+        path: if abs { "Chassis, In-Car Adjustments, ABS Setting" } else { "Chassis, In-Car Adjustments, TC Setting" },
+        keys: if abs { &["Chassis > InCarAdjustments > AbsSetting"] } else { &["Chassis > InCarAdjustments > TcSetting"] },
+        step: 1.0,
+        min,
+        max,
+        unit: "",
+        dec: 0,
+        kind: Kind::Step,
+    }
+}
+macro_rules! damper {
+    ($id:literal, $name:literal, $end:literal, $what:literal, $key:literal, $min:literal, $max:literal) => {
+        Adj { id: $id, name: $name, path: concat!("Dampers, ", $end, " Dampers, ", $what, " Damping"), keys: &[concat!("Dampers > ", $end, "Dampers > ", $key, "Damping")], step: 1.0, min: $min, max: $max, unit: " clic", dec: 0, kind: Kind::Step }
+    };
+    (wheels $id:literal, $name:literal, $end:literal, $what:literal, $key:literal, $min:literal, $max:literal) => {
+        Adj { id: $id, name: $name, path: concat!("Dampers, Left ", $end, " e Right ", $end, ", ", $what, " Damping"), keys: &[concat!("Dampers > Left", $end, " > ", $key, "Damping"), concat!("Dampers > Right", $end, " > ", $key, "Damping")], step: 1.0, min: $min, max: $max, unit: " clic", dec: 0, kind: Kind::Step }
+    };
+}
+
+/// Il manuale è della versione prima della EVO: barre e ammortizzatori hanno un'altra scala, quindi niente consigli.
+/// Altezza dietro da 50 a 95 mm. ABS e controllo di trazione si fermano a 6
+const BMW_ADJ: [Adj; 9] = [g_wing("Chassis, Rear, Wing Angle", &["Chassis > Rear > WingAngle"], false), G_FRH, g_rrh(2.0, 95.0), G_BIAS, g_aid("abs", 1.0, 6.0), g_aid("tc", 1.0, 6.0), G_DIFF, G_FSPR, G_RSPR];
+
+/// Barre da D1 (morbida) a D6 davanti e D7 dietro. Controllo di trazione al contrario: il numero più basso aiuta di più.
+/// ABS fuori: il manuale dice due cose opposte
+const MERCEDES_ADJ: [Adj; 15] = [
+    Adj { kind: Kind::Words(&["D1", "D2", "D3", "D4", "D5", "D6"]), min: 0.0, ..g_bar("farb", "Chassis, Front/Brakes/Lights, ARB Setting", &["Chassis > FrontBrakesLights > ArbSetting"], 5.0) },
+    Adj { kind: Kind::Words(&["D1", "D2", "D3", "D4", "D5", "D6", "D7"]), min: 0.0, ..g_bar("rarb", "Chassis, Rear, RARB Rate", &["Chassis > Rear > RarbRate"], 6.0) },
+    g_wing("Chassis, Rear, Wing Angle", &["Chassis > Rear > WingAngle"], false),
+    G_FRH,
+    g_rrh(2.0, NO),
+    G_BIAS,
+    g_aid("tc", 1.0, 11.0),
+    G_DIFF_ONLY,
+    damper!(wheels "flc", "Compressione lenta degli ammortizzatori anteriori", "Front", "LS Comp", "LsComp", 0.0, 11.0),
+    damper!(wheels "freb", "Estensione lenta degli ammortizzatori anteriori", "Front", "LS Rbd", "LsRbd", 0.0, 11.0),
+    damper!(wheels "rreb", "Estensione lenta degli ammortizzatori posteriori", "Rear", "LS Rbd", "LsRbd", 0.0, 11.0),
+    damper!(wheels "fcomp", "Compressione veloce degli ammortizzatori anteriori", "Front", "HS Comp", "HsComp", 0.0, 11.0),
+    damper!(wheels "rcomp", "Compressione veloce degli ammortizzatori posteriori", "Rear", "HS Comp", "HsComp", 0.0, 11.0),
+    G_FSPR,
+    G_RSPR,
+];
+
+const MUSTANG_ADJ: [Adj; 16] = [
+    g_bar("farb", "Chassis, Front/Brakes/Lights, ARB Blades", &["Chassis > FrontBrakesLights > ArbBlades"], 5.0),
+    g_bar("rarb", "Chassis, Rear, RARB Blades", &["Chassis > Rear > RarbBlades"], 5.0),
+    g_wing("Chassis, Rear, Rear Wing Angle", &["Chassis > Rear > RearWingAngle"], true),
+    G_FRH,
+    g_rrh(2.0, NO),
+    G_BIAS,
+    g_aid("abs", 2.0, 7.0),
+    g_aid("tc", 2.0, 7.0),
+    G_DIFF,
+    damper!("flc", "Compressione lenta degli ammortizzatori anteriori", "Front", "Low Speed Compression", "LowSpeedCompression", 0.0, 11.0),
+    damper!("freb", "Estensione lenta degli ammortizzatori anteriori", "Front", "Low Speed Rebound", "LowSpeedRebound", 0.0, 11.0),
+    damper!("rreb", "Estensione lenta degli ammortizzatori posteriori", "Rear", "Low Speed Rebound", "LowSpeedRebound", 0.0, 11.0),
+    damper!("fcomp", "Compressione veloce degli ammortizzatori anteriori", "Front", "High Speed Compression", "HighSpeedCompression", 0.0, 11.0),
+    damper!("rcomp", "Compressione veloce degli ammortizzatori posteriori", "Rear", "High Speed Compression", "HighSpeedCompression", 0.0, 11.0),
+    G_FSPR,
+    G_RSPR,
+];
+
+/// Negli ammortizzatori un numero più basso è più rigido, come sulla Porsche. Barra anteriore fuori: il manuale si contraddice
+const MCLAREN_ADJ: [Adj; 16] = [
+    g_bar("rarb", "Chassis, Rear, ARB Blades", &["Chassis > Rear > ArbBlades"], 7.0),
+    g_wing("Chassis, Rear, Rear Wing Angle", &["Chassis > Rear > RearWingAngle"], true),
+    G_FRH,
+    g_rrh(2.0, NO),
+    G_BIAS,
+    g_aid("abs", 2.0, 7.0),
+    g_aid("tc", 2.0, 7.0),
+    G_DIFF_ONLY,
+    damper!("flc", "Compressione lenta degli ammortizzatori anteriori", "Front", "Low Speed Compression", "LowSpeedCompression", 0.0, 40.0),
+    damper!("freb", "Estensione lenta degli ammortizzatori anteriori", "Front", "Low Speed Rebound", "LowSpeedRebound", 0.0, 40.0),
+    damper!("rlc", "Compressione lenta degli ammortizzatori posteriori", "Rear", "Low Speed Compression", "LowSpeedCompression", 0.0, 40.0),
+    damper!("rreb", "Estensione lenta degli ammortizzatori posteriori", "Rear", "Low Speed Rebound", "LowSpeedRebound", 0.0, 40.0),
+    damper!("fcomp", "Compressione veloce degli ammortizzatori anteriori", "Front", "High Speed Compression", "HighSpeedCompression", 0.0, 50.0),
+    damper!("rcomp", "Compressione veloce degli ammortizzatori posteriori", "Rear", "High Speed Compression", "HighSpeedCompression", 0.0, 50.0),
+    G_FSPR,
+    G_RSPR,
+];
+
+/// La più sensibile all'altezza dietro: un millimetro alla volta
+const ACURA_ADJ: [Adj; 16] = [
+    g_bar("farb", "Chassis, Front/Brakes, ARB Blades", &["Chassis > FrontBrakes > ArbBlades"], 8.0),
+    g_bar("rarb", "Chassis, Rear, ARB Blades", &["Chassis > Rear > ArbBlades"], 5.0),
+    g_wing("Chassis, Rear, Rear Wing Angle", &["Chassis > Rear > RearWingAngle"], false),
+    G_FRH,
+    g_rrh(1.0, NO),
+    G_BIAS,
+    g_aid("abs", 2.0, 7.0),
+    g_aid("tc", 2.0, 7.0),
+    G_DIFF,
+    damper!("flc", "Compressione lenta degli ammortizzatori anteriori", "Front", "Low Speed Compression", "LowSpeedCompression", 1.0, 16.0),
+    damper!("freb", "Estensione lenta degli ammortizzatori anteriori", "Front", "Low Speed Rebound", "LowSpeedRebound", 1.0, 16.0),
+    damper!("rreb", "Estensione lenta degli ammortizzatori posteriori", "Rear", "Low Speed Rebound", "LowSpeedRebound", 1.0, 16.0),
+    damper!("fcomp", "Compressione veloce degli ammortizzatori anteriori", "Front", "High Speed Compression", "HighSpeedCompression", 1.0, 16.0),
+    damper!("rcomp", "Compressione veloce degli ammortizzatori posteriori", "Rear", "High Speed Compression", "HighSpeedCompression", 1.0, 16.0),
+    G_FSPR,
+    G_RSPR,
 ];
 
 const HEIGHT: &str = "Dopo il cambio rimetti le altezze di prima con i puntoni (minimo 20 mm davanti, 30 dietro).";
@@ -468,6 +605,44 @@ const TEMERARIO_RULES: [(&str, &[Rule]); 10] = [
 
 type Rules = &'static [(&'static str, &'static [Rule])];
 /// Regolazioni e regole di un'auto: vuote se per quell'auto non ci sono ancora
+/// Le strade della Ferrari, tranne il controllo di trazione: qui un numero più basso aiuta di più
+const MERCEDES_RULES: [(&str, &[Rule]); 10] = [
+    FERRARI_RULES[0],
+    FERRARI_RULES[1],
+    FERRARI_RULES[2],
+    FERRARI_RULES[3],
+    FERRARI_RULES[4],
+    ("lock", &[r("bias", -1.0, "Meno freno davanti: le anteriori si bloccano più tardi.", "Il posteriore è un po' meno stabile in frenata.")]),
+    ("traction", &[
+        r("tc", -1.0, "Un numero più basso interviene di più: le posteriori pattinano meno.", "Se interviene troppo perdi spinta in uscita."),
+        G_RARB_SOFT,
+        G_RSPR_SOFT,
+        r("diff", -1.0, "Meno precarico: il posteriore scivola meno quando apri il gas.", "Posteriore meno fermo quando lasci il gas."),
+    ]),
+    FERRARI_RULES[7],
+    FERRARI_RULES[8],
+    FERRARI_RULES[9],
+];
+/// Le strade della Porsche (ammortizzatori con il numero basso rigido), con l'ABS e senza la barra anteriore
+const MCLAREN_RULES: [(&str, &[Rule]); 10] = [
+    ("under_slow", &[
+        r("rarb", 1.0, "Più rigida dietro: il posteriore aiuta l'auto a girare.", "Meno presa dietro, soprattutto in uscita."),
+        r("diff", -1.0, "Meno precarico: senza gas l'auto gira meglio.", "Posteriore meno fermo quando lasci il gas."),
+        r("flc", 1.0, "Un numero più alto è più morbido: in frenata e in ingresso l'auto spinge meno.", "Davanti l'auto affonda di più in frenata."),
+        r("freb", 1.0, "Un numero più alto è più morbido: quando apri il gas le anteriori tengono più a lungo.", "Davanti l'auto si alza di più in accelerazione."),
+        r("fspr", -1.0, "Molle più morbide davanti: più presa meccanica.", "In velocità l'auto si abbassa di più davanti."),
+    ]),
+    PORSCHE_RULES[1],
+    ("over_slow", &[G_RARB_SOFT, G_RSPR_SOFT]),
+    PORSCHE_RULES[3],
+    PORSCHE_RULES[4],
+    FERRARI_RULES[5],
+    PORSCHE_RULES[6],
+    PORSCHE_RULES[7],
+    PORSCHE_RULES[8],
+    PORSCHE_RULES[9],
+];
+
 fn book(car: i64) -> (&'static [Adj], Rules) {
     match car {
         F4 => (&ADJ, &RULES),
@@ -476,6 +651,13 @@ fn book(car: i64) -> (&'static [Adj], Rules) {
         FERRARI => (&FERRARI_ADJ, &FERRARI_RULES),
         PORSCHE => (&PORSCHE_ADJ, &PORSCHE_RULES),
         TEMERARIO => (&TEMERARIO_ADJ, &TEMERARIO_RULES),
+        // le stesse strade della Temerario: niente barre né ammortizzatori
+        BMW => (&BMW_ADJ, &TEMERARIO_RULES),
+        MERCEDES => (&MERCEDES_ADJ, &MERCEDES_RULES),
+        // numero più alto = più rigido, come sulla Ferrari
+        MUSTANG => (&MUSTANG_ADJ, &FERRARI_RULES),
+        ACURA => (&ACURA_ADJ, &FERRARI_RULES),
+        MCLAREN => (&MCLAREN_ADJ, &MCLAREN_RULES),
         _ => (&[], &[]),
     }
 }
@@ -1304,5 +1486,53 @@ mod tests {
         v.insert("Chassis > Rear > ArbBlades".into(), "2".into());
         b.read(TEMERARIO, 1, &v, None);
         assert!(b.trial.as_ref().is_some_and(|t| t.others));
+    }
+
+    #[test]
+    fn altre_gt3_strade_e_versi() {
+        for car in [BMW, MERCEDES, MUSTANG, MCLAREN, ACURA] {
+            let base = crate::partenza::tests::gt3(car, "8", false);
+            let b = Book::default();
+            let n = Now { car, ..now(&base) };
+            let (adjs, rules) = book(car);
+            for ((k, r), (f, _)) in rules.iter().zip(&RULES) {
+                assert_eq!(k, f);
+                assert_eq!(b.options(k, &n).len(), r.len(), "{car} {k}");
+                println!("{car} {k}: {}", b.options(k, &n).iter().map(|o| format!("{} [{} → {}]", o.name, o.from, o.to)).collect::<Vec<_>>().join(" · "));
+            }
+            assert!(adjs.iter().all(|a| rules.iter().any(|(_, r)| r.iter().any(|r| r.adj == a.id))), "{car}");
+            // la prova dell'ala: luci e calcolatore aerodinamico si muovono da soli, le molle no
+            let (o, wing) = (b.options("over_fast", &n), adj(car, "rw").unwrap().keys[0]);
+            let mut b = Book::default();
+            b.start(&o[0], &n, "over_fast", "", "", "", &Default::default(), None);
+            let mut v = base.clone();
+            v.insert(wing.into(), "9 degrees".into());
+            for k in ["RearWingAngle", "WingSetting", "FrontDownforce"] {
+                v.insert(format!("TiresAero > AeroBalanceCalc > {k}"), "9 degrees".into());
+            }
+            v.insert("Chassis > FrontBrakes > FrontSplitterHeight".into(), "51.0 mm".into());
+            v.insert("Chassis > FrontBrakesLights > NightLedStripColor".into(), "Red".into());
+            assert!(b.read(car, 1, &v, None) && b.trial.as_ref().is_some_and(|t| t.set && !t.others), "{car}");
+            v.insert("Chassis > LeftRear > SpringRate".into(), "300 N/mm".into());
+            v.insert("Chassis > RightRear > SpringRate".into(), "300 N/mm".into());
+            b.read(car, 1, &v, None);
+            assert!(b.trial.as_ref().is_some_and(|t| t.others), "{car}");
+        }
+        // «più rigido» in numeri, auto per auto (regole-gt3.md): sbagliare qui dà il consiglio al contrario
+        let dir = |car: i64, k: &str, id: &str| book(car).1.iter().find(|x| x.0 == k).and_then(|x| x.1.iter().find(|r| r.adj == id)).map(|r| r.dir);
+        for (car, soft) in [(MUSTANG, -1.0), (ACURA, -1.0), (MERCEDES, -1.0), (MCLAREN, 1.0)] {
+            for (k, id) in [("under_slow", "flc"), ("under_slow", "freb"), ("kerb", "fcomp"), ("kerb", "rcomp")] {
+                assert_eq!(dir(car, k, id), Some(soft), "{car} {id}");
+            }
+            assert_eq!((dir(car, "brake", "rreb"), dir(car, "over_slow", "rarb")), (Some(-soft), Some(-1.0)), "{car}");
+        }
+        assert_eq!([MUSTANG, ACURA, MCLAREN, BMW, MERCEDES].map(|c| dir(c, "traction", "tc").unwrap()), [1.0, 1.0, 1.0, 1.0, -1.0]);
+        // quello che non si sa resta fuori
+        assert!(["farb", "rarb", "flc", "freb", "rreb", "fcomp", "rcomp"].iter().all(|id| adj(BMW, id).is_none()));
+        assert!(adj(MCLAREN, "farb").is_none() && adj(MERCEDES, "abs").is_none());
+        // i limiti
+        let go = |car, id: &str, x, d| adj(car, id).unwrap().target(x, d);
+        assert_eq!([go(MUSTANG, "farb", 5.0, 1.0), go(ACURA, "rarb", 5.0, 1.0), go(MCLAREN, "rarb", 7.0, 1.0), go(MERCEDES, "farb", 5.0, 1.0), go(MERCEDES, "tc", 1.0, -1.0), go(ACURA, "abs", 7.0, 1.0), go(BMW, "rrh", 94.0, 1.0)], [None; 7]);
+        assert_eq!((go(ACURA, "rrh", 60.0, 1.0), go(MUSTANG, "rrh", 60.0, 1.0), go(MERCEDES, "rarb", 3.0, -1.0)), (Some(61.0), Some(62.0), Some(2.0)));
     }
 }

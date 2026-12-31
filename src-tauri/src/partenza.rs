@@ -4,9 +4,9 @@
 //! base e la scheda dei valori nell'ordine del garage. Pista nuova: due basi, più carico e più scarico, da provare.
 //! La «pista simile» non si sceglie da sola: sui dati veri indovinava le ali 7 volte su 14 (docs/claude/piano-setup.md del sito).
 //! Ligier: finché si conosce un solo setup, «più scarico» è lo stesso con meno alette e senza gurney (scelta di Gianluca, 31/12/2026).
-//! Ferrari: allo stesso modo, due gradi di ala in meno.
+//! GT3 (Porsche esclusa): allo stesso modo, due gradi di ala in meno.
 
-use crate::consiglio::{blades, num, pair, position, word_at, Try, Values, CARS, F4, FERRARI, LIGIER, PORSCHE, SFL, TEMERARIO};
+use crate::consiglio::{blades, num, pair, position, word_at, Try, Values, ACURA, BMW, CARS, F4, FERRARI, LIGIER, MCLAREN, MERCEDES, MUSTANG, PORSCHE, SFL, TEMERARIO};
 use crate::diagnosi::Diag;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -287,6 +287,69 @@ const TEMERARIO_ITEMS: [Item; 33] = [
     i("rhr", "Posteriori, estensione veloce", DAMP, &["Dampers > RearDampers > HighSpeedReboundDamping"], " clic", 0),
 ];
 
+macro_rules! dampers {
+    (axles $end:literal $long:literal $short:literal) => {
+        &[concat!("Dampers > ", $end, "Dampers > ", $long, "Damping")]
+    };
+    (wheels $end:literal $long:literal $short:literal) => {
+        &[concat!("Dampers > Left", $end, " > ", $short, "Damping"), concat!("Dampers > Right", $end, " > ", $short, "Damping")]
+    };
+}
+/// Le GT3 con il garage di dicembre 2026: cambiano i nomi delle pagine e le voci tra parentesi quadre, il resto è uguale per tutte
+macro_rules! gt3_items {
+    ($page:expr, $front:literal, $farb:expr, [$($gas:expr)?], $rarb:expr, $rw:expr, [$($gears:expr)?], $dpage:expr, $diff:literal, $faces:literal, $damp:ident) => {
+        &[
+            i("cold", "Pressione iniziale, tutte", AERO, &["TiresAero > LeftFront > StartingPressure", "TiresAero > RightFront > StartingPressure", "TiresAero > LeftRear > StartingPressure", "TiresAero > RightRear > StartingPressure"], " kPa", 0),
+            $farb,
+            i("ftoe", "Convergenza anteriore, totale", $page, &[concat!("Chassis > ", $front, " > TotalToeIn")], " mm", 1),
+            i("fcyl", "Pompa freno anteriore", $page, &[concat!("Chassis > ", $front, " > FrontMasterCyl")], " mm", 1),
+            i("rcyl", "Pompa freno posteriore", $page, &[concat!("Chassis > ", $front, " > RearMasterCyl")], " mm", 1),
+            w("pads", "Pastiglie dei freni", $page, &[concat!("Chassis > ", $front, " > BrakePads")], &["Low friction", "Medium friction", "High friction"]),
+            i("bias", "Ripartizione dei freni", ICA, &["Chassis > InCarAdjustments > BrakePressureBias"], "%", 1),
+            i("abs", "ABS", ICA, &["Chassis > InCarAdjustments > AbsSetting"], "", 0),
+            i("tc", "Controllo di trazione", ICA, &["Chassis > InCarAdjustments > TcSetting"], "", 0),
+            $($gas,)?
+            i("frh", "Altezza anteriore", FW, &["Chassis > LeftFront > RideHeight", "Chassis > RightFront > RideHeight"], " mm", 1),
+            i("fbump", "Spazio dai tamponi, davanti", FW, &["Chassis > LeftFront > BumpRubberGap", "Chassis > RightFront > BumpRubberGap"], " mm", 0),
+            i("fspr", "Molle anteriori", FW, &["Chassis > LeftFront > SpringRate", "Chassis > RightFront > SpringRate"], " N/mm", 0),
+            i("fcam", "Campanatura anteriore", FW, &["Chassis > LeftFront > Camber", "Chassis > RightFront > Camber"], "°", 1),
+            i("rrh", "Altezza posteriore", RW, &["Chassis > LeftRear > RideHeight", "Chassis > RightRear > RideHeight"], " mm", 1),
+            i("rbump", "Spazio dai tamponi, dietro", RW, &["Chassis > LeftRear > BumpRubberGap", "Chassis > RightRear > BumpRubberGap"], " mm", 0),
+            i("rspr", "Molle posteriori", RW, &["Chassis > LeftRear > SpringRate", "Chassis > RightRear > SpringRate"], " N/mm", 0),
+            i("rcam", "Campanatura posteriore", RW, &["Chassis > LeftRear > Camber", "Chassis > RightRear > Camber"], "°", 1),
+            i("rtoe", "Convergenza posteriore", RW, &["Chassis > LeftRear > ToeIn", "Chassis > RightRear > ToeIn"], " mm", 1),
+            i("fuel", "Benzina", REAR, &["Chassis > Rear > FuelLevel"], " L", 0),
+            $rarb,
+            $rw,
+            $($gears,)?
+            i("faces", "Facce di attrito", $dpage, &[concat!("Chassis > ", $diff, " > ", $faces)], "", 0),
+            i("diff", "Precarico del differenziale", $dpage, &[concat!("Chassis > ", $diff, " > DiffPreload")], " Nm", 0),
+            i("flc", "Anteriori, compressione lenta", DAMP, dampers!($damp "Front" "LowSpeedCompression" "LsComp"), " clic", 0),
+            i("fcomp", "Anteriori, compressione veloce", DAMP, dampers!($damp "Front" "HighSpeedCompression" "HsComp"), " clic", 0),
+            i("freb", "Anteriori, estensione lenta", DAMP, dampers!($damp "Front" "LowSpeedRebound" "LsRbd"), " clic", 0),
+            i("fhr", "Anteriori, estensione veloce", DAMP, dampers!($damp "Front" "HighSpeedRebound" "HsRbd"), " clic", 0),
+            i("rlc", "Posteriori, compressione lenta", DAMP, dampers!($damp "Rear" "LowSpeedCompression" "LsComp"), " clic", 0),
+            i("rcomp", "Posteriori, compressione veloce", DAMP, dampers!($damp "Rear" "HighSpeedCompression" "HsComp"), " clic", 0),
+            i("rreb", "Posteriori, estensione lenta", DAMP, dampers!($damp "Rear" "LowSpeedRebound" "LsRbd"), " clic", 0),
+            i("rhr", "Posteriori, estensione veloce", DAMP, dampers!($damp "Rear" "HighSpeedRebound" "HsRbd"), " clic", 0),
+        ]
+    };
+}
+const FB: &str = "Chassis, Front/Brakes";
+const G_GEARS: Item = w("gears", "Rapporti", GEARS, &["Chassis > GearsDifferential > GearStack"], &["IMSA Short", "FIA", "IMSA Daytona", "Short", "Daytona"]);
+const G_GAS: Item = i("gas", "Forma del gas", ICA, &["Chassis > InCarAdjustments > ThrottleShapeSetting"], "", 0);
+const BMW_ITEMS: &[Item] = gt3_items!(FB, "FrontBrakes", i("farb", "Barra anteriore", FB, &["Chassis > FrontBrakes > ArbBlades"], "", 0), [], i("rarb", "Barra posteriore", REAR, &["Chassis > Rear > ArbBlades"], "", 0), i("rw", "Ala posteriore", REAR, &["Chassis > Rear > WingAngle"], "°", 0), [G_GEARS], GEARS, "GearsDifferential", "FrictionFaces", axles);
+const MERCEDES_ITEMS: &[Item] = gt3_items!(
+    FBL, "FrontBrakesLights", w("farb", "Barra anteriore", FBL, &["Chassis > FrontBrakesLights > ArbSetting"], &["D1", "D2", "D3", "D4", "D5", "D6"]), [], w("rarb", "Barra posteriore", REAR, &["Chassis > Rear > RarbRate"], &["D1", "D2", "D3", "D4", "D5", "D6", "D7"]), i("rw", "Ala posteriore", REAR, &["Chassis > Rear > WingAngle"], "°", 0), [], DIFF, "Differential", "DiffFrictionFaces", wheels
+);
+const MUSTANG_ITEMS: &[Item] = gt3_items!(FBL, "FrontBrakesLights", i("farb", "Barra anteriore", FBL, &["Chassis > FrontBrakesLights > ArbBlades"], "", 0), [G_GAS], i("rarb", "Barra posteriore", REAR, &["Chassis > Rear > RarbBlades"], "", 0), i("rw", "Ala posteriore", REAR, &["Chassis > Rear > RearWingAngle"], "°", 1), [G_GEARS], GEARS, "GearsDifferential", "FrictionFaces", axles);
+const MCLAREN_ITEMS: &[Item] = gt3_items!(FBL, "FrontBrakesLights", i("farb", "Barra anteriore", FBL, &["Chassis > FrontBrakesLights > ArbBlades"], "", 0), [G_GAS], i("rarb", "Barra posteriore", REAR, &["Chassis > Rear > ArbBlades"], "", 0), i("rw", "Ala posteriore", REAR, &["Chassis > Rear > RearWingAngle"], "°", 1), [], DIFF, "Differential", "FrictionFaces", axles);
+const ACURA_ITEMS: &[Item] = gt3_items!(FB, "FrontBrakes", i("farb", "Barra anteriore", FB, &["Chassis > FrontBrakes > ArbBlades"], "", 0), [], i("rarb", "Barra posteriore", REAR, &["Chassis > Rear > ArbBlades"], "", 0), i("rw", "Ala posteriore", REAR, &["Chassis > Rear > RearWingAngle"], "°", 0), [G_GEARS], GEARS, "GearsDifferential", "FrictionFaces", axles);
+/// le GT3 dove l'ala si muove di un grado: «sicura» ne aggiunge uno, la base più scarica calcolata ne toglie due
+fn by_wing(car: i64) -> bool {
+    matches!(car, FERRARI | TEMERARIO | BMW | MERCEDES | MUSTANG | MCLAREN | ACURA)
+}
+
 fn items(car: i64) -> &'static [Item] {
     match car {
         F4 => &ITEMS,
@@ -295,6 +358,11 @@ fn items(car: i64) -> &'static [Item] {
         FERRARI => &FERRARI_ITEMS,
         PORSCHE => &PORSCHE_ITEMS,
         TEMERARIO => &TEMERARIO_ITEMS,
+        BMW => BMW_ITEMS,
+        MERCEDES => MERCEDES_ITEMS,
+        MUSTANG => MUSTANG_ITEMS,
+        MCLAREN => MCLAREN_ITEMS,
+        ACURA => ACURA_ITEMS,
         _ => &[],
     }
 }
@@ -396,7 +464,8 @@ pub fn change(car: i64, id: &str, from: f64, to: f64) -> Option<String> {
 fn wings(car: i64, v: &Sheet) -> String {
     let ids: &[&str] = match car {
         LIGIER => &["dive", "rw"],
-        FERRARI | PORSCHE | TEMERARIO => &["rw"],
+        PORSCHE => &["rw"],
+        c if by_wing(c) => &["rw"],
         _ => &["fw", "rw"],
     };
     ids.iter().map(|id| item(car, id).map(|i| i.show(v[*id])).unwrap_or_default()).collect::<Vec<_>>().join(", ")
@@ -677,7 +746,7 @@ impl Shelf {
         let top = one.iter().map(|b| rw(b)).fold(0.0, f64::max);
         let hi = typical(one.iter().copied().filter(|b| rw(b) >= top - 0.5).collect());
         let lo = one.iter().filter(|b| rw(b) <= top - 2.0).map(|b| (rw(b) - top / 2.0).abs()).min_by(f64::total_cmp).and_then(|gap| typical(one.iter().copied().filter(|b| rw(b) <= top - 2.0 && (rw(b) - top / 2.0).abs() <= gap + 1.0).collect()));
-        if matches!(n.car, FERRARI | TEMERARIO) {
+        if by_wing(n.car) {
             // finché si conosce un solo setup, «più scarico» è lo stesso con due gradi di ala in meno
             let hi = hi.or_else(|| Some((sheet_of(n.car, n.values)?, HERE.into())))?;
             let lo = lo.unwrap_or_else(|| {
@@ -793,9 +862,19 @@ impl Shelf {
         let (car, hint, safe) = match n.car {
             LIGIER => ("Ligier JS P320", "alette, ala dietro", "un gradino in meno di alette davanti"),
             SFL => ("Super Formula Lights", "flap davanti, flap dietro", "un grado in meno di flap davanti"),
-            FERRARI => ("Ferrari 296 GT3", "ala dietro", "un grado in più di ala dietro"),
             PORSCHE => ("Porsche 911 GT3 R (992)", "ala dietro", "uno scatto in meno di barra dietro"),
-            TEMERARIO => ("Lamborghini Temerario GT3", "ala dietro", "un grado in più di ala dietro"),
+            c if by_wing(c) => {
+                let name = match c {
+                    FERRARI => "Ferrari 296 GT3",
+                    BMW => "BMW M4 GT3 EVO",
+                    MERCEDES => "Mercedes-AMG GT3 2020",
+                    MUSTANG => "Ford Mustang GT3",
+                    MCLAREN => "McLaren 720S GT3 EVO",
+                    ACURA => "Acura NSX GT3 EVO 22",
+                    _ => "Lamborghini Temerario GT3",
+                };
+                (name, "ala dietro", "un grado in più di ala dietro")
+            }
             _ => ("FIA F4", "ala davanti, ala dietro", "meno ala davanti"),
         };
         let Some(p) = self.plan.as_ref().filter(|p| p.car == n.car && p.track == n.track) else {
@@ -939,7 +1018,7 @@ impl Plan {
                 v.entry("fw".into()).and_modify(|x| *x = (*x - 1.0).max(0.0));
                 v.entry("dive".into()).and_modify(|x| *x = (*x - 1.0).max(0.0));
                 v.entry("bias".into()).and_modify(|x| *x += 0.5);
-                if matches!(self.car, FERRARI | TEMERARIO) {
+                if by_wing(self.car) {
                     v.entry("rw".into()).and_modify(|x| *x += 1.0);
                 }
                 // quali angoli di ala esistono non si sa ancora: più presa dietro con la barra
@@ -1505,6 +1584,68 @@ pub mod tests {
         // con un setup più scarico vero si usa quello
         s.learn(TEMERARIO, 6, "Daytona", false, T, &temerario(5, true));
         assert_eq!(s.json(&n(9, &v))["two"]["from"], json!(["come a Monza", "come a Daytona"]));
+    }
+
+    /// setup inventati delle altre GT3, scritti come fa il garage di dicembre 2026; `it` = in italiano
+    pub fn gt3(car: i64, rw: &str, it: bool) -> Values {
+        let t = |a: &str, b: &str| if it { b.to_string() } else { a.to_string() };
+        let mut v = Values::new();
+        for i in items(car) {
+            let x = match (i.id, i.unit) {
+                ("farb", _) if car == MERCEDES => "D4".into(),
+                ("rarb", _) if car == MERCEDES => "D3".into(),
+                ("rw", _) => format!("{rw} {}", t("degrees", "gradi")),
+                ("pads", _) => t("Medium friction", "Medio attrito"),
+                ("gears", _) => "FIA".into(),
+                ("frh", _) => "55.3 mm".into(),
+                ("rrh", _) => "71.4 mm".into(),
+                ("ftoe", _) => "-2.0 mm".into(),
+                ("rtoe", _) => "+1.2 mm".into(),
+                ("fspr", _) => "210 N/mm".into(),
+                ("rspr", _) => "230 N/mm".into(),
+                ("bias", _) => "52.00%".into(),
+                ("abs", _) => "4 (ABS)".into(),
+                ("tc", _) => "4 (TC)".into(),
+                ("gas", _) => "2 (MAP)".into(),
+                (_, "") => "3".into(),
+                (_, "°") => format!("-3.5 {}", t("deg", "g")),
+                (_, " clic") => t("8 clicks", "8 clic"),
+                (_, u) => format!("18{}{u}", if i.dec > 0 { ".0" } else { "" }),
+            };
+            i.keys.iter().for_each(|k| {
+                v.insert(k.to_string(), x.clone());
+            });
+        }
+        v
+    }
+
+    #[test]
+    fn altre_gt3_scheda() {
+        for (car, tot, tips) in [(BMW, 32, 9), (MERCEDES, 31, 15), (MUSTANG, 33, 16), (MCLAREN, 32, 16), (ACURA, 32, 16)] {
+            let v = gt3(car, "8", false);
+            let a = sheet_of(car, &v).unwrap();
+            assert_eq!((Some(&a), a.len()), (sheet_of(car, &gt3(car, "8", true)).as_ref(), tot), "{car}");
+            assert_eq!(car_of(&v), Some(car));
+            assert!(CARS.iter().all(|c| *c == car || sheet_of(*c, &v).is_none()), "{car}");
+            let l = crate::consiglio::readable(car, &v);
+            assert_eq!(l.len(), tips, "{car}");
+            assert!(l.iter().all(|(id, x)| item(car, id).unwrap().same(a[*id], *x)), "{car}");
+
+            let mut s = Shelf::default();
+            let n = |track, v| Now { car, ..now(track, v, T + FRESH + 60) };
+            s.learn(car, 5, "Monza", false, T, &v);
+            // un solo setup: la seconda base è calcolata, e «sicura» ha un grado in più
+            let j = s.json(&n(9, &v));
+            let deg = |x: i32| item(car, "rw").unwrap().show(x as f64);
+            assert_eq!((&j["two"]["rows"], &j["two"]["made"]), (&json!([["Ala posteriore", deg(8), deg(6)]]), &json!(true)), "{car}");
+            assert!(s.ensure(car, 5, T + FRESH + 60, &[]));
+            s.set("variant", "safe", &n(5, &v));
+            let j = s.json(&n(5, &v));
+            assert_eq!((row(&j, "Ala posteriore")["value"].clone(), row(&j, "Ripartizione dei freni")["value"].clone()), (json!(deg(9)), json!("52,5%")), "{car}");
+            s.learn(car, 6, "Daytona", false, T, &gt3(car, "3", true));
+            assert_eq!(s.json(&n(9, &v))["two"]["from"], json!(["come a Monza", "come a Daytona"]), "{car}");
+        }
+        assert_eq!(item(MERCEDES, "farb").unwrap().show(3.0), "D4");
     }
 
     #[test]
