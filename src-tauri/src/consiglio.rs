@@ -4,6 +4,7 @@
 //! Ligier JS P320 (31/12/2026): stesso metodo, versi dal suo manuale (docs/claude/manuali-setup.md del sito);
 //! Ferrari 296 GT3 (31/12/2026): la prima GT3, stesso metodo, versi dal manuale V4;
 //! Porsche 911 GT3 R (992) (31/12/2026): versi dal manuale V2, nomi e altezze dal garage di dicembre 2026 (il manuale è rimasto agli appoggi);
+//! Lamborghini Temerario GT3 (31/12/2026): senza manuale, solo le regolazioni con lo stesso verso su tutte le GT3;
 //! l'ordine e la grandezza dei passi sono una scelta nostra, da rivedere con l'esperienza dei piloti.
 
 use serde::{Deserialize, Serialize};
@@ -19,8 +20,10 @@ pub const SFL: i64 = 178;
 pub const FERRARI: i64 = 173;
 /// Porsche 911 GT3 R (992)
 pub const PORSCHE: i64 = 169;
+/// Lamborghini Temerario GT3
+pub const TEMERARIO: i64 = 220;
 /// tutte le auto con consiglio, setup di partenza e memoria del team
-pub const CARS: [i64; 5] = [F4, LIGIER, SFL, FERRARI, PORSCHE];
+pub const CARS: [i64; 6] = [F4, LIGIER, SFL, FERRARI, PORSCHE, TEMERARIO];
 /// giri puliti da fare prima di giudicare
 pub const LAPS: u32 = 5;
 /// una modifica scartata non si ripropone per un giorno, una al limite per un mese
@@ -156,6 +159,20 @@ const PORSCHE_ADJ: [Adj; 16] = [
     Adj { id: "rreb", name: "Estensione lenta degli ammortizzatori posteriori", path: "Dampers, Rear Dampers, Low Speed Rebound Damping", keys: &["Dampers > RearDampers > LowSpeedReboundDamping"], step: 1.0, min: 0.0, max: NO, unit: " clic", dec: 0, kind: Kind::Step },
     Adj { id: "fcomp", name: "Compressione veloce degli ammortizzatori anteriori", path: "Dampers, Front Dampers, High Speed Compression Damping", keys: &["Dampers > FrontDampers > HighSpeedCompressionDamping"], step: 1.0, min: 0.0, max: NO, unit: " clic", dec: 0, kind: Kind::Step },
     Adj { id: "rcomp", name: "Compressione veloce degli ammortizzatori posteriori", path: "Dampers, Rear Dampers, High Speed Compression Damping", keys: &["Dampers > RearDampers > HighSpeedCompressionDamping"], step: 1.0, min: 0.0, max: NO, unit: " clic", dec: 0, kind: Kind::Step },
+    Adj { id: "fspr", name: "Molle anteriori", path: "Chassis, Left Front e Right Front, Spring Rate", keys: &["Chassis > LeftFront > SpringRate", "Chassis > RightFront > SpringRate"], step: 1.0, min: 0.0, max: NO, unit: " N/mm", dec: 0, kind: Kind::Next },
+    Adj { id: "rspr", name: "Molle posteriori", path: "Chassis, Left Rear e Right Rear, Spring Rate", keys: &["Chassis > LeftRear > SpringRate", "Chassis > RightRear > SpringRate"], step: 1.0, min: 0.0, max: NO, unit: " N/mm", dec: 0, kind: Kind::Next },
+];
+
+/// Il manuale non c'è. Barre e ammortizzatori restano fuori: il verso cambia da una GT3 all'altra (nella Corvette la barra
+/// con il numero più alto è la più morbida). ABS e controllo di trazione si fermano a 7: nelle altre GT3 oltre si va sul bagnato
+const TEMERARIO_ADJ: [Adj; 9] = [
+    Adj { id: "rw", name: "Ala posteriore", path: "Chassis, Rear, Rear Wing Angle", keys: &["Chassis > Rear > RearWingAngle"], step: 1.0, min: -NO, max: NO, unit: "°", dec: 0, kind: Kind::Step },
+    Adj { id: "frh", name: "Altezza anteriore", path: "Chassis, Left Front e Right Front, Ride Height", keys: &["Chassis > LeftFront > RideHeight", "Chassis > RightFront > RideHeight"], step: 1.0, min: 50.0, max: NO, unit: " mm", dec: 1, kind: Kind::Step },
+    Adj { id: "rrh", name: "Altezza posteriore", path: "Chassis, Left Rear e Right Rear, Ride Height", keys: &["Chassis > LeftRear > RideHeight", "Chassis > RightRear > RideHeight"], step: 2.0, min: 50.0, max: NO, unit: " mm", dec: 1, kind: Kind::Step },
+    Adj { id: "bias", name: "Ripartizione dei freni", path: "Chassis, In-Car Adjustments, Brake Pressure Bias", keys: &["Chassis > InCarAdjustments > BrakePressureBias"], step: 0.5, min: 0.0, max: 100.0, unit: "%", dec: 1, kind: Kind::Step },
+    Adj { id: "abs", name: "ABS", path: "Chassis, In-Car Adjustments, ABS Setting", keys: &["Chassis > InCarAdjustments > AbsSetting"], step: 1.0, min: 1.0, max: 7.0, unit: "", dec: 0, kind: Kind::Step },
+    Adj { id: "tc", name: "Controllo di trazione", path: "Chassis, In-Car Adjustments, TC Setting", keys: &["Chassis > InCarAdjustments > TcSetting"], step: 1.0, min: 1.0, max: 7.0, unit: "", dec: 0, kind: Kind::Step },
+    Adj { id: "diff", name: "Precarico del differenziale", path: "Chassis, Gears/Differential, Diff Preload", keys: &["Chassis > GearsDifferential > DiffPreload"], step: 1.0, min: 0.0, max: NO, unit: " Nm", dec: 0, kind: Kind::Next },
     Adj { id: "fspr", name: "Molle anteriori", path: "Chassis, Left Front e Right Front, Spring Rate", keys: &["Chassis > LeftFront > SpringRate", "Chassis > RightFront > SpringRate"], step: 1.0, min: 0.0, max: NO, unit: " N/mm", dec: 0, kind: Kind::Next },
     Adj { id: "rspr", name: "Molle posteriori", path: "Chassis, Left Rear e Right Rear, Spring Rate", keys: &["Chassis > LeftRear > SpringRate", "Chassis > RightRear > SpringRate"], step: 1.0, min: 0.0, max: NO, unit: " N/mm", dec: 0, kind: Kind::Next },
 ];
@@ -407,6 +424,46 @@ const PORSCHE_RULES: [(&str, &[Rule]); 10] = [
     ]),
 ];
 
+const T_RSPR_SOFT: Rule = r("rspr", -1.0, "Molle più morbide dietro: più presa meccanica.", "In velocità il posteriore si abbassa di più e l'equilibrio cambia.");
+const T_FSPR_SOFT: Rule = r("fspr", -1.0, "Molle più morbide davanti: più presa meccanica.", "In velocità l'auto si abbassa di più davanti.");
+
+const TEMERARIO_RULES: [(&str, &[Rule]); 10] = [
+    ("under_slow", &[
+        T_FSPR_SOFT,
+        r("diff", -1.0, "Meno precarico: senza gas l'auto gira meglio.", "Posteriore meno fermo quando lasci il gas."),
+        r("rspr", 1.0, "Molle più rigide dietro: il posteriore aiuta l'auto a girare.", "Meno presa dietro, soprattutto in uscita."),
+    ]),
+    ("under_fast", &[
+        r("rw", -1.0, "Meno ala dietro: l'anteriore pesa di più nel veloce, e in rettilineo guadagni.", "Posteriore più leggero nei curvoni."),
+        r("frh", -1.0, "Davanti più bassa: più carico, e l'equilibrio si sposta in avanti.", "Il fondo può toccare. Sotto 50 mm iRacing non la accetta."),
+        r("rrh", 1.0, "Dietro più alta: nel veloce l'equilibrio si sposta in avanti.", "Posteriore più leggero nel veloce, e un po' meno velocità in rettilineo."),
+    ]),
+    ("over_slow", &[T_RSPR_SOFT, r("fspr", 1.0, "Molle più rigide davanti: l'equilibrio torna verso il posteriore.", "Meno presa davanti nelle curve lente.")]),
+    ("over_fast", &[
+        r("rw", 1.0, "Più ala dietro: il posteriore è più fermo nel veloce.", "Meno velocità in rettilineo."),
+        r("rrh", -1.0, "Dietro più bassa: nel veloce l'equilibrio torna verso il posteriore.", "Un po' meno carico in tutto."),
+        r("frh", 1.0, "Davanti più alta: l'equilibrio torna verso il posteriore.", "Un po' meno carico in tutto."),
+    ]),
+    ("brake", &[
+        r("bias", 1.0, "Più freno davanti: il posteriore resta più fermo in frenata.", "Le anteriori si bloccano più facilmente."),
+        r("diff", 1.0, "Più precarico: il posteriore è più fermo quando lasci il gas.", "Più sottosterzo senza gas, e il posteriore può partire di colpo se apri forte."),
+    ]),
+    ("lock", &[
+        r("bias", -1.0, "Meno freno davanti: le anteriori si bloccano più tardi.", "Il posteriore è un po' meno stabile in frenata."),
+        r("abs", 1.0, "L'ABS aiuta di più: le ruote si bloccano meno.", "Se interviene troppo la frenata si allunga."),
+    ]),
+    ("traction", &[r("tc", 1.0, "Il controllo di trazione interviene di più: le posteriori pattinano meno.", "Se interviene troppo perdi spinta in uscita."), T_RSPR_SOFT]),
+    ("bottom", &[
+        r("frh", 1.0, "Davanti più alta: il fondo tocca di meno.", "Meno carico, soprattutto davanti."),
+        r("fspr", 1.0, "Molle più rigide davanti: in velocità l'auto si abbassa meno.", "Meno presa davanti nelle curve lente."),
+    ]),
+    ("bottom_rear", &[
+        r("rrh", 1.0, "Dietro più alta: il fondo tocca di meno.", "Posteriore più leggero nel veloce."),
+        r("rspr", 1.0, "Molle più rigide dietro: in velocità l'auto si abbassa meno.", "Meno presa in uscita dalle curve lente."),
+    ]),
+    ("kerb", &[T_FSPR_SOFT, T_RSPR_SOFT]),
+];
+
 type Rules = &'static [(&'static str, &'static [Rule])];
 /// Regolazioni e regole di un'auto: vuote se per quell'auto non ci sono ancora
 fn book(car: i64) -> (&'static [Adj], Rules) {
@@ -416,6 +473,7 @@ fn book(car: i64) -> (&'static [Adj], Rules) {
         SFL => (&SFL_ADJ, &SFL_RULES),
         FERRARI => (&FERRARI_ADJ, &FERRARI_RULES),
         PORSCHE => (&PORSCHE_ADJ, &PORSCHE_RULES),
+        TEMERARIO => (&TEMERARIO_ADJ, &TEMERARIO_RULES),
         _ => (&[], &[]),
     }
 }
@@ -670,7 +728,7 @@ pub struct Now<'a> {
 
 /// Voci che cambiano da sole insieme alla modifica
 fn derived(key: &str, id: &str) -> bool {
-    const ALWAYS: [&str; 14] = ["CornerWeight", "RideHeight", "AeroCalculator", "FuelLevel", "CrossWeight", "NoseWeight", "Defl", "HeadlightLedColor", "FuelLowWarning", "DisplayPage", "AeroBalanceCalc", "NightLedStrip", "EnduranceLights", "SplitterHeight"];
+    const ALWAYS: [&str; 16] = ["CornerWeight", "RideHeight", "AeroCalculator", "FuelLevel", "CrossWeight", "NoseWeight", "Defl", "HeadlightLedColor", "FuelLowWarning", "DisplayPage", "AeroBalanceCalc", "NightLedStrip", "EnduranceLights", "SplitterHeight", "DrlColor", "PowerSteering"];
     const HEIGHTS: [&str; 8] = ["PushrodOffset", "PRodLengthOffset", "TorsionBarPreload", "PushrodLengthAdj", "PerchOffset", "Camber", "Caster", "ToeIn"];
     ALWAYS.iter().any(|x| key.contains(x)) || (matches!(id, "push" | "rpush" | "fspr" | "rspr" | "heave" | "third" | "frh" | "rrh") && HEIGHTS.iter().any(|x| key.contains(x)))
 }
@@ -1214,5 +1272,34 @@ mod tests {
             v.insert(format!("Chassis > {k}Rear > RideHeight"), "73.9 mm".into());
         }
         assert!(b.read(PORSCHE, 1, &v, None) && b.trial.as_ref().is_some_and(|t| t.set && !t.others));
+    }
+
+    #[test]
+    fn temerario_strade_e_prova() {
+        let base = crate::partenza::tests::temerario(11, false);
+        let mut b = Book::default();
+        let n = Now { car: TEMERARIO, ..now(&base) };
+        for ((k, r), (f, _)) in TEMERARIO_RULES.iter().zip(&RULES) {
+            assert_eq!(k, f);
+            assert_eq!(b.options(k, &n).len(), r.len(), "{k}");
+            println!("{k}: {}", b.options(k, &n).iter().map(|o| format!("{} [{} → {}]", o.name, o.from, o.to)).collect::<Vec<_>>().join(" · "));
+        }
+        assert!(TEMERARIO_ADJ.iter().all(|a| TEMERARIO_RULES.iter().any(|(_, r)| r.iter().any(|r| r.adj == a.id))));
+        let to = |k: &str, i: usize| b.options(k, &n)[i].to.clone();
+        assert_eq!([to("under_fast", 0), to("under_fast", 1), to("lock", 1), to("traction", 0)], ["10°", "50,0 mm", "6", "6"]);
+        // niente consigli su barre e ammortizzatori, e mai le posizioni da bagnato
+        assert!(["farb", "rarb", "flc", "freb", "rreb", "fcomp", "rcomp"].iter().all(|id| adj(TEMERARIO, id).is_none()));
+        assert_eq!((adj(TEMERARIO, "abs").unwrap().target(7.0, 1.0), adj(TEMERARIO, "tc").unwrap().target(7.0, 1.0)), (None, None));
+        // la prova dell'ala: luci, servosterzo e calcolatore non contano, una barra sì
+        let o = b.options("under_fast", &n);
+        b.start(&o[0], &n, "under_fast", "", "", "", &Default::default(), None);
+        let mut v = base.clone();
+        for (k, x) in [("Chassis > Rear > RearWingAngle", "10 gradi"), ("TiresAero > AeroBalanceCalc > RearWingAngle", "10 gradi"), ("Chassis > FrontBrakesLights > DrlColor", "Red"), ("Chassis > InCarAdjustments > PowerSteeringAssist", "3")] {
+            v.insert(k.into(), x.into());
+        }
+        assert!(b.read(TEMERARIO, 1, &v, None) && b.trial.as_ref().is_some_and(|t| t.set && !t.others));
+        v.insert("Chassis > Rear > ArbBlades".into(), "2".into());
+        b.read(TEMERARIO, 1, &v, None);
+        assert!(b.trial.as_ref().is_some_and(|t| t.others));
     }
 }
