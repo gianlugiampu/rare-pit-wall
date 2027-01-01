@@ -106,6 +106,10 @@ const num = (x: number, d = 1) => x.toFixed(d).replace(".", ",");
 
 // idea 46 (3/12/2026): novità in italiano semplice, mostrate una volta dopo l'aggiornamento
 const NOVITA: Record<string, string[]> = {
+  "0.88.0": [
+    "Assetto, nuovo tasto «Mostra sopra il garage»: un riquadro sopra iRacing ti dice una regolazione alla volta, con il valore da mettere e quello di adesso. Dopo Apply passa da solo alla voce dopo, e alla fine si chiude.",
+    "Funziona con il Setup di partenza e con la modifica in prova. Se un valore non si può mettere, «Salta questa voce» lo manda in fondo.",
+  ],
   "0.87.0": [
     "Tre GTP nella scheda Assetto: Porsche 963, BMW M Hybrid V8 e Ferrari 499P. Lasci un commento, la telemetria controlla e «Cosa cambio?» propone una modifica alla volta.",
     "Per le stesse auto ci sono il setup di partenza a setup libero e la memoria del team, con i setup dei compagni sulla stessa pista.",
