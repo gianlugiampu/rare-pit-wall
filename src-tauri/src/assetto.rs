@@ -5,6 +5,7 @@
 //! Le curve seguono le frenate del Coach (non i numeri ufficiali): con il numero si salva anche il punto del giro.
 
 use crate::condivisi::{self, Team};
+use crate::garage::{self, Garage, Left, Mode};
 use crate::partenza;
 use crate::consiglio::{self, Book, Now, Opt};
 use crate::irsdk;
@@ -150,6 +151,9 @@ struct Store {
     start: partenza::Shelf,
     /// S6: setup condivisi e modifiche provate dal team
     team: Team,
+    /// overlay «Da cambiare» nel garage
+    #[serde(skip)]
+    garage: Garage,
 }
 
 impl Store {
@@ -552,6 +556,8 @@ impl Watch {
             if moved {
                 save();
             }
+            garage::LIVE.store(true, Ordering::SeqCst);
+            garage_tick(app, on_track);
         }
         if on_track {
             if !pit && (self.was_pit || self.run_from.is_none() || self.run_from > Some(lap)) {
@@ -585,6 +591,10 @@ impl Watch {
 
     /// iRacing chiuso: il riquadro sparisce, i commenti si possono ancora dare dalla scheda
     pub fn closed(&mut self, app: &AppHandle) {
+        if garage::LIVE.swap(false, Ordering::SeqCst) {
+            with(|s| s.garage.close());
+            garage_tick(app, false);
+        }
         if !self.session.is_empty() {
             *self = Watch::default();
             crate::diagnosi::closed();
@@ -592,6 +602,62 @@ impl Watch {
             emit_box(app);
             save();
         }
+    }
+}
+
+// ——— Overlay «Da cambiare» nel garage ———
+
+impl Store {
+    /// Cosa manca, dalla scheda dei valori o dalla prova in corso
+    fn to_change(&self) -> Left {
+        let c = &self.ctx;
+        match self.garage.mode {
+            Mode::Off => Left::Gone,
+            Mode::Sheet => garage::from_sheet(&self.start.json(&self.start_now())),
+            Mode::Trial => self.advice.to_change(c.car_id, c.track_id, &c.setup_now, c.bias),
+        }
+    }
+}
+
+/// Aggiorna l'overlay; apre o chiude la finestra quando serve
+fn garage_tick(app: &AppHandle, on_track: bool) {
+    let v = with(|s| {
+        let left = s.to_change();
+        s.garage.step(left, (s.ctx.car_id, s.ctx.track_id), on_track, Instant::now())
+    });
+    let show = v["show"] == true;
+    let was = garage::OPEN.swap(show, Ordering::SeqCst);
+    if was != show {
+        crate::overlay::sync(app);
+        let _ = app.emit("assetto-changed", ());
+    }
+    if show || was {
+        let _ = app.emit_filter("ov-garage", v, crate::overlay::is_overlay_target);
+    }
+}
+
+/// "sheet" | "trial" apre l'overlay, "off" lo chiude, "next" salta la voce (async: apre finestre)
+#[tauri::command]
+pub async fn assetto_garage(app: AppHandle, key: String) {
+    with(|s| {
+        let car = (s.ctx.car_id, s.ctx.track_id);
+        match key.as_str() {
+            "sheet" => s.garage.open(Mode::Sheet, car),
+            "trial" => s.garage.open(Mode::Trial, car),
+            "next" => {
+                let left = s.to_change();
+                s.garage.skip(true, left);
+            }
+            _ => s.garage.close(),
+        }
+    });
+    // in auto o fuori lo dice la lettura dopo: qui non si chiude niente da solo
+    let show = with(|s| s.garage.mode != Mode::Off) && garage::LIVE.load(Ordering::SeqCst);
+    if garage::OPEN.swap(show, Ordering::SeqCst) != show {
+        crate::overlay::sync(&app);
+    }
+    if !show {
+        let _ = app.emit_filter("ov-garage", serde_json::json!({ "show": false }), crate::overlay::is_overlay_target);
     }
 }
 
@@ -698,6 +764,16 @@ fn emit_box(app: &AppHandle) {
 
 /// Tasti del volante: su, giù, conferma (solo con il riquadro sullo schermo)
 pub fn key(app: &AppHandle, action: &str) {
+    // nel garage su e giù scorrono le voci da cambiare
+    if garage::is_open() {
+        if action != "ass_ok" {
+            with(|s| {
+                let left = s.to_change();
+                s.garage.skip(action == "ass_giu", left);
+            });
+        }
+        return;
+    }
     if !BOX_ON.load(Ordering::SeqCst) || !crate::overlay::is_open(app, "assetto") {
         return;
     }
@@ -1137,6 +1213,7 @@ pub fn assetto_start(key: String, value: String) {
         let mut shelf = std::mem::take(&mut s.start);
         shelf.set(&key, &value, &s.start_now());
         s.start = shelf;
+        s.garage.again();
     });
     save();
 }
@@ -1153,6 +1230,7 @@ pub fn assetto_team(app: AppHandle, key: String, value: String) {
                     let mut shelf = std::mem::take(&mut s.start);
                     shelf.from_mate(m, &s.start_now());
                     s.start = shelf;
+                    s.garage.again();
                 }
             }
             k => {
@@ -1183,7 +1261,12 @@ pub fn assetto_try(problem: String, id: String, limit: bool) {
 pub fn assetto_answer(app: AppHandle, result: String) {
     with(|s| {
         match result.as_str() {
-            "stop" => s.advice.trial = None,
+            "stop" => {
+                s.advice.trial = None;
+                if s.garage.mode == Mode::Trial {
+                    s.garage.close();
+                }
+            }
             "keep" | "back" => drop(s.decide(result == "keep")),
             r => drop(s.advice.feel(if r == "more" { "" } else { r }, s.ctx.car_id, s.ctx.track_id)),
         }
@@ -1243,6 +1326,7 @@ pub fn assetto_state(app: AppHandle) -> serde_json::Value {
             "corners": c.corners, "points": c.points, "notes": notes, "setup": summary(setup), "box": on, "paired": paired, "diag": crate::diagnosi::state(c.track_id, c.car_id), "advice": s.advice_json(), "start": start,
             "share": s.shareable().map(|r| s.team.json(&r)),
             "keys": (["ass_su", "ass_giu", "ass_ok"].map(crate::controls::bound)),
+            "live": garage::LIVE.load(Ordering::SeqCst), "garage": match s.garage.mode { Mode::Off => "", Mode::Sheet => "sheet", Mode::Trial => "trial" },
         })
     })
 }
@@ -1450,6 +1534,40 @@ mod tests {
         assert!(s.shareable().is_none());
         s.ctx.fixed = Some(true);
         assert!(s.shareable().is_none());
+    }
+
+    /// Overlay del garage: solo le voci sbagliate della scheda, e la sola modifica in prova
+    #[test]
+    fn da_cambiare_nel_garage() {
+        let mut s = Store::default();
+        (s.ctx.track_id, s.ctx.car_id, s.ctx.fixed, s.ctx.track) = (987_656, consiglio::F4, Some(false), "Suzuka".into());
+        let good = partenza::tests::raw(2, 10, false);
+        s.start.learn(consiglio::F4, 987_656, "Suzuka", false, 1_800_000_000, &good);
+        assert!(s.start.ensure(consiglio::F4, 987_656, 1_800_100_000, &[]));
+        s.garage.open(Mode::Sheet, (consiglio::F4, 987_656));
+        assert_eq!(s.to_change(), Left::Unread); // setup non ancora letto
+        s.ctx.setup_now = partenza::tests::raw(1, 5, false);
+        let Left::Rows(r) = s.to_change() else { panic!() };
+        assert_eq!(r.iter().map(|x| (x["value"].as_str().unwrap(), x["now"].as_str().unwrap())).collect::<Vec<_>>(), [("2°", "1°"), ("10°", "5°")]);
+        s.ctx.setup_now = good.clone();
+        assert_eq!(s.to_change(), Left::Rows(vec![]));
+        // modifica in prova: una voce, che sparisce quando il valore è montato
+        let (car, track) = (consiglio::F4, 987_656);
+        s.ctx.setup_run = good.clone();
+        let o = s.options("under_slow", &s.now(1_800_100_000)).into_iter().find(|o| o.id == "farb").unwrap();
+        s.advice.start(&o, &consiglio::Now { ..Store { ctx: s.ctx.clone(), ..Default::default() }.now(1_800_100_000) }, "under_slow", "", "", "", &Said::default(), None);
+        s.garage.open(Mode::Trial, (car, track));
+        let Left::Rows(r) = s.to_change() else { panic!() };
+        assert_eq!((r.len(), &r[0]["value"], &r[0]["now"]), (1, &serde_json::json!("4"), &serde_json::json!("5")));
+        s.ctx.setup_now.insert("Chassis > Front > ArbBlade".into(), "4".into());
+        s.advice.read(car, track, &s.ctx.setup_now, None);
+        assert_eq!(s.to_change(), Left::Rows(vec![]));
+        // torno a prima: torna la voce, con il valore vecchio
+        s.advice.decide(false, "", car, track, 1_800_100_500);
+        let Left::Rows(r) = s.to_change() else { panic!() };
+        assert_eq!((&r[0]["value"], &r[0]["now"]), (&serde_json::json!("5"), &serde_json::json!("4")));
+        s.ctx.setup_now.clear();
+        assert_eq!(s.to_change(), Left::Unread);
     }
 
     fn store() -> Store {

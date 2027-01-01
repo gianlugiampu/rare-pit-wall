@@ -1097,6 +1097,46 @@ function buildAssetto(it: Item): View {
   };
 }
 
+// ——— 1/1/2027 (bozza B): una regolazione alla volta sopra il garage ———
+type GarRow = { page: string; name: string; value: string; now: string | null };
+type Gar = { show: boolean; trial: boolean; rev: number; read: boolean; tot: number; rows: GarRow[] };
+let garage: Gar | null = null;
+const demoGar: Gar = { show: true, trial: false, rev: 0, read: true, tot: 6, rows: [{ page: "Telaio", name: "Ala posteriore", value: "6°", now: "5°" }, { page: "Freni", name: "Ripartizione dei freni", value: "53,0%", now: "52,5%" }, { page: "", name: "", value: "", now: "" }, { page: "", name: "", value: "", now: "" }] };
+function buildGarage(it: Item): View {
+  const el = document.createElement("div");
+  el.className = "panel garage tab";
+  el.hidden = true;
+  let prev: Gar | null = null, ok: { r: GarRow; until: number } | null = null, drawn = "";
+  const same = (a: GarRow, b: GarRow) => a.page === b.page && a.name === b.name;
+  return {
+    el,
+    update() {
+      const g = garage?.show ? garage : cfg.edit || !IN_APP ? demoGar : garage;
+      // la voce che si vedeva è uscita dall'elenco: il programma l'ha letta giusta
+      const was = prev?.rows[0];
+      if (g && prev && g !== prev && was && g.read && g.rev === prev.rev && !g.rows.some((r) => same(r, was))) ok = { r: was, until: Date.now() + 1400 };
+      if (g && prev && g.rev !== prev.rev) ok = null;
+      if (!g?.show) prev = null;
+      else if (g.read) prev = g;
+      if (ok && Date.now() > ok.until) ok = null;
+      const key = JSON.stringify([g, ok?.r]);
+      if (key === drawn) return;
+      drawn = key;
+      el.hidden = !g?.show;
+      if (!g?.show) return;
+      const cur = ok?.r ?? g.rows[0], next = ok ? g.rows[0] : g.rows[1], left = g.rows.length;
+      const body = !g.read
+        ? `<div class="ga-end"><b>Non leggo il setup</b>Nel garage premi Apply. Servono le unità metriche di iRacing e valori uguali a destra e a sinistra.</div>`
+        : !cur
+          ? `<div class="ga-end ok"><b>${g.trial ? "Valore letto" : "Setup a posto"}</b>Salva il setup nel garage, poi puoi uscire.</div>`
+          : `<div class="ga-in"><span class="ga-p">${esc(cur.page)}</span><b class="ga-n">${esc(cur.name)}</b><b class="ga-v${ok ? " ok" : ""}${cur.value.length > 12 ? " long" : ""}">${esc(cur.value)}</b><span class="muted">${ok ? "Letto dal programma" : cur.now ? `adesso ${esc(cur.now)}` : ""}</span>${g.tot > 1 ? `<div class="ga-bar">${Array.from({ length: g.tot }, (_, i) => `<i class="${i < g.tot - left ? "on" : ""}"></i>`).join("")}</div>` : ""}</div>
+             ${opt(it, "garage", "next") && (next || g.tot > 1) ? `<div class="ga-f">${next ? `Poi: ${esc(next.name)}, <b>${esc(next.value)}</b>` : "È l'ultima."}</div>` : ""}`;
+      el.innerHTML = headHtml("Da cambiare") + body;
+      (el.querySelector(".r") as HTMLElement).textContent = left && g.read ? (left === 1 ? "1 voce" : `${left} voci`) : "";
+    },
+  };
+}
+
 // ——— Box del pit wall (P8.4): compare solo quando arriva un messaggio ———
 let boxMsg: { author: string; text: string; at: number } | null = null;
 function buildBox(it: Item): View {
@@ -2610,7 +2650,7 @@ function buildIncidenti(it: Item): View {
 }
 
 const BUILDERS: Record<string, (it: Item) => View> = {
-  segui: buildSegui, assetto: buildAssetto, delta: buildDelta, sessione: buildSessione, benzina: buildBenzina, pedali: buildPedali,
+  segui: buildSegui, assetto: buildAssetto, garage: buildGarage, delta: buildDelta, sessione: buildSessione, benzina: buildBenzina, pedali: buildPedali,
   relative: carView(buildRelative), classifica: carView(buildClassifica),
   radar: buildRadar, box: buildBox, stratega: buildStratega, strategia: buildStrategia, bandiere: buildBandiere,
   frenata: buildFrenata, tracce: buildTracce, meteo: buildMeteo, lanciato: buildLanciato, incidenti: buildIncidenti, curva: buildCurva, bias: buildBias, deltabar: buildDeltaBar, tempi: buildTempi, benzinamini: buildBenzinaMini, countdown: buildCountdown, cartello: buildCartello,
@@ -2833,6 +2873,7 @@ async function start() {
     side = hello.side;
     await listen<{ author: string; text: string }>("ov-box", (e) => (boxMsg = { ...e.payload, at: Date.now() }));
     await listen<BoxQ>("ov-assetto", (e) => (boxQ = e.payload));
+    await listen<Gar>("ov-garage", (e) => (garage = e.payload));
     await listen<Strat>("ov-stratega", (e) => (strat = e.payload));
     // B2: comando rapido «Azzera il picco della Forza G»
     await listen("ov-gpeak", () => gPeakReset++);

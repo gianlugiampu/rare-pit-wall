@@ -92,6 +92,8 @@ pub const KINDS: &[Kind] = &[
     Kind { on: false, ..kind("sosta", "Ingresso e uscita box", (340.0, 170.0), (0.5, 0.3)) },
     // S1 (29/12/2026): commenti sull'assetto quando sei fermo ai box (bozza approvata), spento di base
     Kind { on: false, ..kind("assetto", "Com'è l'auto?", (360.0, 230.0), (0.5, 0.6)) },
+    // 1/1/2027: una regolazione alla volta sopra il garage. Si apre solo dal tasto della scheda Assetto
+    Kind { on: false, ..kind("garage", "Da cambiare nel garage", (340.0, 190.0), (0.86, 0.1)) },
     // C6 (11/12/2026): in quale curva ti prende la classe più veloce, o prendi un doppiato
     Kind { on: false, ..kind("incontro", "Dove ti raggiungono", (360.0, 90.0), (0.5, 0.84)) },
     // P8.4: box del pit wall (spento di base, compare solo quando arriva un messaggio) e radar a luci
@@ -461,7 +463,7 @@ fn camera_on(number: &str) {
 fn camera_on(_number: &str) {}
 
 /// F11 · overlay con informazioni del team, nascosti alla diretta in modalità streaming
-const STREAM_HIDE: &[&str] = &["stratega", "strategia", "benzina", "box", "assetto"];
+const STREAM_HIDE: &[&str] = &["stratega", "strategia", "benzina", "box", "assetto", "garage"];
 
 impl Settings {
     fn item(&self, id: &str) -> Item {
@@ -588,6 +590,10 @@ pub fn sync(app: &AppHandle) {
         let mut want = show && settings.item(k.item).on;
         // seguendo un compagno restano solo gli overlay che parlano di lui
         want = want && (!spot || crate::spotter::ITEMS.contains(&k.item)) && (k.item != "segui" || spot || edit);
+        // nel garage non si è in pista: lo apre il tasto della scheda Assetto, anche con gli altri overlay spenti
+        if k.item == "garage" {
+            want = crate::garage::is_open() || (edit && want);
+        }
         // radar: barre, luci ai bordi o tutte e due (di base le barre)
         if k.item == "radar" {
             let style = settings.item("radar").opts.get("style").and_then(|v| v.as_str()).unwrap_or("barre").to_string();

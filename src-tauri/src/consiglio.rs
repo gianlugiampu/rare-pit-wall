@@ -1168,6 +1168,16 @@ impl Book {
         self.trial.as_ref().filter(|t| t.car == car && t.track == track)
     }
 
+    /// Overlay del garage: il valore ancora da mettere (o da rimettere)
+    pub fn to_change(&self, car: i64, track: i64, values: &Values, bias: Option<f32>) -> crate::garage::Left {
+        use crate::garage::Left;
+        let Some(t) = self.running(car, track).filter(|t| t.back || !t.set) else { return Left::Rows(vec![]) };
+        let Some(a) = adj(car, &t.adj) else { return Left::Gone };
+        let Some(x) = a.read(values, bias) else { return Left::Unread };
+        let value = if t.back { a.show(t.from, true) } else { a.goal(t.from, t.to, false) };
+        Left::Rows(vec![serde_json::json!({ "page": a.path, "name": a.name, "value": value, "now": a.show(x, true) })])
+    }
+
     /// Setup letto da iRacing: cambio fatto, tolto o rimesso com'era. true = qualcosa è cambiato
     pub fn read(&mut self, car: i64, track: i64, values: &Values, bias: Option<f32>) -> bool {
         let Some(t) = self.trial.as_mut().filter(|t| t.car == car && t.track == track) else { return false };

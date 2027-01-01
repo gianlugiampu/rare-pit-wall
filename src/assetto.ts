@@ -34,7 +34,7 @@ type Start = { hint: string; others: [number, string][]; read: boolean; mates: [
 type Corner = { s: number; a: number; e: number };
 type State = {
   session: string; track: string; car: string; runLaps: number; temp: number | null; fixed: boolean | null; bias: number | null;
-  corners: Corner[]; points: [number, number][]; notes: Note[]; setup: [string, string][]; box: boolean; paired: boolean; keys: string[]; diag: Diag; advice: Advice; start: Start | null; share: Share | null;
+  corners: Corner[]; points: [number, number][]; notes: Note[]; setup: [string, string][]; box: boolean; paired: boolean; keys: string[]; live: boolean; garage: "" | "sheet" | "trial"; diag: Diag; advice: Advice; start: Start | null; share: Share | null;
 };
 
 const PROBLEMS: [string, string][] = [["under", "Sottosterza"], ["over", "Sovrasterza"], ["brake", "Instabile in frenata"], ["traction", "Poca trazione"], ["bottom", "Tocca il fondo"], ["kerb", "Salta sui cordoli"]];
@@ -204,8 +204,17 @@ function start(b: Start): string {
     ${b.variant === "safe" ? `<p class="small">Posteriore più fermo: ${b.safe ? `${b.safe} e ` : ""}più freno davanti. In curva perdi un po' di velocità.</p>` : ""}
     ${duel}
     <p>${!b.read ? "Il programma non riesce a leggere il setup montato: il controllo funziona con le unità metriche di iRacing e con destra e sinistra uguali." : b.ok === b.tot ? "I valori del garage sono quelli della scheda: puoi uscire." : "Metti questi valori nel garage e premi Apply: il programma li controlla da solo."}</p>
+    ${b.read && b.ok < b.tot ? `<div class="as-act">${overGarage("sheet")}</div>${st?.live ? "" : `<p class="small">Per vederli sopra il garage apri iRacing.</p>`}` : ""}
     ${b.pages.map((p) => `<div class="as-pg"><h3>${esc(p.name)}</h3>${p.rows.map((r) => `<div><i class="${r.state}" role="img" aria-label="${{ ok: "Giusto", no: "Da correggere", try: "In prova", free: "A tua scelta", "": "Non letto" }[r.state]}"></i><span>${esc(r.name)}</span><b>${esc(r.value)}</b>${r.state === "no" && r.now ? `<small class="no">Nel garage c'è ${esc(r.now)}.</small>` : ""}${r.note ? `<small>${esc(r.note)}</small>` : ""}</div>`).join("")}</div>`).join("")}
     ${list}${b.chosen ? `<div class="as-act">${go("reset", "", "Ricomincia dalla scelta")}</div>` : ""}`;
+}
+
+/** Overlay «Da cambiare» nel garage: apre, salta una voce, chiude */
+function overGarage(mode: "sheet" | "trial"): string {
+  if (!st || st.fixed) return "";
+  const b = (k: string, text: string, main = false, off = false) => `<button type="button" class="${main ? "" : "ghost"}" data-gar="${k}" ${off ? "disabled" : ""}>${text}</button>`;
+  if (st.garage === mode) return (mode === "sheet" ? b("next", "Salta questa voce") : "") + b("off", "Nascondi dal garage");
+  return b(mode, "Mostra sopra il garage", mode === "sheet", !st.live);
 }
 
 /** Verdetto in evidenza, segnali sotto, curve chiuse (bozza A scelta da Gianluca il 30/12/2026) */
@@ -227,7 +236,7 @@ function advice(a: Advice): string {
   if (!a.car) return `<p class="small">Per ora il consiglio c'è solo per FIA F4, Ligier JS P320, Super Formula Lights, tre GTP (Porsche 963, BMW M Hybrid V8 e Ferrari 499P) e otto GT3: Ferrari 296, Porsche 911 (992), Lamborghini Temerario, BMW M4 EVO, Mercedes-AMG 2020, Ford Mustang, McLaren 720S EVO e Acura NSX EVO 22.</p>`;
   const t = a.trial;
   if (t?.back)
-    return `<div class="as-tip"><b>${esc(t.name)}: rimetti il valore di prima</b><div class="as-val">${esc(t.from)}</div><p>Nel garage: <b>${esc(t.path)}</b>. Quando il programma lo legge ti propone la strada dopo.</p><div class="as-act"><button type="button" class="ghost" data-ans="stop">L'ho rimesso</button></div></div>${log}`;
+    return `<div class="as-tip"><b>${esc(t.name)}: rimetti il valore di prima</b><div class="as-val">${esc(t.from)}</div><p>Nel garage: <b>${esc(t.path)}</b>. Quando il programma lo legge ti propone la strada dopo.</p><div class="as-act">${overGarage("trial")}<button type="button" class="ghost" data-ans="stop">L'ho rimesso</button></div></div>${log}`;
   if (t?.cmp) return verdict(t, t.cmp) + log;
   if (t) {
     const go = t.set && t.laps > 0 && !t.feel;
@@ -235,7 +244,7 @@ function advice(a: Advice): string {
     return `<div class="as-head"><b>${esc(t.title)}</b></div><div class="as-tip"><b>Prova in corso: ${esc(t.name)}</b>${val(t.from, t.to)}
       <ol class="as-steps">${li(t.set, `${esc(t.path)}: metti <b>${esc(t.to)}</b>. ${t.set ? "Il programma l'ha letto." : "Non toccare altro, così si capisce cosa fa."}`)}${li(t.laps >= t.need, `Fai almeno <b>${t.need} giri</b> puliti. Fatti: ${t.laps}.`)}${li(!!t.feel, t.feel ? `Per te va <b>${FEEL[t.feel]}</b>. Il confronto arriva quando esci dall'auto, con la telemetria accesa.` : `Di' com'è andata. Guarda qui: ${esc(t.watch)}. Poi il programma confronta i giri prima e dopo.`)}</ol>
       ${t.others ? `<p class="as-dmsg">Nel setup è cambiato anche altro: così non si capisce quale modifica ha funzionato.</p>` : ""}
-      <div class="as-act">${go ? `${ans("yes", "Meglio") + ans("eq", "Uguale") + ans("no", "Peggio")}` : t.set && t.feel ? ans("keep", "Tengo la nuova") + ans("back", "Torno a prima") + ans("more", "Faccio altri giri") : ""}<button type="button" class="ghost" data-ans="stop">Lascia stare</button></div></div>${log}`;
+      <div class="as-act">${go ? `${ans("yes", "Meglio") + ans("eq", "Uguale") + ans("no", "Peggio")}` : t.set && t.feel ? ans("keep", "Tengo la nuova") + ans("back", "Torno a prima") + ans("more", "Faccio altri giri") : ""}${t.set ? "" : overGarage("trial")}<button type="button" class="ghost" data-ans="stop">Lascia stare</button></div></div>${log}`;
   }
   const c = a.cases.find((x) => x.key === tip.key) ?? a.cases[0];
   if (!c) return `<p class="small">Salva un commento nel diario: il consiglio parte da lì e dalla telemetria.</p>${log}`;
@@ -325,10 +334,11 @@ async function refresh() {
 export function initAssetto() {
   const pane = $("pane-assetto");
   const act = (t: HTMLElement) => {
-    const b = t.closest<HTMLElement>("[data-c],[data-place],[data-phase],[data-prob],[data-force],[data-del],[data-case],[data-opt],[data-try],[data-lim],[data-ans],[data-start],[data-team]");
+    const b = t.closest<HTMLElement>("[data-c],[data-place],[data-phase],[data-prob],[data-force],[data-del],[data-case],[data-opt],[data-try],[data-lim],[data-ans],[data-start],[data-team],[data-gar]");
     if (!b) return;
     const d = b.dataset;
-    if (d.start) invoke("assetto_start", { key: d.start, value: d.v ?? "" }).then(refresh);
+    if (d.gar) invoke("assetto_garage", { key: d.gar }).then(refresh);
+    else if (d.start) invoke("assetto_start", { key: d.start, value: d.v ?? "" }).then(refresh);
     else if (d.team) invoke("assetto_team", { key: d.team, value: d.v ?? "" }).then(refresh);
     else if (d.c) [pick.place, pick.corner] = ["corner", Number(d.c)];
     else if (d.place) [pick.place, pick.corner] = [d.place, 0];

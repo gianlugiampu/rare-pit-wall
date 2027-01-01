@@ -538,6 +538,12 @@ export const DEFS: Record<string, Def> = {
     fields: [{ key: "keys", label: "Mostra i tasti da usare", def: true }],
     defOn: false,
   },
+  garage: {
+    name: "Da cambiare nel garage",
+    desc: "Una regolazione alla volta sopra il garage di iRacing: il valore da mettere, quello di adesso e la voce che viene dopo. Si apre con «Mostra sopra il garage» nella scheda Assetto, anche se qui è spento. Dopo Apply passa alla voce dopo, e alla fine si chiude da solo. Accendilo qui solo per vederlo in «Sposta».",
+    fields: [{ key: "next", label: "Mostra la voce che viene dopo", def: true }],
+    defOn: false,
+  },
   segui: {
     name: "Spotter: chi segui",
     desc: "Compare solo quando segui un compagno da spettatore: nome, posizione e numero. Con il tasto View (scheda Comandi) passi al compagno successivo.",

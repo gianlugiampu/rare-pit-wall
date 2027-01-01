@@ -66,6 +66,7 @@ const OV: Record<string, { tip?: string; also?: string[]; note?: string }> = {
   testa: { tip: "In gara guarda il settore verde verso chi ti precede: è lì che puoi preparare il sorpasso.", also: ["ov-relative"] },
   incontro: { tip: "Serve il cronometro del programma: i calcoli partono dopo un giro. Le curve sono quelle del Coach; senza riferimento dice i metri dal traguardo.", also: ["ov-arriva", "ov-relative"] },
   sosta: { tip: "Il «meglio» è quello della sessione: la prima sosta diventa il riferimento. Serena dice lo stesso a voce (scheda Voce → Ingresso e uscita box).", also: ["ov-aibox"] },
+  garage: { tip: "Puoi cambiare più valori e premere Apply una volta sola: le voci giuste spariscono tutte insieme. Con i tasti «Assetto ai box: su e giù» salti una voce o riprendi quella saltata.", also: ["tab-assetto", "ov-assetto"], note: "Il programma legge i valori solo dopo Apply. I click passano sotto." },
   assetto: { tip: "Assegna tre tasti del volante ad «Assetto ai box: su, giù, conferma» in Voce → Comandi rapidi. Se non rispondi non succede niente.", also: ["tab-assetto", "serena-tasti"], note: "In gara non compare." },
   segui: { tip: "Assegna un tasto a «Spotter: View» nella scheda Comandi. Se inquadri un compagno da iRacing, gli overlay lo seguono da soli.", also: ["muretto", "ov-benzina"] },
   giroveloce: { tip: "Con «Solo Rare» compare solo quando tu o un compagno fate il giro più veloce.", also: ["ov-classifica"] },
@@ -301,6 +302,7 @@ const PAGES: Page[] = [
       ]) +
       kv("Setup di partenza (FIA F4, Ligier JS P320, Super Formula Lights, otto GT3 e tre GTP, a setup libero)", [
         ["La scheda", "Apri <b>Setup di partenza</b> in cima alla scheda: i valori sono nell'ordine del garage. Mettili e premi <b>Apply</b>: verde è giusto, giallo da correggere, viola è una modifica in prova."],
+        ["Sopra il garage", "<b>Mostra sopra il garage</b> apre un riquadro su iRacing con una regolazione alla volta: il valore da mettere e quello di adesso. Dopo <b>Apply</b> passa alla voce dopo, alla fine si chiude. Se una voce non si può mettere, <b>Salta questa voce</b>: torna in fondo. Si chiude anche quando sali in auto. C'è anche per la modifica in prova."],
         ["Da dove viene", "Dai setup con cui hai già girato, letti nei file di telemetria sul PC: prima quello libero che hai usato di più su quella pista, poi quello delle uscite a setup fisso. Le modifiche che hai tenuto entrano da sole."],
         ["Tre versioni", "<b>Gara</b> è la base. <b>Qualifica</b> cambia solo la benzina, per i giri che scegli. <b>Sicura</b> toglie un grado di ala davanti (Ligier: un gradino di alette; Super Formula Lights: un grado di flap; GT3: un grado di ala dietro in più; Porsche 911 GT3 R, 963 e BMW M Hybrid V8: uno scatto di barra dietro in meno; Ferrari 499P: solo i freni) e porta mezzo punto di freno in avanti."],
         ["Pista nuova", "Prima cerca il setup di iRacing nel garage. Se non c'è, prova le due basi: 8 giri con una e 8 con l'altra, stessa benzina, telemetria accesa. Poi il programma dice quale è più veloce, o che non si può dire."],
@@ -329,7 +331,7 @@ const PAGES: Page[] = [
         ["Setup fisso", "Il commento si salva lo stesso: serve a conoscere l'auto."],
         ["Senza internet", "I commenti restano sul PC e partono da soli appena il sito risponde."],
       ]) +
-      also(["ov-assetto", "serena-comandi", "tab-voce"]),
+      also(["ov-garage", "ov-assetto", "serena-comandi", "tab-voce"]),
   },
   {
     id: "muretto", group: "Schede", title: "Modalità spotter e muretto", words: "spotter spettatore view compagno seguire telecamera muretto finestra secondo schermo benzina messaggi",
